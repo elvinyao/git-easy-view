@@ -3,6 +3,7 @@
 {% block title %}Git · {{ repo.full_name }}{% endblock %}
 {% block body_class %}git-workspace-page{% endblock %}
 {% block navigation %}{% endblock %}
+{% block global_search %}{% endblock %}
 {% block content %}
 <div class="git-workspace" data-repository="{{ repo.id }}">
   <header class="git-header">
@@ -35,9 +36,8 @@
   <details class="git-sync-details">
     <summary>
       <span class="git-status-dot {% if sync_status.attention %}warning{% endif %}"></span>
-      <span>{{ t('正在显示缓存快照') if sync_status.attention else t('正常') }}</span>
-      <span class="git-sync-summary">Git: {{ t(sync_status.git_state) }} · API: {{ t(sync_status.api_state) }}{% if sync_status.disabled %} · {{ t('连接已暂停') }}{% endif %}</span>
-      <span class="git-sync-time">{{ repo.git_synced_at|date }}</span>
+      <span>{{ t(sync_status.label) }}</span>
+      <span class="git-sync-time">{{ t(sync_status.updated_label) }}</span>
       {{ icon('chevron') }}
     </summary>
     <div class="git-sync-body">{% include 'repo_status.html' %}</div>
@@ -51,8 +51,6 @@
         <input type="hidden" name="lang" value="{{ locale }}">
         {% if project_return_url %}<input type="hidden" name="return_to" value="{{ project_return_url }}">{% endif %}
         {% if request.query_params.get('target_id') %}<input type="hidden" name="target_id" value="{{ request.query_params.get('target_id') }}">{% endif %}
-        {% if query.repo_q %}<input type="hidden" name="repo_q" value="{{ query.repo_q }}">{% endif %}
-        {% if query.attention %}<input type="hidden" name="attention" value="1">{% endif %}
         {{ icon('search') }}
         <input type="search" name="q" value="{{ query.q }}" aria-label="{{ t('搜索分支') }}" placeholder="{{ t('搜索分支') }}" autocomplete="off">
         <button type="submit" class="git-icon-button" aria-label="{{ t('应用筛选') }}" title="{{ t('应用筛选') }}">{{ icon('arrow') }}</button>
@@ -86,7 +84,7 @@
   <footer class="git-statusbar">
     <span>{{ icon('branch') }} {{ repo.connection.kind|upper }} · {{ repo.name }}</span>
     <span id="git-load-status" role="status" aria-live="polite">{{ t('选择分支筛选历史，选择提交查看详情。') }}</span>
-    <span>UTC</span>
+    <span>{{ instance_timezone }}</span>
   </footer>
 </div>
 {% endblock %}

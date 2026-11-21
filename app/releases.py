@@ -1,12 +1,45 @@
 """Release evidence, separate from production deployment confirmations."""
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
+from fnmatch import fnmatchcase
+import re
+from types import SimpleNamespace
 
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session, selectinload
 
-from .models import (AuditEvent, Deployment, PlatformConnection, PullRequest, ReleaseItem,
-                     ReleasePlan, ReleaseSource, Repository, utc_now)
+from .i18n import Message
+from .models import (AppSetting, AuditEvent, Deployment, GitTag, PlatformConnection, ProjectRepository,
+                     PullRequest, ReleaseItem, ReleasePlan, ReleaseSource, Repository, utc_now)
 from .providers import get_provider, validate_remote_url
+
+PRODUCTION_TAG_PATTERN_KEY = "production_tag_pattern"
+
+
+def _version_key(name: str) -> tuple:
+    return tuple((0, int(part)) if part.isdecimal() else (1, part) for part in re.split(r"(\d+)", name))
+
+
+def production_tag_pattern(session: Session, repository_id: int | None = None) -> str:
+    keys = [PRODUCTION_TAG_PATTERN_KEY]
+    if repository_id is not None:
+        keys.append(f"{PRODUCTION_TAG_PATTERN_KEY}:{repository_id}")
+    rows = dict(session.execute(select(AppSetting.key, AppSetting.value).where(AppSetting.key.in_(keys))).all())
+    if repository_id is not None and f"{PRODUCTION_TAG_PATTERN_KEY}:{repository_id}" in rows:
+        return rows[f"{PRODUCTION_TAG_PATTERN_KEY}:{repository_id}"].strip()
+    return rows.get(PRODUCTION_TAG_PATTERN_KEY, "").strip()
+
+
+def latest_matching_tag(session: Session, repository_id: int, pattern: str) -> GitTag | None:
+    if not pattern:
+        return None
+    tags = session.scalars(
+        select(GitTag).where(GitTag.repository_id == repository_id, GitTag.deleted.is_(False))
+    ).all()
+    matched = [tag for tag in tags if fnmatchcase(tag.name, pattern)]
+    if not matched:
+        return None
+    epoch = datetime.min.replace(tzinfo=timezone.utc)
+    return max(matched, key=lambda tag: (tag.commit_time or epoch, _version_key(tag.name), tag.id))
 
 
 def current_production(session, project_id):
@@ -15,6 +48,56 @@ def current_production(session, project_id):
     result = {}
     for row in rows:
         result.setdefault(row.repository_id, row)
+    patterns = session.info.get("production_tag_patterns")
+    if patterns is None:
+        settings_rows = dict(
+            session.execute(
+                select(AppSetting.key, AppSetting.value).where(
+                    (AppSetting.key == "timezone") | AppSetting.key.like(f"{PRODUCTION_TAG_PATTERN_KEY}%")
+                )
+            ).all()
+        )
+        if "instance_timezone" not in session.info:
+            from app.web import DEFAULT_TIMEZONE, valid_timezone
+            session.info["instance_timezone"] = valid_timezone(settings_rows.get("timezone")) or DEFAULT_TIMEZONE
+        patterns = {k: v.strip() for k, v in settings_rows.items() if k.startswith(PRODUCTION_TAG_PATTERN_KEY) and v and v.strip()}
+        session.info["production_tag_patterns"] = patterns
+    if not patterns:
+        return result
+    repo_ids = list(session.scalars(select(ProjectRepository.repository_id).where(ProjectRepository.project_id == project_id)))
+    if not repo_ids:
+        return result
+    global_pattern = patterns.get(PRODUCTION_TAG_PATTERN_KEY, "")
+    for rid in repo_ids:
+        pattern = patterns.get(f"{PRODUCTION_TAG_PATTERN_KEY}:{rid}", global_pattern).strip()
+        if not pattern:
+            continue
+        tag = latest_matching_tag(session, rid, pattern)
+        if tag is None:
+            continue
+        existing = result.get(rid)
+        if existing is not None:
+            if existing.commit_oid == tag.commit_oid:
+                continue
+            if tag.commit_time is None or existing.deployed_at >= tag.commit_time:
+                continue
+        repo = session.get(Repository, rid)
+        result[rid] = SimpleNamespace(
+            id=existing.id if existing else 0,
+            project_id=project_id,
+            repository_id=rid,
+            release_item_id=None,
+            branch_name=(repo.default_branch if repo and repo.default_branch else tag.name),
+            tag_name=tag.name,
+            commit_oid=tag.commit_oid,
+            subject=tag.subject or "",
+            deployed_at=tag.commit_time,
+            recorded_at=tag.commit_time,
+            actor_id=None,
+            notes=Message("Tag 规则 ({pattern})", pattern=pattern),
+            rollback_of_id=None,
+            inferred=True,
+        )
     return result
 
 

@@ -1,10 +1,19 @@
+from datetime import datetime, timezone
+import hashlib
+import ipaddress
+from pathlib import Path
+import secrets
+import shutil
+from types import SimpleNamespace
+from urllib.parse import urlsplit
+
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
-from sqlalchemy import select, update
+from sqlalchemy import or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.auth import REQUIRE_LOGIN, login_required, require_admin, session_data
+from app.auth import REQUIRE_LOGIN, SYSTEM_USERS, login_required, require_admin, session_data
 from app.db import get_session
 from app.i18n import Message
 from app.models import (
@@ -20,13 +29,24 @@ from app.models import (
     User,
     utc_now,
 )
+from app.notifications import WEBHOOK_URL_KEY, webhook_url
+from app.releases import PRODUCTION_TAG_PATTERN_KEY, production_tag_pattern
+from app.routes.releases import DEPLOYMENT_TOKEN_HASH_KEY
+from app.scheduler import WORKER_HEARTBEAT_KEY
 from app.web import (
+    DEFAULT_FEATURE_PREFIXES_KEY,
+    DEFAULT_RELEASE_PREFIXES_KEY,
+    DEFAULT_SYNC_INTERVAL_KEY,
     FIELD_LABELS,
     FormError,
+    INSTANCE_TIMEZONE,
+    default_sync_settings,
     form_data as verified_form_data,
     number,
     render,
+    safe_url,
     text_field,
+    valid_timezone,
 )
 from app.jobs import enqueue_sync, locked_repository
 from app.job_progress import progress_context
@@ -34,7 +54,6 @@ from app.providers import get_provider, validate_remote_url
 from app.providers.base import _url_parts
 from app.providers.local import LocalProvider, browse, directory
 from app.sync import branch_role
-from datetime import datetime, timezone
 
 router = APIRouter(prefix="/admin", dependencies=[Depends(require_admin)])
 ADMIN_FIELDS = {
@@ -60,6 +79,9 @@ ADMIN_FIELDS = {
     "connection_id",
     "is_admin",
     "is_active",
+    "timezone",
+    "webhook_url",
+    "production_tag_pattern",
 }
 
 
@@ -106,7 +128,7 @@ def recover_form(request, exc):
                               total=0, imported_ids=set(),
                               selected_project=values.get("project_id", ""), import_search="",
                               import_recovery=True)
-        elif path == "/admin/projects":
+        elif path == "/admin/projects" or path.startswith("/admin/settings/"):
             response = home(request, user, session)
         elif "project_id" in params:
             response = project_form(params["project_id"], request, user, session)
@@ -149,11 +171,51 @@ def commit(session):
         raise HTTPException(400, "名称或标识已存在，请修改后重试。") from None
 
 
+def _upsert_setting(session: Session, key: str, value: str) -> None:
+    setting = session.get(AppSetting, key)
+    if setting is None:
+        session.add(AppSetting(key=key, value=value))
+    else:
+        setting.value = value
+
+
+def _format_bytes(size: int) -> str:
+    value = float(max(0, size))
+    for unit in ("B", "KB", "MB", "GB"):
+        if value < 1024 or unit == "GB":
+            return f"{int(value)} {unit}" if unit == "B" else f"{value:.1f} {unit}"
+        value /= 1024
+    return f"{value:.1f} GB"
+
+
+def _valid_webhook_url(url: str) -> bool:
+    if not safe_url(url):
+        return False
+    host = (urlsplit(url).hostname or "").strip().lower()
+    if not host or host == "localhost" or host.endswith(".localhost"):
+        return False
+    try:
+        addr = ipaddress.ip_address(host)
+    except ValueError:
+        return True
+    return not (addr.is_loopback or addr.is_link_local or addr.is_unspecified or addr.is_multicast)
+
+
+def _defaults_context(session: Session) -> SimpleNamespace:
+    interval, prefixes = default_sync_settings(session)
+    return SimpleNamespace(
+        sync_interval_seconds=interval,
+        release_prefixes=",".join(prefixes["release"]),
+        feature_prefixes=",".join(prefixes["feature"]),
+    )
+
+
 @router.get("")
 def home(
     request: Request,
     user: User = Depends(require_admin),
     session: Session = Depends(get_session),
+    generated_token: str | None = None,
 ):
     connections = session.scalars(select(PlatformConnection).order_by(PlatformConnection.name)).all()
     has_projects = session.scalar(select(Project.id).limit(1)) is not None
@@ -167,18 +229,131 @@ def home(
         dict(title="导入仓库", hint="从仓库来源中勾选仓库并放进项目，首次同步会自动开始。",
              done=imported, href=f"/admin/connections/{usable.id}/repositories" if usable and has_projects else None),
     ]
+    defaults = _defaults_context(session)
+    has_deployment_token = bool(
+        getattr(request.app.state.settings, "deployment_token", None)
+        or session.scalar(select(AppSetting.value).where(AppSetting.key == DEPLOYMENT_TOKEN_HASH_KEY))
+    )
     return render(
         request,
         "admin.html",
         session,
         user,
-        users=session.scalars(select(User).order_by(User.username)).all(),
+        users=session.scalars(select(User).where(User.username.not_in(SYSTEM_USERS)).order_by(User.username)).all(),
         connections=connections,
         repositories=session.scalars(
             select(Repository).order_by(Repository.full_name)
         ).all(),
         onboarding=None if all(step["done"] for step in steps) else steps,
         require_login=login_required(session),
+        webhook_url=webhook_url(session),
+        production_tag_pattern=production_tag_pattern(session),
+        deployment_token_configured=has_deployment_token,
+        generated_token=generated_token,
+        defaults=defaults,
+    )
+
+
+@router.get("/status")
+def system_status(
+    request: Request,
+    user: User = Depends(require_admin),
+    session: Session = Depends(get_session),
+):
+    settings = request.app.state.settings
+    now = utc_now()
+    raw_heartbeat = session.scalar(select(AppSetting.value).where(AppSetting.key == WORKER_HEARTBEAT_KEY))
+    worker_heartbeat = None
+    if raw_heartbeat:
+        try:
+            worker_heartbeat = datetime.fromisoformat(raw_heartbeat)
+            if worker_heartbeat.tzinfo is None:
+                worker_heartbeat = worker_heartbeat.replace(tzinfo=timezone.utc)
+        except ValueError:
+            worker_heartbeat = None
+    latest_job_beat = session.scalar(
+        select(SyncJob.heartbeat_at).where(SyncJob.heartbeat_at.is_not(None)).order_by(SyncJob.heartbeat_at.desc()).limit(1)
+    )
+    if latest_job_beat and (worker_heartbeat is None or latest_job_beat > worker_heartbeat):
+        worker_heartbeat = latest_job_beat
+    timeout = max(60, 3 * settings.scheduler_interval_seconds)
+    worker_alive = bool(worker_heartbeat and (now - worker_heartbeat).total_seconds() <= timeout)
+
+    failed_rows = session.execute(
+        select(SyncJob, Repository)
+        .join(Repository, SyncJob.repository_id == Repository.id)
+        .where(
+            or_(
+                SyncJob.status.in_(("failed", "auth_failed")),
+                SyncJob.error.is_not(None),
+                SyncJob.enqueue_error.is_not(None),
+            )
+        )
+        .order_by(SyncJob.id.desc())
+        .limit(50)
+    ).all()
+    failed_jobs = [
+        SimpleNamespace(
+            id=job.id,
+            repository_id=job.repository_id,
+            repository=repo,
+            kind=job.kind,
+            status=job.status,
+            finished_at=job.finished_at,
+            requested_at=job.requested_at,
+            error=job.error,
+            enqueue_error=job.enqueue_error,
+        )
+        for job, repo in failed_rows
+    ]
+
+    connection_errors = session.scalars(
+        select(PlatformConnection)
+        .where(
+            or_(
+                PlatformConnection.auth_disabled.is_(True),
+                PlatformConnection.last_error.is_not(None),
+            )
+        )
+        .order_by(PlatformConnection.name)
+    ).all()
+
+    cache_dir = Path(settings.cache_root).resolve()
+    cache_bytes = 0
+    cache_repo_count = 0
+    free_bytes = None
+    if cache_dir.exists():
+        try:
+            free_bytes = shutil.disk_usage(cache_dir).free
+        except OSError:
+            pass
+        try:
+            cache_repo_count = sum(1 for entry in cache_dir.iterdir() if entry.is_dir() and entry.name.endswith(".git"))
+        except OSError:
+            pass
+        try:
+            for path in cache_dir.rglob("*"):
+                try:
+                    if path.is_file():
+                        cache_bytes += path.stat().st_size
+                except OSError:
+                    continue
+        except OSError:
+            pass
+
+    return render(
+        request,
+        "admin_status.html",
+        session,
+        user,
+        worker_heartbeat=worker_heartbeat,
+        worker_alive=worker_alive,
+        failed_jobs=failed_jobs,
+        connection_errors=connection_errors,
+        cache_root=str(cache_dir),
+        cache_size_label=_format_bytes(cache_bytes),
+        cache_free_label=_format_bytes(free_bytes) if free_bytes is not None else "—",
+        cache_repo_count=cache_repo_count,
     )
 
 
@@ -190,13 +365,116 @@ def access_settings(
     session: Session = Depends(get_session),
 ):
     enabled = "require_login" in form
-    setting = session.get(AppSetting, REQUIRE_LOGIN)
-    if setting is None:
-        setting = AppSetting(key=REQUIRE_LOGIN)
-        session.add(setting)
-    setting.value = "1" if enabled else "0"
-    session.add(AuditEvent(actor_id=user.id, action="settings.access", entity_type="app_settings",
-                           details={"require_login": enabled}))
+    _upsert_setting(session, REQUIRE_LOGIN, "1" if enabled else "0")
+    details = {"require_login": enabled}
+    if "timezone" in form:
+        tz = valid_timezone(str(form.get("timezone", "")))
+        if not tz:
+            raise FormError("timezone", "请选择或填写有效的 IANA 时区。")
+        _upsert_setting(session, INSTANCE_TIMEZONE, tz)
+        session.info["instance_timezone"] = tz
+        details["timezone"] = tz
+    session.add(AuditEvent(actor_id=user.id, action="settings.access", entity_type="app_settings", details=details))
+    commit(session)
+    return RedirectResponse("/admin", 303)
+
+
+@router.post("/settings/timezone")
+def save_timezone(
+    request: Request,
+    user: User = Depends(require_admin),
+    form=Depends(form_data),
+    session: Session = Depends(get_session),
+):
+    tz = valid_timezone(str(form.get("timezone", "")))
+    if not tz:
+        raise FormError("timezone", "请选择或填写有效的 IANA 时区。")
+    _upsert_setting(session, INSTANCE_TIMEZONE, tz)
+    session.info["instance_timezone"] = tz
+    session.add(AuditEvent(actor_id=user.id, action="settings.timezone", entity_type="app_settings", details={"timezone": tz}))
+    commit(session)
+    return RedirectResponse("/admin", 303)
+
+
+@router.post("/settings/webhook")
+def save_webhook(
+    request: Request,
+    user: User = Depends(require_admin),
+    form=Depends(form_data),
+    session: Session = Depends(get_session),
+):
+    url = text_field(form, "webhook_url", 2048, False)
+    if url and not _valid_webhook_url(url):
+        raise FormError("webhook_url", "Webhook 地址须为有效的 HTTPS 地址。")
+    _upsert_setting(session, WEBHOOK_URL_KEY, url)
+    session.add(AuditEvent(actor_id=user.id, action="settings.webhook", entity_type="app_settings", details={"enabled": bool(url)}))
+    commit(session)
+    return RedirectResponse("/admin", 303)
+
+
+@router.post("/settings/deployment-token")
+def save_deployment_token(
+    request: Request,
+    user: User = Depends(require_admin),
+    form=Depends(form_data),
+    session: Session = Depends(get_session),
+):
+    if "production_tag_pattern" in form:
+        pattern = text_field(form, "production_tag_pattern", 128, False)
+        _upsert_setting(session, PRODUCTION_TAG_PATTERN_KEY, pattern)
+    generated = None
+    rotated = False
+    cleared = False
+    if form.get("action") == "generate":
+        generated = "gev_deploy_" + secrets.token_urlsafe(32)
+        _upsert_setting(session, DEPLOYMENT_TOKEN_HASH_KEY, hashlib.sha256(generated.encode()).hexdigest())
+        rotated = True
+    elif form.get("action") == "clear":
+        existing = session.get(AppSetting, DEPLOYMENT_TOKEN_HASH_KEY)
+        if existing is not None:
+            session.delete(existing)
+            cleared = True
+    else:
+        manual = text_field(form, "deployment_token", 256, False)
+        if manual:
+            if len(manual) < 12:
+                raise FormError("deployment_token", "部署写入令牌长度须至少 12 位。")
+            _upsert_setting(session, DEPLOYMENT_TOKEN_HASH_KEY, hashlib.sha256(manual.encode()).hexdigest())
+            rotated = True
+    session.add(AuditEvent(actor_id=user.id, action="settings.deployment", entity_type="app_settings", details={"rotated": rotated, "cleared": cleared}))
+    commit(session)
+    if generated:
+        return home(request, user, session, generated_token=generated)
+    return RedirectResponse("/admin", 303)
+
+
+@router.post("/settings/defaults")
+def save_defaults(
+    request: Request,
+    user: User = Depends(require_admin),
+    form=Depends(form_data),
+    session: Session = Depends(get_session),
+):
+    old_interval, old_prefixes = default_sync_settings(session)
+    interval = text_field(form, "sync_interval_seconds", 7)
+    if not interval.isascii() or not interval.isdecimal() or not 30 <= int(interval) <= 604800:
+        raise FormError("sync_interval_seconds", "同步间隔须为 30–604800 秒。")
+    release_prefixes = [p.strip() for p in text_field(form, "release_prefixes", 2000, False).replace("\n", ",").split(",") if p.strip()]
+    feature_prefixes = [p.strip() for p in text_field(form, "feature_prefixes", 2000, False).replace("\n", ",").split(",") if p.strip()]
+    if len(release_prefixes) > 50 or len(feature_prefixes) > 50:
+        raise FormError("release_prefixes" if len(release_prefixes) > 50 else "feature_prefixes", "每种角色最多设置 50 个前缀。")
+    new_interval = int(interval)
+    new_prefixes = {"release": release_prefixes, "feature": feature_prefixes}
+    _upsert_setting(session, DEFAULT_SYNC_INTERVAL_KEY, str(new_interval))
+    _upsert_setting(session, DEFAULT_RELEASE_PREFIXES_KEY, ",".join(release_prefixes))
+    _upsert_setting(session, DEFAULT_FEATURE_PREFIXES_KEY, ",".join(feature_prefixes))
+    for repo in session.scalars(select(Repository)).all():
+        if repo.sync_interval_seconds == old_interval:
+            repo.sync_interval_seconds = new_interval
+        if (repo.role_prefixes or {}) == old_prefixes:
+            repo.role_prefixes = dict(new_prefixes)
+    session.add(AuditEvent(actor_id=user.id, action="settings.defaults", entity_type="app_settings",
+                           details={"sync_interval_seconds": new_interval}))
     commit(session)
     return RedirectResponse("/admin", 303)
 
@@ -317,12 +595,15 @@ def user_form(
     user: User = Depends(require_admin),
     session: Session = Depends(get_session),
 ):
+    person = get_or_404(session, User, user_id) if user_id else None
+    if person is not None and person.username in SYSTEM_USERS:
+        raise HTTPException(404)
     return render(
         request,
         "admin_user.html",
         session,
         user,
-        person=get_or_404(session, User, user_id) if user_id else None,
+        person=person,
     )
 
 
@@ -336,7 +617,11 @@ def save_user(
     session: Session = Depends(get_session),
 ):
     person = get_or_404(session, User, user_id) if user_id else User()
+    if user_id and person.username in SYSTEM_USERS:
+        raise HTTPException(404)
     username = text_field(form, "username", 150)
+    if username in SYSTEM_USERS:
+        raise FormError("username", "名称或标识已存在，请修改后重试。")
     password = str(form.get("password", ""))
     if (not user_id or password) and not 12 <= len(password) <= 1024:
         raise FormError("password", "密码长度须为 12–1024 个字符。")
@@ -656,6 +941,7 @@ def import_repositories(
     ).all()
     connection = checked_connection(session, connection.id, captured)
     existing_by_id = {repo.external_id: repo for repo in existing}
+    default_interval, default_prefixes = default_sync_settings(session)
     repos = []
     for record in metadata:
         repo = existing_by_id.get(record.external_id)
@@ -668,6 +954,8 @@ def import_repositories(
                 web_url=record.web_url,
                 clone_url=record.clone_url,
                 default_branch=record.default_branch,
+                sync_interval_seconds=default_interval,
+                role_prefixes=dict(default_prefixes),
             )
             session.add(repo)
             session.flush()
@@ -700,6 +988,7 @@ def repository_form(
         .order_by(SyncJob.id.desc())
         .limit(30)
     ).all()
+    defaults = _defaults_context(session)
     return render(
         request,
         "admin_repository.html",
@@ -707,6 +996,7 @@ def repository_form(
         user,
         repo=repo,
         jobs=jobs,
+        defaults=defaults,
         job_progress=progress_context(session, request, repository_id=repo.id, user=user),
         notice=(
             "待恢复连接后分析：本地配置可以继续保存。"
@@ -725,33 +1015,40 @@ def repository_config(
     session: Session = Depends(get_session),
 ):
     get_or_404(session, Repository, repository_id)
-    interval = text_field(form, "sync_interval_seconds", 7)
-    if (
-        not interval.isascii()
-        or not interval.isdecimal()
-        or not 30 <= int(interval) <= 604800
+    default_interval, default_prefixes = default_sync_settings(session)
+    raw_interval = text_field(form, "sync_interval_seconds", 7, False)
+    if not raw_interval:
+        interval_val = default_interval
+    elif (
+        not raw_interval.isascii()
+        or not raw_interval.isdecimal()
+        or not 30 <= int(raw_interval) <= 604800
     ):
         raise FormError("sync_interval_seconds", "同步间隔须为 30–604800 秒。")
-    prefixes = {
-        key: [
-            part.strip()
-            for part in text_field(form, key + "_prefixes", 2000, False)
-            .replace("\n", ",")
-            .split(",")
-            if part.strip()
-        ]
-        for key in ("release", "feature")
-    }
+    else:
+        interval_val = int(raw_interval)
+    prefixes = {}
+    for key in ("release", "feature"):
+        if (key + "_prefixes") in form:
+            prefixes[key] = [
+                part.strip()
+                for part in text_field(form, key + "_prefixes", 2000, False)
+                .replace("\n", ",")
+                .split(",")
+                if part.strip()
+            ]
+        else:
+            prefixes[key] = list(default_prefixes[key])
     if any(len(values) > 50 for values in prefixes.values()):
         raise FormError(next(key + "_prefixes" for key, values in prefixes.items() if len(values) > 50), "每种角色最多设置 50 个前缀。")
     repo = locked_repository(session, repository_id)
-    repo.sync_interval_seconds, repo.role_prefixes = int(interval), prefixes
+    repo.sync_interval_seconds, repo.role_prefixes = interval_val, prefixes
     audit(
         session,
         user,
         "repository.configure",
         repo,
-        {"sync_interval_seconds": int(interval), "role_prefixes": prefixes},
+        {"sync_interval_seconds": interval_val, "role_prefixes": prefixes},
     )
     save_config(request, session, repo, user)
     return RedirectResponse(f"/admin/repositories/{repo.id}", 303)
@@ -867,10 +1164,11 @@ def branch_config(
     session: Session = Depends(get_session),
 ):
     branch = get_or_404(session, Branch, branch_id)
-    role = text_field(form, "role", 32, False)
+    role = text_field(form, "role", 32, False) if "role" in form else (branch.config.role or "" if branch.config else "")
     if role not in ("", "main", "release", "feature", "other"):
         raise FormError("role", "请选择有效分支角色")
-    if len(form.getlist("manual_targets")) > 100:
+    raw_targets = [x for x in form.getlist("manual_targets") if str(x).strip()]
+    if len(raw_targets) > 100:
         raise FormError("manual_targets", "最多选择 100 个目标")
 
     def selected(value, field, allow_self=False):
@@ -887,7 +1185,7 @@ def branch_config(
 
     source = selected(form.get("manual_source_branch_id"), "manual_source_branch_id")
     primary = selected(form.get("main_comparison_branch_id"), "main_comparison_branch_id", True)
-    targets = list(dict.fromkeys(selected(x, "manual_targets") for x in form.getlist("manual_targets")))
+    targets = list(dict.fromkeys(selected(x, "manual_targets") for x in raw_targets))
     repo = locked_repository(session, branch.repository_id)
     config = branch.config or BranchConfig(branch_id=branch.id)
     config.role, config.manual_source_branch_id, config.main_comparison_branch_id = (
@@ -895,7 +1193,8 @@ def branch_config(
         source,
         primary,
     )
-    config.manual_targets, config.active_release = targets, "active_release" in form
+    active_release = ("active_release" in form) if ("active_release" in form or "role" in form) else bool(config.active_release)
+    config.manual_targets, config.active_release = targets, active_release
     if config.active_release and branch_role(repo, branch, config) != "release":
         raise FormError("active_release", "只有发布角色的分支可以设为活跃 release")
     config.updated_by_id, config.updated_at = user.id, utc_now()

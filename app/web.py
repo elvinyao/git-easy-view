@@ -1,9 +1,11 @@
 """Shared server-rendered view helpers; no network calls on dashboard reads."""
 
 from dataclasses import dataclass
+from datetime import datetime
 import re
 from types import SimpleNamespace
 from urllib.parse import unquote, urlencode, urlsplit
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import HTTPException, Request
 from jinja2 import pass_context
@@ -14,6 +16,7 @@ from app.auth import session_data, verify_csrf
 from app.i18n import Message, create_templates, translate
 from app.git_service import ComparisonResult
 from app.models import (
+    AppSetting,
     Branch,
     Comparison,
     PlatformConnection,
@@ -26,6 +29,24 @@ from app.relations import BranchRef, PullRequestRef, TargetRef, planned_targets
 from app.sync import branch_role
 
 templates = create_templates()
+INSTANCE_TIMEZONE = "timezone"
+DEFAULT_TIMEZONE = "UTC"
+COMMON_TIMEZONES = (
+    "UTC",
+    "Asia/Shanghai",
+    "Asia/Tokyo",
+    "Asia/Singapore",
+    "Europe/London",
+    "Europe/Berlin",
+    "America/New_York",
+    "America/Los_Angeles",
+)
+DEFAULT_SYNC_INTERVAL_KEY = "default_sync_interval_seconds"
+DEFAULT_RELEASE_PREFIXES_KEY = "default_release_prefixes"
+DEFAULT_FEATURE_PREFIXES_KEY = "default_feature_prefixes"
+DEFAULT_SYNC_INTERVAL = 300
+DEFAULT_ROLE_PREFIXES = {"release": ["release/"], "feature": ["feature/"]}
+
 STATES = {
     "identical": "相同",
     "contained": "提交已包含",
@@ -52,12 +73,12 @@ FIELD_LABELS = {
     "active_release": "当前发布",
     "manual_source_branch_id": "人工指定来源",
     "main_comparison_branch_id": "主要比较对象",
-    "manual_targets": "人工计划目标",
+    "manual_targets": "合入目标",
     "project_id": "导入到项目",
     "external_ids": "选择仓库",
     "history_since": "历史起始日期（可选）",
     "title": "计划名称",
-    "scheduled_date": "计划日期（日本时间）",
+    "scheduled_date": "计划日期",
     "notes": "备注",
     "repos": "选择仓库",
     "branch": "发布分支",
@@ -69,6 +90,10 @@ FIELD_LABELS = {
     "deployed_at": "上线时间",
     "connection_id": "平台连接",
     "external_id": "平台仓库 ID",
+    "timezone": "实例时区",
+    "webhook_url": "Webhook 地址",
+    "production_tag_pattern": "线上 Tag 规则",
+    "deployment_token": "CI 上线写入令牌",
 }
 REPOSITORY_FIELD = re.compile(r"r[0-9]{1,10}_(branch|tag|target|mr|oid)\Z")
 
@@ -130,12 +155,89 @@ def safe_url(value, connection=None):
 templates.env.filters["safe_url"] = safe_url
 
 
+def valid_timezone(name: str | None) -> str | None:
+    if not name or not isinstance(name, str) or len(name) > 64:
+        return None
+    value = name.strip()
+    try:
+        ZoneInfo(value)
+    except (ZoneInfoNotFoundError, ValueError, KeyError):
+        return None
+    return value
+
+
+def instance_timezone(session) -> str:
+    cached = session.info.get("instance_timezone")
+    if cached:
+        return cached
+    rows = dict(
+        session.execute(
+            select(AppSetting.key, AppSetting.value).where(
+                (AppSetting.key == INSTANCE_TIMEZONE) | AppSetting.key.like("production_tag_pattern%")
+            )
+        ).all()
+    )
+    resolved = valid_timezone(rows.get(INSTANCE_TIMEZONE)) or DEFAULT_TIMEZONE
+    session.info["instance_timezone"] = resolved
+    session.info["production_tag_patterns"] = {
+        k: v.strip() for k, v in rows.items() if k.startswith("production_tag_pattern") and v and v.strip()
+    }
+    return resolved
+
+
+def instance_tzinfo(session) -> ZoneInfo:
+    return ZoneInfo(instance_timezone(session))
+
+
+def default_sync_settings(session) -> tuple[int, dict[str, list[str]]]:
+    rows = dict(
+        session.execute(
+            select(AppSetting.key, AppSetting.value).where(
+                AppSetting.key.in_(
+                    (
+                        DEFAULT_SYNC_INTERVAL_KEY,
+                        DEFAULT_RELEASE_PREFIXES_KEY,
+                        DEFAULT_FEATURE_PREFIXES_KEY,
+                    )
+                )
+            )
+        ).all()
+    )
+    raw_interval = rows.get(DEFAULT_SYNC_INTERVAL_KEY, "")
+    interval = (
+        int(raw_interval)
+        if raw_interval.isascii() and raw_interval.isdecimal() and 30 <= int(raw_interval) <= 604800
+        else DEFAULT_SYNC_INTERVAL
+    )
+    prefixes = {}
+    for role, key in (("release", DEFAULT_RELEASE_PREFIXES_KEY), ("feature", DEFAULT_FEATURE_PREFIXES_KEY)):
+        if key in rows:
+            prefixes[role] = [part.strip() for part in rows[key].replace("\n", ",").split(",") if part.strip()]
+        else:
+            prefixes[role] = list(DEFAULT_ROLE_PREFIXES[role])
+    return interval, prefixes
+
+
 @pass_context
 def date_label(context, value):
-    return value.strftime("%Y-%m-%d %H:%M UTC") if value else context["t"]("尚未同步")
+    if not value:
+        return context["t"]("尚未同步")
+    tz_name = context.get("instance_timezone", DEFAULT_TIMEZONE)
+    tz = ZoneInfo(tz_name)
+    return value.astimezone(tz).strftime(f"%Y-%m-%d %H:%M {tz_name}")
+
+
+@pass_context
+def short_date_label(context, value):
+    if not value:
+        return ""
+    tz_name = context.get("instance_timezone", DEFAULT_TIMEZONE)
+    tz = ZoneInfo(tz_name)
+    return value.astimezone(tz).strftime("%m-%d %H:%M")
 
 
 templates.env.filters["date"] = date_label
+templates.env.filters["short_date"] = short_date_label
 
 
 def number(value, default=1, maximum=10000):
@@ -151,43 +253,21 @@ def number(value, default=1, maximum=10000):
 
 def query_state(request):
     q = request.query_params
-    def repository_ids(key):
-        return {number(value, 0, 2**31 - 1) for value in q.get(key, "")[:1200].split(",")[:100]} - {0}
-
-    expanded = {
-        number(x, 0, 2**31 - 1) for x in q.get("expanded", "")[:1200].split(",")[:100]
-    }
     return dict(
         q=q.get("q", "")[:200],
-        repo_q=q.get("repo_q", "")[:200],
-        attention=q.get("attention") == "1",
         role=q.get("role", "") if q.get("role") in ROLES else "",
         relation=q.get("relation", "") if q.get("relation") in STATES else "",
         page=number(q.get("page")),
-        density="compact" if q.get("density") == "compact" else "full",
-        open_repos=repository_ids("open_repos"),
-        closed_repos=repository_ids("closed_repos"),
-        expanded=expanded - {0},
-        branch_pages={
-            key: number(value)
-            for key, value in list(q.items())[:150]
-            if key.startswith("bp_") and key[3:].isascii() and key[3:].isdecimal()
-        },
     )
 
 
 def query_url(request, **changes):
     state = query_state(request)
-    values = {k: state[k] for k in ("q", "repo_q", "role", "relation", "page")}
-    values["attention"] = "1" if state["attention"] else None
-    values.update(state["branch_pages"])
+    values = {k: state[k] for k in ("q", "role", "relation")}
+    if state["page"] > 1:
+        values["page"] = state["page"]
     if "lang" in request.query_params:
         values["lang"] = request.state.locale
-    if request.query_params.get("density") == "compact":
-        values["density"] = "compact"
-    values["expanded"] = ",".join(str(x) for x in sorted(state["expanded"]))
-    for key in ("open_repos", "closed_repos"):
-        values[key] = ",".join(str(x) for x in sorted(state[key]))
     target = number(request.query_params.get("target_id"), 0, 2**31 - 1)
     if target:
         values["target_id"] = target
@@ -196,8 +276,8 @@ def query_url(request, **changes):
     )
     values.update(changes)
     values["return_to"] = safe_project_return(values.get("return_to"))
-    if "attention" in changes:
-        values["attention"] = "1" if changes["attention"] in (True, "1") else None
+    if values.get("page") == 1 and "page" not in request.query_params:
+        values.pop("page", None)
     return "?" + urlencode({k: v for k, v in values.items() if v not in ("", None)})
 
 
@@ -247,6 +327,10 @@ class RepositoryStatus:
     pending: bool
     disabled: bool
     error: bool
+    state: str = "healthy"
+    label: str = "正常"
+    synced_at: datetime | None = None
+    updated_label: str = "尚未同步"
 
     @property
     def aged(self):
@@ -254,15 +338,14 @@ class RepositoryStatus:
 
     @property
     def attention(self):
-        return self.aged or self.missing or self.pending or self.disabled or self.error
+        return self.state != "healthy"
 
 
 def repository_statuses(session, repositories, *, now=None):
     """Batch freshness/lifecycle state without lazy connection queries.
 
-    Git and API age independently. A successful snapshot becomes stale after
-    twice its configured polling interval, with a 60-second minimum allowance.
-    Missing timestamps never mean fresh; generation lag is tracked separately.
+    User-facing views expose three states (healthy, stale, failed) plus a
+    single relative update line; Git/API details remain available for admin.
     """
     repositories = list(repositories)
     if not repositories:
@@ -292,7 +375,7 @@ def repository_statuses(session, repositories, *, now=None):
         git_pending = repo.requested_generation > repo.snapshot_generation
         api_pending = not local and repo.requested_generation > repo.api_generation
 
-        def state(timestamp, error, aged, pending, missing_label):
+        def detail_state(timestamp, error, aged, pending, missing_label):
             if error:
                 return "异常"
             if timestamp is None:
@@ -303,38 +386,121 @@ def repository_statuses(session, repositories, *, now=None):
                 return "待更新"
             return "正常"
 
+        disabled = connection.auth_disabled if connection else True
+        error = bool(repo.sync_error or repo.api_error)
+        missing = repo.git_synced_at is None or (not local and repo.api_synced_at is None)
+        if error or disabled:
+            user_state, user_label = "failed", "失败"
+        elif git_aged or api_aged or missing:
+            user_state, user_label = "stale", "数据较旧"
+        else:
+            user_state, user_label = "healthy", "正常"
+
+        timestamps = [t for t in (repo.git_synced_at, None if local else repo.api_synced_at) if t is not None]
+        synced_at = min(timestamps) if len(timestamps) == 2 else (timestamps[0] if timestamps else None)
+        if synced_at is None:
+            updated_label = Message("尚未同步")
+        else:
+            minutes = max(1, int(max(0, (now - synced_at).total_seconds()) // 60))
+            updated_label = Message("{count} 分钟前更新", count=minutes)
+
         result[repo.id] = RepositoryStatus(
             threshold_seconds=threshold,
-            git_state=state(
+            git_state=detail_state(
                 repo.git_synced_at, repo.sync_error, git_aged, git_pending, "正在导入"
             ),
-            api_state="不适用" if local else state(
+            api_state="不适用" if local else detail_state(
                 repo.api_synced_at, repo.api_error, api_aged, api_pending, "尚未同步"
             ),
             git_aged=git_aged,
             api_aged=api_aged,
-            missing=repo.git_synced_at is None or (not local and repo.api_synced_at is None),
+            missing=missing,
             pending=git_pending or api_pending,
-            disabled=connection.auth_disabled if connection else True,
-            error=bool(repo.sync_error or repo.api_error),
+            disabled=disabled,
+            error=error,
+            state=user_state,
+            label=user_label,
+            synced_at=synced_at,
+            updated_label=updated_label,
         )
     return result
 
 
 def summarize_statuses(statuses):
     statuses = list(statuses)
+    latest = max((s.synced_at for s in statuses if s.synced_at is not None), default=None)
+    updated_label = (
+        next((s.updated_label for s in statuses if s.synced_at == latest), Message("尚未同步"))
+        if latest is not None
+        else Message("尚未同步")
+    )
     return {
-        key: sum(bool(getattr(status, key)) for status in statuses)
-        for key in ("attention", "aged", "missing", "pending", "disabled", "error")
+        "healthy": sum(status.state == "healthy" for status in statuses),
+        "stale": sum(status.state == "stale" for status in statuses),
+        "failed": sum(status.state == "failed" for status in statuses),
+        "attention": sum(status.state != "healthy" for status in statuses),
+        "aged": sum(bool(status.aged) for status in statuses),
+        "missing": sum(bool(status.missing) for status in statuses),
+        "pending": sum(bool(status.pending) for status in statuses),
+        "disabled": sum(bool(status.disabled) for status in statuses),
+        "error": sum(bool(status.error) for status in statuses),
+        "updated_label": updated_label,
     }
+
+
+def branch_conclusion(view, *, deployed=False, production_version=None):
+    """Build a human-readable first sentence for the branch detail page."""
+    name = view.branch.name
+    if view.branch.deleted:
+        return Message("{branch} 已从仓库删除，以下为历史快照记录。", branch=name)
+    target = view.primary.name if view.primary else "main"
+    open_pr = next((pr for pr in view.prs if pr.state in ("open", "opened")), None)
+    merged_pr = next((pr for pr in view.prs if pr.state == "merged"), None)
+
+    def pr_number(pr):
+        raw = str(pr.external_id or pr.id).lstrip("#")
+        return f"#{raw}"
+
+    if view.primary and view.branch.id == view.primary.branch_id:
+        if deployed and production_version:
+            return Message("{branch} 是默认主干分支，当前最新提交已上线（{version}）。", branch=name, version=production_version)
+        return Message("{branch} 是默认主干分支。", branch=name)
+    if view.state in ("identical", "contained"):
+        if deployed and production_version:
+            return Message("{branch} 的提交已进入 {target}，已上线（{version}）。", branch=name, target=target, version=production_version)
+        if merged_pr:
+            return Message("{branch} 的提交已进入 {target}，PR {pr} 已合并，还没上线。", branch=name, target=target, pr=pr_number(merged_pr))
+        return Message("{branch} 的提交已全部进入 {target}，还没上线。", branch=name, target=target)
+    if view.state == "diverged" and view.comparison:
+        ahead = view.comparison.ahead or 0
+        if deployed and production_version:
+            return Message("{branch} 已上线（{version}），但有 {count} 个提交还没合回 {target}。",
+                           branch=name, version=production_version, count=ahead, target=target)
+        if open_pr:
+            return Message("{branch} 有 {count} 个提交还没进 {target}，PR {pr} 等待合并，还没上线。",
+                           branch=name, count=ahead, target=target, pr=pr_number(open_pr))
+        if merged_pr:
+            return Message("{branch} 有 {count} 个提交还没进 {target}（曾合并 PR {pr}），还没上线。",
+                           branch=name, count=ahead, target=target, pr=pr_number(merged_pr))
+        return Message("{branch} 有 {count} 个提交还没进 {target}，还没上线。",
+                       branch=name, count=ahead, target=target)
+    if view.state == "unrelated":
+        if deployed and production_version:
+            return Message("{branch} 已上线（{version}），但与 {target} 没有共同历史。",
+                           branch=name, version=production_version, target=target)
+        return Message("{branch} 与 {target} 没有共同历史，还没上线。", branch=name, target=target)
+    return Message("{branch} 与 {target} 尚未完成比较。", branch=name, target=target)
 
 
 def render(request, template, session, user, *, status_code=200, **context):
     data = session_data(request)
+    tz_name = instance_timezone(session)
     base = dict(
         user=user,
-        projects=visible_projects(session, user),
+        projects=context["projects"] if "projects" in context else visible_projects(session, user),
         csrf_token=data["csrf"] if data else "",
+        instance_timezone=tz_name,
+        common_timezones=COMMON_TIMEZONES,
         query=query_state(request),
         query_url=lambda **changes: query_url(request, **changes),
         states={key: translate(request.state.locale, value) for key, value in STATES.items()},

@@ -25,5 +25,5 @@
          target="_blank">{{ t('平台原始记录 ↗') }}</a>
     {% endif %}
   </section>
-  {% include 'repo_status.html' %}
+  {% with summary=sync_status %}{% include 'sync_summary.html' %}{% endwith %}
 {% endblock %}

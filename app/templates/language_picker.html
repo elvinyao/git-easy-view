@@ -1,5 +1,10 @@
-<form method="get" action="/login" class="language-picker">
-  <input type="hidden" name="next" value="{{ next_url }}">
+<form method="get" action="{{ '/admin' if request.url.path.startswith('/admin/settings/') else request.url.path }}" class="language-picker">
+  {% if next_url is defined and 'next' not in request.query_params %}
+    <input type="hidden" name="next" value="{{ next_url }}">
+  {% endif %}
+  {% for key, value in request.query_params.multi_items() if key != 'lang' %}
+    <input type="hidden" name="{{ key }}" value="{{ value[:200] }}">
+  {% endfor %}
   <label>
     {{ t('语言') }}
     <select name="lang" aria-label="{{ t('语言') }}">

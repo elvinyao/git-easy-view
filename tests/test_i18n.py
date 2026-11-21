@@ -115,10 +115,8 @@ def test_member_pages_fragments_and_browser_messages_are_localized(app, client, 
     for path in (
         "/",
         f"/projects/{pages['project']}",
-        f"/repositories/{pages['repo']}",
-        f"/repositories/{pages['repo']}/branches",
+        "/search?q=login",
         f"/repositories/{pages['repo']}/branches/{pages['feature']}",
-        f"/repositories/{pages['repo']}/branches/{pages['feature']}/fragment",
         f"/repositories/{pages['repo']}/pull-requests",
         f"/repositories/{pages['repo']}/pull-requests/{record_id}",
     ):
@@ -127,13 +125,10 @@ def test_member_pages_fragments_and_browser_messages_are_localized(app, client, 
         assert response.headers["content-language"] == locale
         if '<html ' in response.text:
             assert f'<html lang="{locale}">' in response.text
-            assert 'class="language-picker"' not in response.text
+            assert 'class="language-picker"' in response.text
             payload = re.search(r'id="i18n-messages">(.*?)</script>', response.text, re.S)
             messages = json.loads(payload[1])
             assert messages["retry"] == {"zh-CN": "重试", "ja": "再試行", "en": "Retry"}[locale]
-        if path.endswith("/branches"):
-            assert {"zh-CN": "未全部包含", "ja": "すべてのコミットは含まれていません", "en": "Not fully contained"}[locale] in response.text
-            assert {"zh-CN": "尚未同步", "ja": "未同期", "en": "Not synchronized yet"}[locale] in response.text
         if path.endswith(f"/pull-requests/{record_id}"):
             assert "<h1>计划合入目标</h1>" in response.text
             assert {"zh-CN": "历史已合并", "ja": "過去にマージ済み", "en": "Historically merged"}[locale] in response.text
@@ -145,6 +140,7 @@ def test_admin_pages_and_parameterized_form_errors(app, client, admin_pages, use
     client.get("/admin", params={"lang": locale})
     for path in (
         "/admin",
+        "/admin/status",
         "/admin/users/new",
         f"/admin/users/{user.id}",
         f"/admin/projects/{admin_pages['project']}",
@@ -157,10 +153,10 @@ def test_admin_pages_and_parameterized_form_errors(app, client, admin_pages, use
         response = client.get(path)
         assert response.status_code == 200, path
         assert f'<html lang="{locale}">' in response.text
-        assert 'class="language-picker"' not in response.text
+        assert 'class="language-picker"' in response.text
     response = post_form(client, "/admin/projects", name="x" * 256, slug="i18n")
     assert response.status_code == 400
-    assert 'class="language-picker"' not in response.text
+    assert 'class="language-picker"' in response.text
     assert {"zh-CN": "最多 255 字符", "ja": "最大 255 文字", "en": "up to 255 characters"}[locale] in response.text
     assert "x" * 256 in response.text  # Nonsecret input remains available for correction.
     response = post_form(client, "/admin/users", username="i18n", password="secret!")
@@ -211,16 +207,15 @@ def test_language_preference_preserves_filters_and_escapes_user_content(app, cli
     query = '<script>alert("x")</script>'
     response = client.get(
         f"/projects/{pages['project']}",
-        params={"lang": "en", "q": query, "role": "feature", "expanded": str(pages["repo"]), "bp_1": "2"},
+        params={"lang": "en", "q": query, "role": "feature"},
     )
     assert "<h1>项目概览</h1>" in response.text
     assert "看清每条分支的进展" in response.text
     assert query not in response.text
     assert escape(query) in response.text
-    assert 'class="language-picker"' not in response.text
+    assert 'class="language-picker"' in response.text
     filters = re.search(r'<form[^>]*class="filters(?: [^"]*)?".*?</form>', response.text, re.S)[0]
-    assert 'value="feature" selected' in filters
-    assert 'name="expanded"' in filters and 'name="bp_1" value="2"' in filters
+    assert 'name="role" value="feature"' in filters
     assert 'name="lang" value="en"' in filters
     assert "lang=en" in response.text
 
@@ -245,6 +240,7 @@ def test_catalog_covers_visible_templates_and_dynamic_messages():
         "app/project_overview.py", "app/job_progress.py",
         "app/routes/releases.py", "app/releases.py", "app/release_forms.py",
         "app/attention.py", "app/unreleased.py", "app/first_run.py",
+        "app/search.py", "app/notifications.py",
     ):
         tree = ast.parse(Path(path).read_text())
         sources.update(

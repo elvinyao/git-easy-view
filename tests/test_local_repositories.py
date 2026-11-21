@@ -158,9 +158,10 @@ def test_admin_directory_browser_and_batch_import(client, app, admin_pages, loca
     settings_page = client.get(f'/admin/repositories/{repository_id}')
     assert settings_page.status_code == 200
     assert '同步本地仓库' in settings_page.text and 'name="history_since"' not in settings_page.text
-    detail = client.get(f'/repositories/{repository_id}')
-    assert detail.status_code == 200 and '不适用' in detail.text
-    assert 'PR / MR 平台记录 →' not in detail.text
+    assert '不适用' in settings_page.text
+    redirect = client.get(f'/repositories/{repository_id}', follow_redirects=False)
+    assert redirect.status_code == 303 and f"/projects/{admin_pages['project']}" in redirect.headers['location']
+    assert 'PR / MR 平台记录 →' not in client.get(f'/repositories/{repository_id}/branches').text
     repeated = post_form(client, '/admin/repositories/import', connection_id=connection,
                          project_id=admin_pages['project'], external_ids=['api'])
     assert repeated.status_code == 303

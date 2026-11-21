@@ -26,7 +26,7 @@
             </a>
           </td>
           <td class="git-author-column" title="{{ commit.author_name }}">{{ commit.author_name }}</td>
-          <td class="git-date-column"><time title="{{ commit.authored_at|date }}">{{ commit.authored_at.strftime('%m-%d %H:%M') }}</time></td>
+          <td class="git-date-column"><time title="{{ commit.authored_at|date }}">{{ commit.authored_at|short_date }}</time></td>
           <td class="git-hash-column"><code>{{ commit.oid[:8] }}</code></td>
         </tr>
         {% endfor %}

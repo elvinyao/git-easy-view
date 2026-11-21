@@ -261,7 +261,7 @@ class ReleasePlan(Base):
     project_id: Mapped[int] = mapped_column(ForeignKey("projects.id"), index=True)
     title: Mapped[str] = mapped_column(String(255))
     scheduled_date: Mapped[str] = mapped_column(String(10))
-    timezone: Mapped[str] = mapped_column(String(64), default="Asia/Tokyo")
+    timezone: Mapped[str] = mapped_column(String(64), default="UTC")
     notes: Mapped[str] = mapped_column(Text, default="")
     status: Mapped[str] = mapped_column(String(32), default="draft")
     version: Mapped[int] = mapped_column(Integer, default=1)

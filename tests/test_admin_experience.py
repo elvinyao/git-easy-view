@@ -12,12 +12,16 @@ from test_pages import ProviderFixture, admin_pages, pages, post_form
     ("/admin/projects", dict(name="Keep project", slug="", description="Keep description"), "slug", "Keep project"),
     ("/admin/projects/{project}", dict(name="", description="Keep description"), "name", "Keep description"),
     ("/admin/repositories/{repo}", dict(sync_interval_seconds="29", release_prefixes="release/retained", feature_prefixes="feature/"), "sync_interval_seconds", "release/retained"),
-    ("/admin/branches/{feature}", dict(role="feature", active_release="on"), "active_release", "feature"),
+    ("/admin/branches/{feature}", dict(manual_targets=["{feature}"]), "manual_targets", "来源和目标必须是同仓库的其他分支"),
     ("/admin/users", dict(username="retained-user", password="tiny"), "password", "retained-user"),
 ])
 def test_form_errors_restore_original_form(client, admin_pages, path, fields, field, value):
     path = path.format(**admin_pages)
-    response = post_form(client, path, **fields)
+    formatted_fields = {
+        k: ([v.format(**admin_pages) for v in val] if isinstance(val, list) else val.format(**admin_pages))
+        for k, val in fields.items()
+    }
+    response = post_form(client, path, **formatted_fields)
     assert response.status_code == 400
     assert 'id="form-errors"' in response.text
     assert f'href="#field-{field}"' in response.text

@@ -27,19 +27,9 @@ document.addEventListener('DOMContentLoaded', () => {
   // These searches filter choices locally; Enter must never submit a release,
   // production registration or platform binding with the previous selection.
   document.querySelectorAll('input[type=search]').forEach(input => {
+    if (input.closest('.global-search')) return;
     input.addEventListener('keydown', event => {
       if (event.key === 'Enter') event.preventDefault();
-    });
-  });
-  document.querySelectorAll('[data-select-search]').forEach(input => {
-    const select = document.getElementById(input.dataset.selectSearch);
-    if (!select) return;
-    input.addEventListener('input', () => {
-      const query = input.value.trim().toLocaleLowerCase();
-      Array.from(select.options).forEach(option => {
-        const matches = option.textContent.toLocaleLowerCase().includes(query);
-        option.hidden = Boolean(option.value && option.value !== select.value && !matches);
-      });
     });
   });
 

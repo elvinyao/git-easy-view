@@ -13,6 +13,7 @@ from app.models import AppSetting, Project, ProjectRepository, Repository, User
 
 SESSION_COOKIE = "gev_session"
 REQUIRE_LOGIN = "require_login"
+SYSTEM_USERS = ("ci-deployment",)
 
 
 def _serializer(request: Request) -> URLSafeTimedSerializer:
@@ -79,7 +80,7 @@ def login_required(session: Session) -> bool:
 
 
 def has_users(session: Session) -> bool:
-    return session.scalar(select(User.id).limit(1)) is not None
+    return session.scalar(select(User.id).where(User.username.not_in(SYSTEM_USERS)).limit(1)) is not None
 
 
 def safe_next(value: str | None) -> str:
@@ -124,6 +125,7 @@ def login_destination(request: Request) -> str:
             "/admin/settings/access": "/admin",
             "/logout": "/",
         }.get(destination, destination)
+        destination = re.sub(r"^/admin/settings/.*$", "/admin", destination)
         destination = re.sub(r"^(/admin/repositories/[0-9]+)/(?:sync|projects)$", r"\1", destination)
         destination = re.sub(r"^(/admin/connections/[0-9]+)/check$", r"\1", destination)
         destination = re.sub(r"^(/repositories/[0-9]+/branches/[0-9]+)/compare$", r"\1", destination)

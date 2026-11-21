@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('系统状态') }}{% endblock %}
+{% block content %}
+  <p class="eyebrow">
+    <a href="/admin">{{ t('管理工作台') }}</a> {{ t('/ 系统状态') }}
+  </p>
+  <header class="page-heading">
+    <h1>{{ t('系统状态') }}</h1>
+  </header>
+  <div class="admin-grid">
+    <section class="panel" data-status-section="worker">
+      <h2>{{ t('后台任务进程（Worker）') }}</h2>
+      <p>
+        <span class="badge {{ 'ok' if worker_alive else 'danger' }}">{{ t('正常') if worker_alive else t('异常 / 未上报') }}</span>
+      </p>
+      <p class="muted">
+        {{ t('最近一次心跳：') }}{{ worker_heartbeat|date if worker_heartbeat else t('尚未记录心跳') }}
+      </p>
+    </section>
+    <section class="panel" data-status-section="cache">
+      <h2>{{ t('缓存目录磁盘空间') }}</h2>
+      <p>
+        <strong>{{ cache_size_label }}</strong> · {{ t('{count} 个仓库镜像', count=cache_repo_count) }}
+      </p>
+      <p class="muted">
+        {{ t('目录：{path} · 可用空间：{free}', path=cache_root, free=cache_free_label) }}
+      </p>
+    </section>
+  </div>
+  <section class="panel detail-section" data-status-section="connections">
+    <h2>{{ t('连接令牌错误') }}</h2>
+    {% if connection_errors %}
+      <ul class="admin-list">
+        {% for connection in connection_errors %}
+          <li>
+            <div>
+              <a href="/admin/connections/{{ connection.id }}">{{ connection.name }}</a>
+              <small>{{ connection.kind|upper }} · {{ connection.base_url }}</small>
+            </div>
+            <span class="badge danger">{{ connection.last_error or t('凭据失效') }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted">{{ t('无连接令牌错误。') }}</p>
+    {% endif %}
+  </section>
+  <section class="panel detail-section" data-status-section="jobs">
+    <h2>{{ t('失败的任务') }}</h2>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>{{ t('任务') }}</th>
+            <th>{{ t('仓库') }}</th>
+            <th>{{ t('类型') }}</th>
+            <th>{{ t('状态') }}</th>
+            <th>{{ t('时间') }}</th>
+            <th>{{ t('错误摘要') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for job in failed_jobs %}
+            <tr>
+              <td>#{{ job.id }}</td>
+              <td>
+                {% if job.repository %}
+                  <a href="/admin/repositories/{{ job.repository.id }}">{{ job.repository.full_name }}</a>
+                {% else %}
+                  #{{ job.repository_id }}
+                {% endif %}
+              </td>
+              <td>{{ t('同步') if job.kind=='sync' else t('本地比较') }}</td>
+              <td><span class="badge danger">{{ t('凭据失效') if job.status=='auth_failed' else (t('等待重试') if job.status=='retry' else t('失败')) }}</span></td>
+              <td>{{ (job.finished_at or job.requested_at)|date }}</td>
+              <td>{{ job.error or job.enqueue_error or t('执行失败') }}</td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="6">{{ t('暂无失败任务') }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}

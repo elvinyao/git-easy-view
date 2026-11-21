@@ -5,7 +5,7 @@
   </p>
   {% if project_return_url %}<a class="project-return" href="{{ project_return_url }}">{{ t('返回项目') }} · {{ project_return_name }}</a>{% endif %}
   <h1>{{ t('PR / MR 记录') }}</h1>
-  {% include 'repo_status.html' %}
+  {% with summary=sync_status %}{% include 'sync_summary.html' %}{% endwith %}
   <section class="panel">
     <div class="table-scroll">
       <table>

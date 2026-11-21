@@ -4,6 +4,7 @@
 {% block content %}
   <header class="page-heading">
     <h1>{{ t('管理工作台') }}</h1>
+    <a class="button" href="/admin/status">{{ t('系统状态') }}</a>
   </header>
   {% if onboarding %}
   <section class="panel onboarding" aria-labelledby="onboarding-heading">
@@ -81,7 +82,7 @@
       <p class="muted">{{ t('非管理员账号只能查看；只有开启“登录后才能查看”时才需要创建。') }}</p>
     </section>
     <section class="panel">
-      <h2>{{ t('访问控制') }}</h2>
+      <h2>{{ t('访问控制与时区') }}</h2>
       <form method="post" action="/admin/settings/access" class="stack">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <label class="check-row">
@@ -90,6 +91,23 @@
         </label>
         <p class="muted">{{ t('关闭时，能打开此地址的任何人都可以只读查看项目、分支和提交信息。开启后，所有页面都需要先登录。') }}</p>
         <button>{{ t('保存访问设置') }}</button>
+      </form>
+      <form method="post" action="/admin/settings/timezone" class="stack">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label>
+          {{ t('实例时区') }}
+          <input name="timezone"
+                 list="common-timezones"
+                 {{ f.attrs('timezone') }}
+                 value="{{ f.value('timezone', instance_timezone) }}"
+                 placeholder="UTC / Asia/Shanghai"
+                 maxlength="64"
+                 required>
+          <datalist id="common-timezones">
+            {% for tz in common_timezones %}<option value="{{ tz }}">{% endfor %}
+          </datalist>
+        </label>
+        <button>{{ t('保存时区') }}</button>
       </form>
     </section>
     <section class="panel">
@@ -103,6 +121,78 @@
           <li class="muted">{{ t('先添加连接，再选择仓库导入项目。') }}</li>
         {% endfor %}
       </ul>
+      <details class="release-advanced"
+               {% if form_errors and ('sync_interval_seconds' in form_errors or 'release_prefixes' in form_errors or 'feature_prefixes' in form_errors) %}open{% endif %}>
+        <summary>{{ t('高级：全局默认同步与角色前缀') }}</summary>
+        <form method="post" action="/admin/settings/defaults" class="stack">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <label>
+            {{ t('默认同步间隔（秒）') }}
+            <input type="number"
+                   name="sync_interval_seconds"
+                   {{ f.attrs('sync_interval_seconds') }}
+                   min="30"
+                   max="604800"
+                   value="{{ f.value('sync_interval_seconds', defaults.sync_interval_seconds) }}"
+                   required>
+          </label>
+          <label>
+            {{ t('默认发布分支前缀（逗号分隔）') }}
+            <input name="release_prefixes"
+                   {{ f.attrs('release_prefixes') }}
+                   value="{{ f.value('release_prefixes', defaults.release_prefixes) }}"
+                   maxlength="2000">
+          </label>
+          <label>
+            {{ t('默认功能分支前缀（逗号分隔）') }}
+            <input name="feature_prefixes"
+                   {{ f.attrs('feature_prefixes') }}
+                   value="{{ f.value('feature_prefixes', defaults.feature_prefixes) }}"
+                   maxlength="2000">
+          </label>
+          <button>{{ t('保存全局默认值') }}</button>
+        </form>
+      </details>
+    </section>
+    <section class="panel">
+      <h2>{{ t('上线自动化与主动通知') }}</h2>
+      {% if generated_token %}
+        <p class="notice" role="status">{{ t('已生成新部署写入令牌（仅显示一次）：') }} <code>{{ generated_token }}</code></p>
+      {% endif %}
+      <form method="post" action="/admin/settings/deployment-token" class="stack">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label>
+          {{ t('CI 上线写入令牌（只写 POST /api/deployments）') }}
+          <input type="password"
+                 name="deployment_token"
+                 {{ f.attrs('deployment_token') }}
+                 placeholder="{{ t('已配置（留空不变）') if deployment_token_configured else t('至少 12 位随机令牌') }}"
+                 autocomplete="new-password">
+        </label>
+        <label>
+          {{ t('全局线上版本 Tag 规则（可选，如 v*）') }}
+          <input name="production_tag_pattern"
+                 value="{{ f.value('production_tag_pattern', production_tag_pattern) }}"
+                 placeholder="v*">
+        </label>
+        <div class="inline-form">
+          <button type="submit">{{ t('保存上线自动化设置') }}</button>
+          <button type="submit" name="action" value="generate" class="secondary">{{ t('生成随机令牌') }}</button>
+          {% if deployment_token_configured %}<button type="submit" name="action" value="clear" class="quiet">{{ t('清除令牌') }}</button>{% endif %}
+        </div>
+      </form>
+      <form method="post" action="/admin/settings/webhook" class="stack">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label>
+          {{ t('主动通知 Webhook（兼容 Slack / Teams / 飞书）') }}
+          <input name="webhook_url"
+                 {{ f.attrs('webhook_url') }}
+                 value="{{ f.value('webhook_url', webhook_url) }}"
+                 placeholder="https://hooks.slack.com/services/...">
+        </label>
+        <p class="muted">{{ t('自动推送每天早上的待处理摘要、发布当天的提醒与同步连续失败告警。') }}</p>
+        <button>{{ t('保存 Webhook') }}</button>
+      </form>
     </section>
   </div>
 {% endblock %}

@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.demo import generate_history
 from app.git_service import GitService
 from app.models import Branch, BranchConfig, Comparison, ProjectRepository, Repository, utc_now
-from app.project_overview import _tip_subjects, repository_overview, snapshot_views
+from app.project_overview import _tip_subjects, snapshot_views
 from app.sync import cache_path
 from test_pages import pages
 
@@ -45,26 +45,23 @@ def test_project_shows_default_all_releases_and_all_features(client, pages, over
     response = client.get(f"/projects/{pages['project']}")
     assert response.status_code == 200
     body = response.text
-    main = re.search(r'<section class="overview-cell overview-main".*?</section>', body, re.S)[0]
-    releases = re.search(r'<section class="overview-cell overview-releases".*?</section>', body, re.S)[0]
-    features = re.search(r'<section class="overview-cell overview-features".*?</section>', body, re.S)[0]
-    assert "Example main advance" in main and overview_history["main"][:7] in main
-    assert "datetime=" in main and "UTC" in main
-    assert releases.index("release/2026.10") < releases.index("release/2026.09")
-    assert "Example root" in releases and "Example independent feature" in releases
-    assert 'data-state="contained"' in releases and 'data-state="diverged"' in releases
-    assert 'aria-label="活跃发布"' in releases
-    assert features.index("feature/z-latest") < features.index("feature/login")
-    assert features.count("data-summary-branch-id=") == 8
-    assert 'data-relation-count="contained"' in body
+    assert "Example main advance" in body and overview_history["main"][:7] in body
+    assert "datetime=" in body and "UTC" in body
+    assert body.index("release/2026.10") < body.index("release/2026.09")
+    assert "Example root" in body and "Example independent feature" in body
+    assert 'data-state="contained"' in body and 'data-state="diverged"' in body
+    assert 'aria-label="活跃发布"' in body
+    expanded = re.search(r'<div class="expanded-branch-list">.*?</div>\s*</details>', body, re.S)[0]
+    assert expanded.index("feature/z-latest") < expanded.index("feature/login")
+    assert body.count("data-summary-branch-id=") == 11
     assert "显示 11 / 11 分支" in body
     assert "feature/deleted" not in body
-    assert "↑1" in features and "↓1" in features
-    assert f'commit={overview_history["main"]}' in main
+    assert "↑1" in body and "↓1" in body
+    assert f'/repositories/{pages["repo"]}/branches/{pages["main"]}' in body
     # Filtering surfaces the matching feature while preserving the default context.
     filtered = client.get(f"/projects/{pages['project']}?q=login&role=feature")
-    filtered_features = re.search(r'<section class="overview-cell overview-features".*?</section>', filtered.text, re.S)[0]
-    assert "feature/login" in filtered_features and "feature/z-latest" not in filtered_features
+    expanded = re.search(r'<div class="expanded-branch-list">.*?</div>\s*</details>', filtered.text, re.S)[0]
+    assert "feature/login" in expanded and "feature/z-latest" not in expanded
     assert "Example main advance" in filtered.text
 
 
@@ -190,7 +187,6 @@ def test_all_roles_and_more_than_fifty_releases_are_included(app, client, pages,
     assert response.text.count("data-summary-branch-id=") == 68
     for name in ("release/many-000", "release/many-054", "master", "hotfix/urgent"):
         assert name in response.text
-    assert "其他主干" in response.text and "其他分支" in response.text
     assert "显示 68 / 68 分支" in response.text
 
 
@@ -207,14 +203,13 @@ def test_tip_subjects_batch_more_than_five_hundred_distinct_commits(monkeypatch)
     assert [len(items) for items in calls] == [500, 1]
 
 
-def test_summary_precedes_complete_branches_and_links_preserve_baseline(client, pages, overview_history):
+def test_single_table_has_expandable_branches_and_no_inspector_modal(client, pages, overview_history):
     body = client.get(f"/projects/{pages['project']}?q=login").text
     assert 'data-repository-summary=' in body
-    assert body.index('data-repository-summary=') < body.index('data-overview-repository=')
-    assert '最新功能分支' in body and '仓库摘要' in body
+    assert 'data-repository-branches=' in body
+    assert '最新功能分支' in body and '仓库与分支' in body
     assert f'target_id={pages["main"]}' in body
-    assert 'data-inspect-url=' in body
-    assert 'id="project-inspector"' in body
+    assert 'id="project-inspector"' not in body
     assert '匹配 1 / 全部 11 分支' in body
 
 
@@ -226,22 +221,12 @@ def test_active_release_is_text_and_summary_does_not_duplicate_branch_rows(clien
     assert '未全部包含' in body
 
 
-def test_repository_and_attention_filters_preserve_scope(app, client, pages):
-    with Session(app.state.engine) as session:
-        repo = session.get(Repository, pages['repo'])
-        repo.api_synced_at = repo.git_synced_at = utc_now()
-        repo.snapshot_generation = repo.api_generation = repo.requested_generation = 1
-        session.commit()
+def test_single_search_and_role_shortcuts_filter_repositories_and_branches(app, client, pages):
     base = f"/projects/{pages['project']}"
-    assert 'data-overview-repository=' not in client.get(base + '?repo_q=unmatched').text
-    assert 'data-overview-repository=' in client.get(base + '?repo_q=TEAM/API').text
-    assert 'data-overview-repository=' not in client.get(base + '?attention=1').text
-    with Session(app.state.engine) as session:
-        session.get(Repository, pages['repo']).sync_error = 'private diagnostic'
-        session.commit()
-    body = client.get(base + '?attention=1&repo_q=api').text
-    assert 'data-overview-repository=' in body
-    assert 'private diagnostic' not in body
+    assert 'data-overview-repository=' not in client.get(base + '?q=unmatched').text
+    assert 'data-overview-repository=' in client.get(base + '?q=TEAM/API').text
+    assert 'data-overview-repository=' in client.get(base + '?q=login&role=feature').text
+    assert 'data-overview-repository=' not in client.get(base + '?q=login&role=release').text
 
 
 def test_summary_keeps_latest_repository_tips_when_branch_list_is_filtered(client, pages, overview_history):
@@ -249,22 +234,3 @@ def test_summary_keeps_latest_repository_tips_when_branch_list_is_filtered(clien
     summary = re.search(r'<tr data-repository-summary=.*?</tr>', body, re.S)[0]
     assert 'release/2026.10' in summary and 'feature/z-latest' in summary
     assert '全部 2 条' in summary and '全部 8 条' in summary
-
-
-def test_complete_group_link_finds_repository_after_clearing_branch_filter(app, client, pages):
-    from html import unescape
-    with Session(app.state.engine) as session:
-        for index in range(50):
-            repo = Repository(connection_id=pages['connection'], external_id=f'page-{index}', name=f'zzz-{index:03}',
-                              full_name=f'zzz/team-{index:03}', web_url='https://github.com/team/api', clone_url='https://github.com/team/api.git')
-            session.add(repo)
-            session.flush()
-            session.add(ProjectRepository(project_id=pages['project'], repository_id=repo.id))
-            session.add(Branch(repository_id=repo.id, name='feature/needle' if index == 49 else 'feature/other', head_oid='f' * 40))
-        session.commit()
-        last_id = repo.id
-    body = client.get(f"/projects/{pages['project']}?q=needle").text
-    link = re.search(r'href="([^"]*#features-' + str(last_id) + r')"', body)[1]
-    assert 'page=2' in link and 'q=needle' not in link
-    target = client.get(f"/projects/{pages['project']}" + unescape(link)).text
-    assert f'id="features-{last_id}"' in target

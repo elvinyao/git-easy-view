@@ -4,9 +4,9 @@
 
 ## Release management implementation
 
-`app/releases.py` builds production summaries and validates MR evidence; `app/routes/releases.py` exposes public GET routes and admin/CSRF-protected POST routes. Migration `0003` adds `git_tags`, `release_sources`, `release_plans`, `release_items` and `deployments`. Deployment history is append-only; production uses the latest record ID per project/repository. Plan version checks reject duplicate/stale writes, and project write locks serialize production records.
+`app/releases.py` builds production summaries, Tag rule inference, and MR evidence validation; `app/routes/releases.py` exposes public GET routes, admin/CSRF-protected POST routes, and write-only token-authenticated `POST /api/deployments`. Migration `0003` adds `git_tags`, `release_sources`, `release_plans`, `release_items` and `deployments`. Deployment history is append-only; current production uses the latest record per project/repository (or a newer matching Tag). Plan version checks reject duplicate/stale writes, and project write locks serialize production records.
 
-Git synchronization atomically publishes branch/tag snapshots, retaining old snapshots on failure. Optional local MR bindings fetch platform records separately; changed bindings or credentials invalidate in-flight results. Only fresh, complete evidence matching the fixed SHA and specific MR confirms a merge. Branch names alone never imply completion. Completion requires deployment and merge; reconciliation never writes production history. Tests: `tests/test_releases.py`, `tests/test_release_tags.py`, `tests/test_releases_browser.py`.
+Git synchronization atomically publishes branch/tag snapshots, retaining old snapshots on failure. Optional local MR bindings fetch platform records separately; changed bindings or credentials invalidate in-flight results. Only fresh, complete evidence matching the fixed SHA and specific MR confirms a merge. Branch names alone never imply completion. Completion requires deployment and merge; reconciliation never writes production history. Tests: `tests/test_releases.py`, `tests/test_release_tags.py`, `tests/test_releases_browser.py`, and `tests/test_subtractions_and_additions.py`.
 
 ## 1. Stack and layout
 

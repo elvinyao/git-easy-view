@@ -6,9 +6,9 @@
 
 Open **Release management** from a project. Reading is public; changes require an administrator. The **Release plans** tab shows draft, active and completed plans. The separate **Production overview** tab lets you search repositories, check versions actually running and record production where it is missing.
 
-Create an RLS plan on a single-page form:
+Create a release plan on a single-page form:
 
-1. **Plan basics**: Enter a name, scheduled date in Japan time and optional notes.
+1. **Plan basics**: Enter a name, scheduled date in the configured instance timezone, and optional notes.
 2. **Select repositories**: Search by name or namespace and choose 1–50 repositories. You can select the filtered results, clear the selection and check the selected count, or preselect repositories from the project overview.
 3. **Choose versions and start**: Version rows appear immediately on the same page for each selected repository. Search and select actual branches and tags from the lists, then check the short hash, commit summary and time. Expand **More settings** to change the default merge target or link an MR. Tags are synchronized from Git, including lightweight and annotated tags pointing to commits. Non-commit tags are excluded. Choose **Save draft** before tags are ready, or **Save and start plan** once every selected repository has a valid branch, tag and merge target. Starting pins all versions and prevents further edits.
 
@@ -16,11 +16,15 @@ If submission fails, the original form retains the name, date, selections, MR an
 
 Plan details show each repository in a row with its planned version, deployment status, merge status and **Next action**, plus completion counts at the top. After actual deployment, **Confirm deployment** opens the corresponding drawer form. Confirm that the pinned version is running to update production for this project. Expand the optional controls to adjust deployment time or add notes. Then use **Verify merge** to link a specific MR for verification after synchronization, or enter the required merge evidence for manual confirmation. Read-only users can inspect the same status and evidence through **Details**. A repository is complete only when deployment and merge are both confirmed; every repository must complete before the plan completes. Overdue plans are highlighted. Cancelling a plan preserves deployments and does not undo them.
 
-Production is scoped to a project and repository. From **Production overview**, choose **Record production**, select the branch actually running and an optional tag, review the version to be recorded and save. Notes are optional for initial production; a blank deployment time means now. Expand **Production history** for history and rollback controls. Select an older entry and supply the required rollback evidence to record a rollback already performed. This appends a new record and preserves the original history. The application tracks deployment facts; it does not deploy, roll back, create tags or merge MRs. New branch commits and moved or deleted tags never change a pinned version; changes are flagged.
+Production is scoped to a project and repository, and supports three recording methods:
+
+- **Automatic CI write-back**: Configure a write-only deployment token on `/admin`, then have CI call `POST /api/deployments` (`X-Deployment-Token` or `Authorization: Bearer`) after deploying to record the production version and mark matching active release items deployed.
+- **Automatic inference from Tag rules**: Configure a tag glob pattern (such as `v*`) globally or per repository; if the latest matching tag is newer than the last recorded deployment, it is treated as the current production version.
+- **Manual fallback**: From **Production overview**, choose **Record production**, select the running branch and optional tag, and save. History and rollback controls stay under **Production history**.
 
 For a local repository, expand the optional **Automatic MR verification** section. Choose a verified read-only GitLab/GitHub connection, click **Load repositories**, search and select a repository by name, then **Verify and link**. If the repository is missing from the list, **Advanced: use repository ID** accepts a numeric GitLab project ID or GitHub repository ID. Failed lookups retain the current selection and can be retried. The platform is contacted for the list only when an administrator explicitly loads it, not on normal page views. The binding reads only MR metadata; code still comes from the local directory. It applies to all projects sharing that repository. Remote repositories use their existing connection. MR status updates run through background synchronization; manual confirmation with evidence remains available without a platform binding.
 
-Automatic confirmation requires a specific linked MR with matching repository identities, source branch, target branch and exact pinned source SHA, plus the platform's merge timestamp. Platform evidence supports squash merges. Different SHAs, failed/stale APIs, missing bindings or missing records do not complete releases automatically. Synchronize again or provide auditable manual evidence. Late MR events never overwrite newer production. Scheduled dates and deployment inputs use Asia/Tokyo; historical timestamps display UTC.
+Automatic confirmation requires a specific linked MR with matching repository identities, source branch, target branch and exact pinned source SHA, plus the platform's merge timestamp. Platform evidence supports squash merges. Different SHAs, failed/stale APIs, missing bindings or missing records do not complete releases automatically. Synchronize again or provide auditable manual evidence. Late MR events never overwrite newer production. Scheduled dates, deployment inputs, and displayed timestamps use the instance timezone configured on `/admin` (default `UTC`).
 
 ## 1. What the application does
 
@@ -40,24 +44,15 @@ The default local address is [http://127.0.0.1:8766](http://127.0.0.1:8766). You
 
 By default projects are public and read-only: names such as “administrator only” do not restrict reading. To restrict access, an administrator turns on “Require sign-in to view” under Access control on the admin workbench. Every page then requires signing in, and colleagues who only need to view get read-only accounts. A repository with no project association is readable only by administrators. Linking a repository shows its snapshots to everyone who can view; administrators should confirm the intended audience before importing it.
 
-Choose 中文, 日本語, or English on `/login`. You can then return to the project list without signing in. The browser remembers your choice; other pages do not show a language switcher. Resolution order is the URL `lang` parameter, language cookie, browser language, then Chinese. Repository names, branch names, commit messages, and PR/MR titles remain in their original language. Times are displayed in UTC.
+Switch between 简体中文, 日本語, and English anytime from the sidebar (as well as `/login` and `/setup`). The browser remembers your choice. Resolution order is the URL `lang` parameter, language cookie, browser language, then Chinese. Repository names, branch names, commit messages, and PR/MR titles remain in their original language. Times are displayed in the configured instance timezone.
 
-## 3. Read the entire project overview
+## 3. Project overview and global search
 
-Select a project from the home page, for example `/projects/1`. Each repository shows:
+The **global search bar (`/search`)** at the top of every page lets you paste a commit hash, branch name, or PR number (such as `#12`) and trace it in one chain: `1. In main branch → 2. In release branch → 3. Release plan → 4. Production status and date`.
 
-- Its default branch tip: branch name, UTC time, short hash, and the first line of the commit message.
-- Every current branch, grouped as mainline, release, feature, or other.
-- Its relationship to the default branch and its ahead / behind counts.
-- Git and API synchronization times, job status, stale data, and paused connections.
+Select a project from the home page, for example `/projects/1`. The project page uses **one table**: each repository is a row comparing production version / next release, default main branch, release branch, newest feature branch, and a three-state sync indicator (`Healthy / Stale / Failed` + `Updated Xm ago`). Expand “Expand branch list” under a row to inspect all live branches for that repository.
 
-The platform's declared default branch takes priority. If it is unavailable, the application tries `main`, then `master`. Other branches are ordered by latest commit, with active release branches first. Release branches remain visible even when none is marked active.
-
-Start with the **repository summary table**. Each row compares the default tip, current or latest release, newest feature, and separate Git/API synchronization status. Summaries retain the repository's latest tips while branch filters apply to the list below. Count links clear branch filters and jump to the full group. Release branch status describes commits, not deployment to an environment.
-
-A page contains up to 50 repositories. Search repository and branch names separately, filter by role or relationship, or show only synchronization needing attention. The default branch remains as comparison context, and matching counts are distinct from totals. The **complete branch lists** start expanded. Use “Collapse all” to close repository sections, then open a heading or summary link as needed. Lists no longer require scrolling inside small panels. Filters and pagination remain shareable in the URL. Deleted branches are omitted.
-
-Click a branch name or hash to open the **detail drawer** without leaving the project. Inspect full names, commit titles, authors, hashes, changed files, comparison targets, and PR/MR evidence. Escape or Close restores your position; Back, Forward, and reload restore selections. Open the full Git workspace from the drawer for history, then use “Back to project” to retain your filters. Relative times have full UTC tooltips. The optional detailed relationship table retains separate pagination without reducing the complete branch lists.
+Filters are simplified to **one search box** (matching both repository and branch names) plus **role shortcut pills** (All roles, Main, Release, Feature, Other). Click any branch to open the **branch detail page (`/repositories/{id}/branches/{branch_id}`)**: the first sentence states the plain-language conclusion (for example, `feature/login has 3 commits not in main yet, PR #12 is waiting to merge, and is not in production yet.`), while low-level Git evidence (pinned OIDs, merge bases, source candidates, comparison targets) stays collapsed by default. Branch configuration keeps only a searchable **Merge target** dropdown; source branch and primary comparison target are inferred automatically.
 
 ### 3.1 Needs action and unreleased changes
 
@@ -105,7 +100,7 @@ Repository pages and branch details include PR/MR records and platform links. No
 
 Commit time describes the commit; Git sync time describes branch snapshot retrieval; API sync time describes PR/MR retrieval. Check them separately. Git and API freshness are evaluated independently, using twice the configured synchronization interval with a minimum of 60 seconds.
 
-Refreshing the cached view rereads stored data. Only an administrator's immediate synchronization action schedules remote retrieval. Failed synchronization or a paused connection leaves older snapshots readable, with status indicators explaining the limitation.
+Normal pages read stored snapshots; refreshing the page rereads cached data, while only an administrator's immediate synchronization action schedules remote retrieval. Failed synchronization or a paused connection leaves older snapshots readable, with status indicators explaining the limitation.
 
 After import or manual synchronization, progress lists queued, running, completed, or failed outcomes per repository. Successful completion refreshes snapshots; failures are never labelled successful. Retry an unavailable status request, or refresh status manually after automatic polling pauses for a long-running job. First-sync waiting, initial failure, an empty repository, and no filter matches have distinct messages. Existing snapshots remain readable during synchronization.
 
@@ -117,8 +112,8 @@ On a new instance you create the administrator on the first visit (see the [depl
 2. Create a GitHub or GitLab connection with its HTTPS instance URL, token, and optional company CA path inside the container.
 3. Save and check the connection. Credential or CA changes pause it until verification succeeds.
 4. Search names or namespaces, choose the target project, and select 1–50 repositories. Select the current page and retain selections while paging. Check imported labels and the selection count before submitting. Follow asynchronous initial synchronization on the project page.
-5. Adjust the interval and release / feature prefixes, and explicitly mark active release branches.
-6. Configure manual source claims, planned targets, primary comparison branches, or historical PR/MR backfill as needed.
+5. Configure global default sync interval and release / feature prefixes under **Advanced** on `/admin`, overriding individual repositories only when needed.
+6. Set a branch's merge target if needed (source and primary comparison target are inferred automatically), configure webhook notifications (Slack / Teams / Feishu) and instance timezone on `/admin`, and monitor worker heartbeat, failed jobs, connection token errors, and cache disk usage on `/admin/status`.
 
 A repository can belong to several projects and reuse its cache and analysis. A connection with existing repositories cannot change platform or instance; create another connection. Account management supports creation, password reset, activation, and administrator rights. Web password forms require 12–1024 characters. The current administrator cannot deactivate themselves or remove their own administrator role.
 

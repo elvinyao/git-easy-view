@@ -22,7 +22,7 @@
   <div class="notice">{{ t('正在导入：等待首次 Git 快照，分支数量与差异尚未知。') }}</div>
 {% endif %}
 {% if repo.git_synced_at and repo.requested_generation > repo.snapshot_generation %}
-  <div class="notice">{{ t('有新的分析请求尚未发布，仍显示上次快照（{date}）。', date=repo.git_synced_at|date) }}</div>
+  <div class="notice">{{ t('有新的分析请求尚未完成，仍显示上次快照（{date}）。', date=repo.git_synced_at|date) }}</div>
 {% endif %}
 {% if sync_status.disabled %}
   <div class="notice danger">{{ t('本地目录已暂停，请由管理员检查目录映射和权限。') if repo.connection.kind == 'local' else t('连接凭据待恢复：自动同步已暂停，需管理员检查连接。本地已缓存证据仍可查看。') }}</div>

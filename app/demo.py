@@ -8,10 +8,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .db import make_engine
-from .models import Base, PlatformConnection, Project, ProjectRepository, Repository, SyncJob, User
+from .models import AppSetting, Base, PlatformConnection, Project, ProjectRepository, Repository, SyncJob, User
 from .providers import Repo, PR
 from .models import utc_now
 from .jobs import repository_lock
+from .scheduler import WORKER_HEARTBEAT_KEY
 from .sync import _analyze, _api_snapshot, _publish_git, _refresh_cache
 
 
@@ -62,8 +63,16 @@ def create_demo(settings, *, admin_password, member_password, repositories=3, br
     try:
         with Session(engine) as session:
             # Refuse all existing application data, including partially initialized installations.
-            if any(session.execute(select(table).limit(1)).first() for table in Base.metadata.sorted_tables):
-                raise ValueError("Demo requires an empty database")
+            # Ignore only the background worker's own startup heartbeat row in app_settings.
+            for table in Base.metadata.sorted_tables:
+                if table.name == AppSetting.__tablename__:
+                    exists = session.execute(
+                        select(AppSetting.key).where(AppSetting.key != WORKER_HEARTBEAT_KEY).limit(1)
+                    ).first()
+                else:
+                    exists = session.execute(select(table).limit(1)).first()
+                if exists:
+                    raise ValueError("Demo requires an empty database")
             admin = User(username="demo-admin", is_admin=True)
             admin.set_password(admin_password)
             member = User(username="demo-member")

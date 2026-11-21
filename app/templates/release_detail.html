@@ -6,14 +6,14 @@
 {% set progress = namespace(deployed=0, merged=0, completed=0) %}
 {% for item in plan.items %}{% if item.deployed_at %}{% set progress.deployed=progress.deployed+1 %}{% endif %}{% if item.merged_at %}{% set progress.merged=progress.merged+1 %}{% endif %}{% if item.deployed_at and item.merged_at %}{% set progress.completed=progress.completed+1 %}{% endif %}{% endfor %}
 <header class="release-heading">
-  <div><p class="eyebrow">{{ plan.scheduled_date }} · {{ t('日本时间') }}</p><h1>{{ plan.title }}</h1><span class="release-badge {{ state }}">{{ t({'draft':'草稿','active':'进行中','complete':'RLS 完成','cancelled':'已取消'}[state]) }}</span>{% if plan.notes %}<p>{{ plan.notes }}</p>{% endif %}</div>
+  <div><p class="eyebrow">{{ plan.scheduled_date }} · {{ plan.timezone or instance_timezone }}</p><h1>{{ plan.title }}</h1><span class="release-badge {{ state }}">{{ t({'draft':'草稿','active':'进行中','complete':'发布完成','cancelled':'已取消'}[state]) }}</span>{% if plan.notes %}<p>{{ plan.notes }}</p>{% endif %}</div>
   {% if user and user.is_admin %}<div class="release-actions">
     {% if state == 'draft' %}<a class="button" href="/projects/{{ project.id }}/releases/{{ plan.id }}/edit">{{ t('继续填写版本') }} →</a>{% endif %}
     {% if state in ('draft','active') %}<form method="post" action="/projects/{{ project.id }}/releases/{{ plan.id }}/action">{{ csrf() }}<input id="field-version" type="hidden" name="version" value="{{ values.get('version', plan.version) }}">{% if state == 'draft' %}<button type="submit" name="action" value="activate" class="secondary">{{ t('启动计划并锁定版本') }}</button>{% endif %}<button class="quiet" type="submit" name="action" value="cancel" data-confirm="confirmCancel">{{ t('取消计划') }}</button></form>{% endif %}
   </div>{% endif %}
 </header>
 <div class="release-progress">
-  <div><span>{{ t('本次仓库') }}</span><strong>{{ plan.items|length }}</strong></div><div><span>{{ t('已确认上线') }}</span><strong>{{ progress.deployed }} <small>/ {{ plan.items|length }}</small></strong></div><div><span>{{ t('已确认合入') }}</span><strong>{{ progress.merged }} <small>/ {{ plan.items|length }}</small></strong></div><div class="progress-complete"><span>{{ t('RLS 完成') }}</span><strong>{{ progress.completed }} <small>/ {{ plan.items|length }}</small></strong></div>
+  <div><span>{{ t('本次仓库') }}</span><strong>{{ plan.items|length }}</strong></div><div><span>{{ t('已确认上线') }}</span><strong>{{ progress.deployed }} <small>/ {{ plan.items|length }}</small></strong></div><div><span>{{ t('已确认合入') }}</span><strong>{{ progress.merged }} <small>/ {{ plan.items|length }}</small></strong></div><div class="progress-complete"><span>{{ t('发布完成') }}</span><strong>{{ progress.completed }} <small>/ {{ plan.items|length }}</small></strong></div>
 </div>
 <section class="panel release-workspace" data-searchable-list>
   <div class="workspace-toolbar"><h2>{{ t('仓库发布进度') }}</h2><input type="search" data-list-search placeholder="{{ t('搜索仓库、版本或状态') }}" aria-label="{{ t('搜索仓库、版本或状态') }}"></div>

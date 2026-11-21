@@ -14,6 +14,7 @@ Deploy and run
   up [OPTIONS]        Configure, build, migrate and start (repeat after updating code)
                       Options: --no-build, --pull, --port N, --bind-address IP, --init,
                       --network-file FILE, --ca-dir DIR, --wait-timeout SECONDS
+  upgrade [OPTIONS]   Backup database, pull latest code, migrate, and check health
   start | stop | restart
   status              Show the container and its health
   logs [ARGUMENTS]    Follow application logs
@@ -74,6 +75,76 @@ case "$COMMAND" in
     if [[ "$pass_env" == true ]]; then arguments+=(--env-file "$ENV_FILE"); fi
     if [[ "$pass_production" == true ]]; then arguments+=(--production); fi
     exec bash "$ROOT/deploy/deploy.sh" ${arguments[@]+"${arguments[@]}"} "$@" ;;
+  upgrade)
+    arguments=()
+    pass_env=true
+    pass_production="$PRODUCTION"
+    show_help=false
+    skip_next=false
+    for argument in "$@"; do
+      if [[ "$skip_next" == true ]]; then
+        ENV_FILE="$argument"
+        ENV_EXPLICIT=true
+        skip_next=false
+        continue
+      fi
+      case "$argument" in
+        -h|--help) show_help=true ;;
+        --env-file) pass_env=false; skip_next=true ;;
+        --env-file=*)
+          ENV_FILE="${argument#--env-file=}"
+          ENV_EXPLICIT=true
+          pass_env=false ;;
+        --production)
+          PRODUCTION=true
+          pass_production=false
+          if [[ "$ENV_EXPLICIT" == false ]]; then ENV_FILE=runtime/production.env; fi ;;
+      esac
+    done
+    if [[ "$show_help" == true ]]; then
+      usage
+      exit 0
+    fi
+    backup_dir="runtime/backups/upgrade-$(date +%Y%m%d-%H%M%S)"
+    flag=""
+    if [[ "$PRODUCTION" == true ]]; then flag=" -p"; elif [[ "$ENV_EXPLICIT" == true ]]; then flag=" -e $ENV_FILE"; fi
+    prev_rev=""
+    if command -v git >/dev/null 2>&1; then
+      prev_rev="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || true)"
+    fi
+    rollback_hint() {
+      echo "Upgrade failed. Roll back with:" >&2
+      local curr_rev=""
+      if command -v git >/dev/null 2>&1; then
+        curr_rev="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || true)"
+      fi
+      if [[ -n "$prev_rev" && -n "$curr_rev" && "$curr_rev" != "$prev_rev" ]]; then
+        echo "  git checkout $prev_rev && ./gev${flag} stop && ./gev${flag} restore $backup_dir && ./gev${flag} up" >&2
+      else
+        echo "  ./gev${flag} stop && ./gev${flag} restore $backup_dir && ./gev${flag} start" >&2
+      fi
+    }
+    echo "==> Step 1/4: Automatic database backup ($backup_dir)"
+    run_tools -T tools python .agent/sqlite-backup.py backup "$backup_dir" --env-file "$ENV_FILE"
+    echo "==> Step 2/4: Pull latest version"
+    if [[ "${GEV_UPGRADE_NO_GIT:-0}" == "1" ]]; then
+      echo "Skipping git pull (GEV_UPGRADE_NO_GIT=1)."
+    elif command -v git >/dev/null 2>&1 && git -C "$ROOT" rev-parse --abbrev-ref --symbolic-full-name '@{u}' >/dev/null 2>&1; then
+      if ! git -C "$ROOT" pull --ff-only; then
+        echo "git pull failed before deployment. Database was not modified; backup saved at $backup_dir." >&2
+        exit 1
+      fi
+    else
+      echo "No git upstream configured; using current checkout."
+    fi
+    echo "==> Step 3/4 & 4/4: Build, database migration, and health check"
+    if [[ "$pass_env" == true ]]; then arguments+=(--env-file "$ENV_FILE"); fi
+    if [[ "$pass_production" == true ]]; then arguments+=(--production); fi
+    if ! bash "$ROOT/deploy/deploy.sh" ${arguments[@]+"${arguments[@]}"} "$@"; then
+      rollback_hint
+      exit 1
+    fi
+    echo "Upgrade complete. Pre-upgrade backup saved at $backup_dir" ;;
   start|stop|restart) compose "$COMMAND" web ;;
   status) compose ps "$@" ;;
   logs)

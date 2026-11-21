@@ -410,6 +410,12 @@ def execute_job(job_id, *, settings, provider_factory=get_provider, local_source
                     row.finished_at = utc_now()
                 row.heartbeat_at = utc_now()
                 session.commit()
+                if row.kind == "sync" and errors and row.status != "superseded":
+                    try:
+                        from .notifications import notify_sync_failure
+                        notify_sync_failure(session, repo, row)
+                    except Exception:
+                        pass
     finally:
         engine.dispose()
 

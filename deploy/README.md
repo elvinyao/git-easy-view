@@ -10,7 +10,7 @@
 
 **兼容新版 `docker compose` 和旧版 `docker-compose`（最低 1.29.2）。** 默认使用 `docker:28-cli` 工具容器，宿主是否安装 Compose、安装什么版本都不影响部署。脚本优先选择工具容器里的 Compose 插件，没有插件时使用 `docker-compose`。旧版自动使用兼容配置与健康状态轮询，仍保留 BuildKit secret、代理值和 CA 配置，不增加常驻容器。
 
-使用 v1 更新时，部署脚本在数据库迁移成功后替换 web 容器，保留 SQLite 和 Git 缓存的命名卷。请通过 `./gev up` 更新；直接调用旧版 `docker-compose up` 在新 Docker Engine 上可能因已废弃的 `ContainerConfig` 字段而失败。
+使用 v1 更新时，部署脚本在数据库迁移成功后替换 web 容器，保留 SQLite 和 Git 缓存的命名卷。请通过 `./gev up` 或 `./gev upgrade`（自动备份、拉取、迁移并检查健康状态）更新；直接调用旧版 `docker-compose up` 在新 Docker Engine 上可能因已废弃的 `ContainerConfig` 字段而失败。
 
 内网已有工具镜像时，可指定 `GEV_DOCKER_CLI_IMAGE`；镜像必须包含 `docker`、`sh`、`awk`、`date`，以及上述任一 Compose 实现。将示例地址换成实际镜像，并在后续部署和运维命令中使用同一设置；个人电脑无需设置：
 

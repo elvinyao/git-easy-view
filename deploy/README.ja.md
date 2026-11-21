@@ -10,7 +10,7 @@ Docker Engine 20.10 以降（または対応する Docker Desktop）と BuildKit
 
 **新しい `docker compose` と旧 `docker-compose`（最低 1.29.2）に対応します。** 既定では `docker:28-cli` ツールコンテナを使うため、ホスト側の Compose の有無やバージョンはデプロイに影響しません。ツールコンテナの Compose プラグインを優先し、なければ `docker-compose` を使います。旧版では互換設定と正常性のポーリングを自動的に使用し、BuildKit secret、プロキシ値、CA 設定を保持します。常駐コンテナは増えません。
 
-v1 で更新する場合、デプロイスクリプトは DB マイグレーション成功後に web コンテナを置き換え、SQLite と Git キャッシュの名前付きボリュームを保持します。更新には `./gev up` を使ってください。旧 `docker-compose up` を直接呼ぶと、新しい Docker Engine では廃止された `ContainerConfig` フィールドが原因で失敗することがあります。
+v1 で更新する場合、デプロイスクリプトは DB マイグレーション成功後に web コンテナを置き換え、SQLite と Git キャッシュの名前付きボリュームを保持します。更新には `./gev up` または `./gev upgrade`（自動バックアップ・取得・マイグレーション・ヘルスチェック）を使ってください。旧 `docker-compose up` を直接呼ぶと、新しい Docker Engine では廃止された `ContainerConfig` フィールドが原因で失敗することがあります。
 
 社内ツールイメージを使う場合は `GEV_DOCKER_CLI_IMAGE` を指定できます。イメージには `docker`、`sh`、`awk`、`date` と、上記いずれかの Compose が必要です。例のアドレスを実際のイメージに置き換え、以後のデプロイ・運用でも同じ設定を使ってください。個人 PC では設定不要です。
 

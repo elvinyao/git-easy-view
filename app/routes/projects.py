@@ -11,11 +11,12 @@ from app.attention import attention_total, project_attention
 from app.models import ProjectRepository, ReleasePlan, Repository, User
 from app.project_overview import repository_overview, snapshot_views
 from app.releases import current_production, project_release_summary
+from app.search import search_delivery
 from app.unreleased import repository_unreleased
 from app.web import (
-    filtered,
+    instance_timezone,
+    number,
     query_state,
-    query_url,
     render,
     visible_projects,
     repository_statuses,
@@ -23,6 +24,51 @@ from app.web import (
 )
 
 router = APIRouter()
+
+
+@router.get("/search")
+def search_page(
+    request: Request,
+    user: User | None = Depends(optional_user),
+    session: Session = Depends(get_session),
+):
+    q = request.query_params.get("q", "").strip()[:200]
+    project_id = number(request.query_params.get("project_id"), 0, 2**31 - 1)
+    scoped_project = require_project_access(session, user, project_id) if project_id else None
+    projects = [scoped_project] if scoped_project else visible_projects(session, user)
+    project_map = {p.id: p for p in projects}
+    links = (
+        session.execute(
+            select(ProjectRepository.project_id, Repository)
+            .join(Repository, Repository.id == ProjectRepository.repository_id)
+            .where(ProjectRepository.project_id.in_(project_map))
+            .options(selectinload(Repository.connection))
+            .order_by(Repository.full_name)
+        ).all()
+        if project_map
+        else []
+    )
+    repos = {}
+    projects_by_repo = {}
+    for pid, repo in links:
+        repos[repo.id] = repo
+        projects_by_repo.setdefault(repo.id, []).append(project_map[pid])
+    results = search_delivery(
+        session,
+        request.app.state.settings,
+        list(repos.values()),
+        projects_by_repo,
+        q,
+    )
+    return render(
+        request,
+        "search.html",
+        session,
+        user,
+        search_query=q,
+        results=results,
+        project=scoped_project,
+    )
 
 
 @router.get("/projects/{project_id}/jobs")
@@ -63,8 +109,9 @@ def home(
         repos_by_project[project_id].append(repo)
     views, _ = snapshot_views(session, list({repo.id: repo for _, repo in links}.values()))
     plans = active_plans(session, [project.id for project in projects])
+    tz_name = instance_timezone(session)
     attention = {
-        pid: attention_total(project_attention(pid, repos, statuses, views, plans.get(pid, ())))
+        pid: attention_total(project_attention(pid, repos, statuses, views, plans.get(pid, ()), timezone_name=tz_name))
         for pid, repos in repos_by_project.items()
     }
     return render(
@@ -72,6 +119,7 @@ def home(
         "home.html",
         session,
         user,
+        projects=projects,
         counts={pid: len(items) for pid, items in by_project.items()},
         summaries={pid: summarize_statuses(items) for pid, items in by_project.items()},
         attention=attention,
@@ -109,8 +157,14 @@ def attention_page(
     project = require_project_access(session, user, project_id)
     repos = project_repositories(session, project.id)
     views, _ = snapshot_views(session, repos)
-    groups = project_attention(project.id, repos, repository_statuses(session, repos), views,
-                               active_plans(session, [project.id]).get(project.id, ()))
+    groups = project_attention(
+        project.id,
+        repos,
+        repository_statuses(session, repos),
+        views,
+        active_plans(session, [project.id]).get(project.id, ()),
+        timezone_name=instance_timezone(session),
+    )
     return render(request, "attention.html", session, user, project=project, groups=groups,
                   total=attention_total(groups), repository_count=len(repos))
 
@@ -154,16 +208,31 @@ def project_page(
     statuses = repository_statuses(session, repos)
     summary = summarize_statuses(statuses.values())
     views, _ = snapshot_views(session, repos)
+    tz_name = instance_timezone(session)
     attention_count = attention_total(project_attention(
-        project.id, repos, statuses, views, active_plans(session, [project.id]).get(project.id, ())))
-    matches = {repo.id: filtered(views[repo.id], query) for repo in repos}
-    if query.get("repo_q"):
-        repos = [repo for repo in repos if query["repo_q"].casefold() in repo.full_name.casefold()]
-    if query.get("attention"):
-        repos = [repo for repo in repos if statuses[repo.id].attention]
-    complete_pages = {repo.id: index // 50 + 1 for index, repo in enumerate(repos)}
-    if query["q"] or query["role"] or query["relation"]:
-        repos = [repo for repo in repos if matches[repo.id]]
+        project.id, repos, statuses, views, active_plans(session, [project.id]).get(project.id, ()), timezone_name=tz_name))
+    q_fold = query["q"].casefold()
+    role_filter = query["role"]
+    matches = {}
+    filtered_repos = []
+    for repo in repos:
+        repo_views = [v for v in views[repo.id] if not v.branch.deleted and (not role_filter or v.role == role_filter)]
+        if q_fold:
+            branch_matches = [v for v in repo_views if q_fold in v.branch.name.casefold()]
+            repo_name_matches = q_fold in repo.full_name.casefold()
+            if branch_matches:
+                matches[repo.id] = branch_matches
+                filtered_repos.append(repo)
+            elif repo_name_matches and (not role_filter or repo_views):
+                matches[repo.id] = repo_views
+                filtered_repos.append(repo)
+            else:
+                matches[repo.id] = []
+        else:
+            matches[repo.id] = repo_views
+            if not role_filter or repo_views:
+                filtered_repos.append(repo)
+    repos = filtered_repos
     count = len(repos)
     page = query["page"]
     displayed = repos[(page - 1) * 50 : page * 50]
@@ -171,28 +240,20 @@ def project_page(
         repo.id: repository_overview(request.app.state.settings, repo, views[repo.id], matches[repo.id])
         for repo in displayed
     }
-    return_query = urlencode([(key, value) for key, value in request.query_params.multi_items()
-                              if not key.startswith("inspect_")])
+    return_query = urlencode([(key, value) for key, value in request.query_params.multi_items() if key in ("q", "role", "page", "lang") and value])
     project_return_path = f"/projects/{project.id}" + ("?" + return_query if return_query else "")
 
-    def branch_urls(view, detail="branch"):
+    def branch_urls(view):
         branch = view.branch
         return_path = project_return_path + f"#repository-{branch.repository_id}"
-        params = dict(branch_id=branch.id, detail=detail, lang=request.state.locale, return_to=return_path)
+        params = dict(return_to=return_path)
         if view.baseline:
             params["target_id"] = view.baseline.id
-        if detail == "commit":
-            params["commit"] = branch.head_oid
-        root = f"/repositories/{branch.repository_id}"
+        if "lang" in request.query_params:
+            params["lang"] = request.state.locale
         return dict(
-            href=root + (f"/branches/{branch.id}" if detail == "branch" else "/branches") + "?" + urlencode(params),
-            inspect=root + "/inspect?" + urlencode(params),
+            href=f"/repositories/{branch.repository_id}/branches/{branch.id}?" + urlencode(params),
         )
-
-    def complete_url(repo, group):
-        base = query_url(request, q=None, role=None, relation=None, page=complete_pages[repo.id],
-                         closed_repos=",".join(map(str, sorted(query["closed_repos"] - {repo.id})))) if query["q"] or query["role"] or query["relation"] else ""
-        return f"{base}#{group}-{repo.id}"
 
     production, upcoming = project_release_summary(session, project.id)
     return render(
@@ -213,7 +274,6 @@ def project_page(
         summary=summary,
         repo_statuses=statuses,
         branch_urls=branch_urls,
-        complete_url=complete_url,
         project_return_path=project_return_path,
         attention_count=attention_count,
     )

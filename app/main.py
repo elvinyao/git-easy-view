@@ -93,6 +93,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         if (
             request.method == "POST"
+            and not request.url.path.startswith("/api/")
             and (exc.status_code in (400, 409, 422) or isinstance(exc, admin.FormError))
             and "application/json" not in request.headers.get("accept", "")
         ):
@@ -110,9 +111,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 {"message": detail},
                 status_code=exc.status_code,
             )
-        if ("text/html" in request.headers.get("accept", "")
-                and "application/json" not in request.headers.get("accept", "")
-                and exc.status_code in (400, 403, 404, 409)):
+        if (
+            not request.url.path.startswith("/api/")
+            and "text/html" in request.headers.get("accept", "")
+            and "application/json" not in request.headers.get("accept", "")
+            and exc.status_code in (400, 403, 404, 409)
+        ):
             message = detail
             if exc.status_code == 403:
                 message = translate(request.state.locale, "此操作需要管理员权限或有效的安全令牌。请返回页面重试，或使用管理员账号登录。")
@@ -132,7 +136,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.exception_handler(RequestValidationError)
     async def invalid_request(request: Request, exc):
         message = translate(request.state.locale, "请求参数无效，请检查后重试。")
-        if "application/json" in request.headers.get("accept", ""):
+        if request.url.path.startswith("/api/") or "application/json" in request.headers.get("accept", ""):
             errors = [{**error, "msg": message} for error in exc.errors()]
             return JSONResponse({"detail": jsonable_encoder(errors)}, status_code=422)
         return templates.TemplateResponse(

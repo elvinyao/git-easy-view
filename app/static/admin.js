@@ -10,6 +10,20 @@
   }
   var errors = document.getElementById('form-errors');
   if (errors) errors.focus();
+  document.querySelectorAll('[data-select-search]').forEach(function (input) {
+    var select = document.getElementById(input.dataset.selectSearch);
+    if (!select) return;
+    input.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') event.preventDefault();
+    });
+    input.addEventListener('input', function () {
+      var query = input.value.trim().toLocaleLowerCase();
+      Array.from(select.options).forEach(function (option) {
+        var matches = option.textContent.toLocaleLowerCase().includes(query);
+        option.hidden = Boolean(option.value && option.value !== select.value && !matches);
+      });
+    });
+  });
   var form = document.querySelector('[data-import-basket]');
   if (!form) return;
   var key = prefix + form.dataset.importBasket;

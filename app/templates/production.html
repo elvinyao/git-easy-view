@@ -1,37 +1,50 @@
 {% extends 'release_base.html' %}
 {% from 'release_fields.html' import version_fields, csrf, field_error with context %}
-{% block title %}{{ t('当前本番') }} · {{ repo.name }}{% endblock %}
+{% block title %}{{ t('线上版本') }} · {{ repo.name }}{% endblock %}
 {% block release_content %}
 {% set values = form_values|default({}) %}
 {% set recovering_production = form_kind|default('') == 'production' and not values.get('rollback_id') %}
 {% set production_values = values if recovering_production else {} %}
-<header class="release-heading"><div><h1>{{ repo.name }}</h1><p class="muted">{{ repo.full_name }}</p></div><a href="/projects/{{ project.id }}/releases?tab=production">{{ t('返回本番概览') }} →</a></header>
+<header class="release-heading"><div><h1>{{ repo.name }}</h1><p class="muted">{{ repo.full_name }}</p></div><a href="/projects/{{ project.id }}/releases?tab=production">{{ t('返回线上版本概览') }} →</a></header>
 <section class="panel production-current">
-  <div><span class="production-indicator"></span><strong>{{ t('当前本番') }}</strong></div>
-  {% if current %}<h2>{{ current.tag_name or current.branch_name }}</h2><p><code>{{ current.branch_name }}</code> · <code title="{{ current.commit_oid }}">{{ current.commit_oid[:12] }}</code></p>{% if current.subject %}<p>{{ current.subject }}</p>{% endif %}<p class="muted">{{ t('上线时间') }} · {{ current.deployed_at|date }}</p>{% if current.notes %}<p>{{ current.notes }}</p>{% endif %}
-  {% else %}<h2>{{ t('还没有登记本番版本') }}</h2>{% endif %}
+  <div><span class="production-indicator"></span><strong>{{ t('线上版本') }}</strong></div>
+  {% if current %}<h2>{{ current.tag_name or current.branch_name }}</h2><p><code>{{ current.branch_name }}</code> · <code title="{{ current.commit_oid }}">{{ current.commit_oid[:12] }}</code></p>{% if current.subject %}<p>{{ current.subject }}</p>{% endif %}{% if current.deployed_at %}<p class="muted">{{ t('上线时间') }} · {{ current.deployed_at|date }}</p>{% endif %}{% if current.notes %}<p>{{ t(current.notes) if current.inferred|default(false) else current.notes }}</p>{% endif %}
+  {% else %}<h2>{{ t('还没有登记线上版本') }}</h2>{% endif %}
 </section>
 {% if user and user.is_admin %}
 <details class="panel release-card production-editor" {% if not current or recovering_production %}open{% endif %}>
-  <summary>{{ t('更新本番版本') if current else t('登记本番') }}</summary>
+  <summary>{{ t('更新线上版本') if current else t('登记线上版本') }}</summary>
   <form method="post" class="release-form" {% if recovering_production %}data-form-recovery{% endif %} action="/projects/{{ project.id }}/production/{{ repo.id }}">
-    {{ csrf() }}<input id="field-current_id" type="hidden" name="current_id" value="{{ values.get('current_id', current.id if current else 0) }}">
+    {{ csrf() }}<input id="field-current_id" type="hidden" name="current_id" value="{{ values.get('current_id', latest_deployment_id|default(current.id if current else 0)) }}">
     {{ version_fields(options, item=current, required=true) }}
     <details class="release-advanced" {% if recovering_production and form_errors and ('notes' in form_errors or 'deployed_at' in form_errors) %}open{% endif %}><summary>{{ t('调整上线时间或添加备注') }}</summary>
-      <label for="field-deployed_at">{{ t('实际上线时间（日本时间，留空为现在）') }}<input id="field-deployed_at" type="datetime-local" name="deployed_at" value="{{ production_values.get('deployed_at', '') }}">{% if recovering_production %}{{ field_error('deployed_at') }}{% endif %}</label>
+      <label for="field-deployed_at">{{ t('实际上线时间（留空为现在）') }}<input id="field-deployed_at" type="datetime-local" name="deployed_at" value="{{ production_values.get('deployed_at', '') }}">{% if recovering_production %}{{ field_error('deployed_at') }}{% endif %}</label>
       <label for="field-notes">{{ t('备注') }}<textarea id="field-notes" name="notes" maxlength="4000">{{ production_values.get('notes', '') }}</textarea>{% if recovering_production %}{{ field_error('notes') }}{% endif %}</label>
     </details>
-    <label class="confirm-line"><input type="checkbox" required> {{ t('我确认此固定版本已在本番运行。') }}</label><button type="submit">{{ t('保存本番版本') }}</button>
+    <label class="confirm-line"><input type="checkbox" required> {{ t('我确认此固定版本已在线上运行。') }}</label><button type="submit">{{ t('保存线上版本') }}</button>
   </form>
-</details>{% endif %}
-<details class="panel release-card" {% if form_submitted and values.get('rollback_id') %}open{% endif %}><summary>{{ t('本番历史') }} <span class="muted">{{ history|length }}</span></summary>
+</details>
+<details class="panel release-card" {% if tag_pattern %}open{% endif %}>
+  <summary>{{ t('按 Tag 规则自动推断线上版本') }} <span class="muted">{{ tag_pattern or t('可选') }}</span></summary>
+  <form method="post" class="release-form" action="/projects/{{ project.id }}/production/{{ repo.id }}/tag-rule">
+    {{ csrf() }}
+    <label>{{ t('Tag 通配符规则（例如 v*）') }}
+      <input name="production_tag_pattern" value="{{ tag_pattern or '' }}" placeholder="v*" maxlength="128">
+    </label>
+    <p class="muted">{{ t('若匹配的 Tag 比已登记的线上版本更新，将自动视为当前线上版本。也可通过 POST /api/deployments 由 CI 自动回写。') }}</p>
+    <button type="submit" class="secondary">{{ t('保存 Tag 规则') }}</button>
+  </form>
+</details>
+{% endif %}
+<details class="panel release-card" {% if form_submitted and values.get('rollback_id') %}open{% endif %}><summary>{{ t('上线历史') }} <span class="muted">{{ history|length }}</span></summary>
 {% for entry in history %}
 <div class="production-history-entry"><div><strong>{{ entry.tag_name or entry.branch_name }}</strong><code>{{ entry.commit_oid[:8] }}</code>{% if entry.rollback_of_id %}<span class="release-badge">{{ t('回滚') }}</span>{% endif %}<small>{{ entry.deployed_at|date }}</small></div>{% if entry.notes %}<p>{{ entry.notes }}</p>{% endif %}
   {% set own_rollback = values.get('rollback_id') == entry.id|string %}
-  <details class="release-advanced" {% if own_rollback %}open{% endif %}><summary>{{ t('详情') }}{% if user and user.is_admin and current.id != entry.id %} · {{ t('记录回滚') }}{% endif %}</summary><code class="release-hash">{{ entry.commit_oid }}</code><p class="muted">{{ t('记录时间') }} · {{ entry.recorded_at|date }} · #{{ entry.actor_id }}</p>
-  {% if user and user.is_admin and current.id != entry.id %}<form method="post" class="release-form" {% if own_rollback %}data-form-recovery{% endif %} action="/projects/{{ project.id }}/production/{{ repo.id }}">{{ csrf() }}<input type="hidden" name="current_id" value="{{ values.get('current_id', current.id) }}"><input type="hidden" name="rollback_id" value="{{ entry.id }}"><label>{{ t('回滚依据（必填）') }}<input name="notes" required maxlength="4000" value="{{ values.get('notes', '') if own_rollback else '' }}">{% if own_rollback %}{{ field_error('notes') }}{% endif %}</label><label class="confirm-line"><input type="checkbox" required> {{ t('我确认此固定版本已在本番运行。') }}</label><button type="submit" class="secondary">{{ t('记录已完成的回滚') }}</button></form>{% endif %}
+  {% set can_rollback = user and user.is_admin and current and (current.inferred|default(false) or current.id != entry.id) %}
+  <details class="release-advanced" {% if own_rollback %}open{% endif %}><summary>{{ t('详情') }}{% if can_rollback %} · {{ t('记录回滚') }}{% endif %}</summary><code class="release-hash">{{ entry.commit_oid }}</code><p class="muted">{{ t('记录时间') }} · {{ entry.recorded_at|date }} · #{{ entry.actor_id }}</p>
+  {% if can_rollback %}<form method="post" class="release-form" {% if own_rollback %}data-form-recovery{% endif %} action="/projects/{{ project.id }}/production/{{ repo.id }}">{{ csrf() }}<input type="hidden" name="current_id" value="{{ values.get('current_id', latest_deployment_id|default(current.id)) }}"><input type="hidden" name="rollback_id" value="{{ entry.id }}"><label>{{ t('回滚依据（必填）') }}<input name="notes" required maxlength="4000" value="{{ values.get('notes', '') if own_rollback else '' }}">{% if own_rollback %}{{ field_error('notes') }}{% endif %}</label><label class="confirm-line"><input type="checkbox" required> {{ t('我确认此固定版本已在线上运行。') }}</label><button type="submit" class="secondary">{{ t('记录已完成的回滚') }}</button></form>{% endif %}
   </details>
-</div>{% else %}<p class="muted">{{ t('尚未记录本番') }}</p>{% endfor %}
+</div>{% else %}<p class="muted">{{ t('尚未记录线上版本') }}</p>{% endfor %}
 </details>
 <details class="panel release-card source-settings" {% if form_kind|default('') == 'source' and form_errors %}open{% endif %}><summary>{{ t('自动核验 MR') }} <span class="muted">{{ t('可选') }}</span></summary>
   <p>{{ source.full_name if source else repo.full_name if repo.connection.kind != 'local' else t('未绑定平台') }}</p>

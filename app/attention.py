@@ -31,7 +31,7 @@ def _branch_item(project_id, repo, view, detail, weight):
     )
 
 
-def project_attention(project_id, repos, statuses, views, plans, *, now=None):
+def project_attention(project_id, repos, statuses, views, plans, *, now=None, timezone_name="UTC"):
     """Return ordered groups; a group is listed only when it has items."""
     now = now or utc_now()
     sync, unmerged_release, merged, stale, overdue = [], [], [], [], []
@@ -41,7 +41,7 @@ def project_attention(project_id, repos, statuses, views, plans, *, now=None):
             sync.append(SimpleNamespace(
                 repository=repo.full_name, label=repo.name, weight=0,
                 detail=Message("连接已暂停，需要管理员重新检查凭据") if status.disabled else Message("最近一次同步失败"),
-                href=f"/repositories/{repo.id}?" + urlencode(dict(return_to=f"/projects/{project_id}")),
+                href=f"/projects/{project_id}#repository-{repo.id}",
             ))
         for view in views.get(repo.id, ()):
             if view.is_default or not view.baseline:
@@ -61,7 +61,7 @@ def project_attention(project_id, repos, statuses, views, plans, *, now=None):
     for plan in plans:
         if plan_state(plan) != "active":
             continue
-        today = now.astimezone(ZoneInfo(plan.timezone or "Asia/Tokyo")).date().isoformat()
+        today = now.astimezone(ZoneInfo(plan.timezone or timezone_name)).date().isoformat()
         if plan.scheduled_date < today:
             done = sum(bool(item.deployed_at and item.merged_at) for item in plan.items)
             overdue.append(SimpleNamespace(

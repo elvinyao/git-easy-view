@@ -10,7 +10,7 @@ Use Docker Engine 20.10+ (or a corresponding Docker Desktop release) and BuildKi
 
 **Both modern `docker compose` and legacy `docker-compose` (minimum 1.29.2) are supported.** The default `docker:28-cli` tool container makes deployment independent of whether Compose is installed on the host and which version it has. The script prefers the tool container's Compose plugin and falls back to `docker-compose`. Older versions automatically use compatible configuration and health polling while preserving BuildKit secrets, proxy values, and CA settings. No additional persistent container is needed.
 
-For v1 updates, the deployment script replaces the web container after a successful database migration and retains the named SQLite and Git cache volumes. Use `./gev up` for updates: calling legacy `docker-compose up` directly on newer Docker Engines can fail because of the obsolete `ContainerConfig` field.
+For v1 updates, the deployment script replaces the web container after a successful database migration and retains the named SQLite and Git cache volumes. Use `./gev up` or `./gev upgrade` (automatic backup, pull, migration, and health check) for updates: calling legacy `docker-compose up` directly on newer Docker Engines can fail because of the obsolete `ContainerConfig` field.
 
 To use an internal tool image, set `GEV_DOCKER_CLI_IMAGE`. The image must contain `docker`, `sh`, `awk`, `date`, and either Compose implementation above. Replace the example address with your actual image and use the same setting for subsequent deployment and operations commands. Personal computers need no override:
 

@@ -9,14 +9,18 @@ from app.git_service import GitError
 from app.git_workspace import workspace_context
 from app.jobs import enqueue_comparison
 from app.job_progress import progress_batch
-from app.models import AuditEvent, PullRequest, SyncJob, User
+from app.models import AuditEvent, Comparison, ProjectRepository, PullRequest, SyncJob, User
+from app.releases import current_production
+from app.search import is_oid_reachable
 from app.sync import RepositoryBusy, read_unique_commits
 from app.web import (
     apply_target_override,
+    branch_conclusion,
     branch_views,
     filtered,
     form_data,
     number,
+    project_return_context,
     query_state,
     render,
     require_branch,
@@ -33,7 +37,18 @@ def repository_page(
     session: Session = Depends(get_session),
 ):
     repo = require_repository_access(session, user, repository_id)
-    return render(request, "repository.html", session, user, repo=repo)
+    return_ctx = project_return_context(request, session, repo)
+    if return_ctx["project_return_url"]:
+        return RedirectResponse(return_ctx["project_return_url"], status_code=303)
+    project_id = session.scalar(
+        select(ProjectRepository.project_id)
+        .where(ProjectRepository.repository_id == repo.id)
+        .order_by(ProjectRepository.id)
+        .limit(1)
+    )
+    if project_id is not None:
+        return RedirectResponse(f"/projects/{project_id}#repository-{repo.id}", status_code=303)
+    return RedirectResponse(f"/admin/repositories/{repo.id}", status_code=303)
 
 
 @router.get("/repositories/{repository_id}/branches")
@@ -52,25 +67,14 @@ def branches(
     page = query["page"]
     if request.url.path.endswith("/log"):
         return render(request, "git_log.html", session, user, repo=repo, **workspace_context(request, repo, views, total_branches=total_branches))
-    if request.query_params.get("fragment") != "1":
-        return render(
-            request, "git_workspace.html", session, user, repo=repo,
-            views=views[(page - 1) * 50 : page * 50], total=len(views),
-            **workspace_context(request, repo, views, total_branches=total_branches),
-        )
     return render(
-        request,
-        "branches.html",
-        session,
-        user,
-        repo=repo,
-        views=views[(page - 1) * 50 : page * 50],
-        total=len(views),
+        request, "git_workspace.html", session, user, repo=repo,
+        views=views[(page - 1) * 50 : page * 50], total=len(views),
+        **workspace_context(request, repo, views, total_branches=total_branches),
     )
 
 
 @router.get("/repositories/{repository_id}/branches/{branch_id}")
-@router.get("/repositories/{repository_id}/branches/{branch_id}/fragment")
 def branch_detail(
     repository_id: int,
     branch_id: int,
@@ -102,39 +106,57 @@ def branch_detail(
         if view.config and view.config.updated_by_id
         else None
     )
+    deployed = False
+    production_version = None
+    project_ids = list(
+        session.scalars(
+            select(ProjectRepository.project_id).where(ProjectRepository.repository_id == repo.id)
+        )
+    )
+    merged_pr = next(
+        (
+            pr
+            for pr in view.prs
+            if pr.state == "merged"
+            and pr.merge_oid
+            and (view.branch.deleted or (pr.source_oid and branch.head_oid and pr.source_oid == branch.head_oid))
+        ),
+        None,
+    )
+    check_oid = merged_pr.merge_oid if merged_pr else branch.head_oid
+    comp_cache = None
+    for pid in project_ids:
+        prod = current_production(session, pid).get(repo.id)
+        if not prod or not check_oid:
+            continue
+        direct = (
+            prod.commit_oid == check_oid
+            or (branch.head_oid and prod.commit_oid == branch.head_oid)
+            or (view.state in ("identical", "contained") and view.primary and prod.commit_oid == view.primary.oid)
+        )
+        if not direct:
+            if comp_cache is None:
+                rows = session.scalars(
+                    select(Comparison).where(Comparison.repository_id == repo.id, Comparison.rule_version == 1)
+                ).all()
+                comp_cache = {(c.repository_id, c.source_oid, c.target_oid): c for c in rows}
+            direct = is_oid_reachable(request.app.state.settings, repo.id, check_oid, prod.commit_oid, comp_cache)
+        if direct:
+            deployed = True
+            production_version = prod.tag_name or prod.branch_name
+            break
+    conclusion = branch_conclusion(view, deployed=deployed, production_version=production_version)
     return render(
         request,
-        (
-            "branch_fragment.html"
-            if request.url.path.endswith("/fragment")
-            else "branch.html"
-        ),
+        "branch.html",
         session,
         user,
         repo=repo,
         view=view,
+        conclusion=conclusion,
         commits=commits,
         commit_error=commit_error,
         actor=actor,
-    )
-
-
-@router.get("/repositories/{repository_id}/inspect")
-def inspect(
-    repository_id: int,
-    request: Request,
-    user: User | None = Depends(optional_user),
-    session: Session = Depends(get_session),
-):
-    repo = require_repository_access(session, user, repository_id)
-    branch = require_branch(session, repo, number(request.query_params.get("branch_id"), 0, 2**31 - 1))
-    if branch.deleted:
-        raise HTTPException(404)
-    views = apply_target_override(session, repo, branch_views(session, [repo])[repo.id], request)
-    view = next(view for view in views if view.branch.id == branch.id)
-    return render(
-        request, "project_inspector.html", session, user, repo=repo, view=view,
-        **workspace_context(request, repo, [view]),
     )
 
 

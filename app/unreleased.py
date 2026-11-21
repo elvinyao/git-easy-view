@@ -41,7 +41,7 @@ def repository_unreleased(session, settings, repo, baseline, production):
             row.ahead, row.behind, commits = _range(
                 str(cache_path(settings, repo.id)), baseline.head_oid, production.commit_oid)
     except (GitError, OSError, ValueError):
-        row.error = "本地缓存中找不到本番提交或主干提交，请等待下一次同步。"
+        row.error = "本地缓存中找不到线上提交或主干提交，请等待下一次同步。"
         return row
     row.commits = list(commits[:SHOWN_COMMITS])
     row.truncated = row.ahead > len(row.commits)

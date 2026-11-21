@@ -1,58 +1,9 @@
-/* Server-rendered fragments; URL preserves filter/expansion state. */
+/* Git workspace interaction, searchable select, and background job polling. */
 (function ($) {
   'use strict';
-  const messages = JSON.parse(document.getElementById('i18n-messages').textContent);
-  const branchLoads = new WeakMap();
-  function updateURL(key, value) {
-    const url = new URL(window.location.href);
-    if (value) url.searchParams.set(key, value); else url.searchParams.delete(key);
-    history.replaceState(null, '', url);
-    // Keep GET form submissions aligned with expansion/pagination changes.
-    if (key === 'expanded' || /^bp_\d+$/.test(key)) {
-      $('.filters').each(function () {
-        let input = $(this).find('input[type=hidden]').filter(function () {return this.name === key;});
-        if (!input.length) input = $('<input>', {type: 'hidden', name: key}).appendTo(this);
-        input.val(value || '');
-      });
-    }
-  }
-  function loadBranches(slot, page) {
-    const element = slot[0], previous = branchLoads.get(element), current = {};
-    // Transfer ownership before abort: abort may synchronously call fail/always.
-    branchLoads.set(element, current);
-    if (previous && previous.request) previous.request.abort();
-    const ownsSlot = function () {return branchLoads.get(element) === current;};
-    const id = slot.data('repo-id'), params = new URLSearchParams(window.location.search);
-    params.set('page', page || 1);
-    params.set('fragment', '1');
-    slot.prop('hidden', false).attr('aria-busy', 'true');
-    current.request = $.ajax({url: '/repositories/' + id + '/branches?' + params.toString(), dataType: 'html'})
-      .done(function (html) { if (ownsSlot()) slot.html(html); })
-      .fail(function (_request, status) {
-        if (!ownsSlot() || status === 'abort') return;
-        slot.empty().append($('<div>', {class: 'empty', text: messages.branches_failed + ' '}))
-          .find('.empty').append($('<button>', {type: 'button', class: 'retry-branches', text: messages.retry, 'data-page': page || 1}));
-      }).always(function () {if (ownsSlot()) slot.removeAttr('aria-busy');});
-  }
+  const messagesEl = document.getElementById('i18n-messages');
+  const messages = messagesEl ? JSON.parse(messagesEl.textContent) : {};
   $(function () {
-    $('.filters').on('submit', function () {
-      // A narrower filter can invalidate the previous branch page. Expansion
-      // stays shareable; pagination starts at the first matching branch.
-      $(this).find('input[type=hidden]').filter(function () {return /^bp_\d+$/.test(this.name);}).remove();
-    });
-    $('.expand').each(function () { if ($(this).data('expanded')) loadBranches($('#branches-' + $(this).data('repo-id')), $(this).data('page')); });
-    $('.branch-slot[data-auto]').each(function () { loadBranches($(this), $(this).data('page')); });
-    $(document).on('click', '.expand', function () {
-      const button = $(this), id = String(button.data('repo-id')), expanded = button.attr('aria-expanded') !== 'true';
-      const ids = new Set((new URL(window.location.href).searchParams.get('expanded') || '').split(',').filter(Boolean));
-      button.attr('aria-expanded', expanded); const slot = $('#branches-' + id);
-      if (expanded) {ids.add(id); loadBranches(slot, new URL(window.location.href).searchParams.get('bp_' + id) || 1);} else {ids.delete(id); slot.prop('hidden', true);}
-      updateURL('expanded', Array.from(ids).slice(0, 100).join(','));
-    });
-    $(document).on('click', '.branch-slot .branch-page, .retry-branches', function (event) {
-      event.preventDefault(); const slot = $(this).closest('.branch-slot'), page = $(this).data('page');
-      updateURL(slot.data('auto') ? 'page' : 'bp_' + slot.data('repo-id'), page); loadBranches(slot, page);
-    });
     const workspace = $('.git-workspace');
     if (workspace.length) {
       let selection;
@@ -62,9 +13,8 @@
         $('.git-branch-link').each(function () {
           const selected = branch ? String($(this).data('branch-id')) === branch : $(this).hasClass('git-all-branches');
           $(this).toggleClass('selected', selected).attr('aria-current', String(selected));
-          // Keep branch and commit links rooted in the current filter/page state.
           const target = new URL(this.href);
-          for (const key of ['q', 'role', 'relation', 'page', 'lang', 'return_to', 'target_id', 'repo_q', 'attention']) {
+          for (const key of ['q', 'role', 'relation', 'page', 'lang', 'return_to', 'target_id']) {
             if (url.searchParams.has(key)) target.searchParams.set(key, url.searchParams.get(key)); else target.searchParams.delete(key);
           }
           this.href = target.toString();

@@ -139,7 +139,7 @@ def test_unreleased_view_lists_commits_and_merged_requests_after_production(app,
         git(path, "commit", "--allow-empty", "-m", subject)
         oids.append(git(path, "rev-parse", "HEAD"))
     page = client.get(f"/projects/{pages['project']}/unreleased")
-    assert page.status_code == 200 and "尚未记录本番" in page.text
+    assert page.status_code == 200 and "尚未记录线上版本" in page.text
     with Session(app.state.engine) as session:
         session.get(Branch, pages["main"]).head_oid = oids[2]
         session.add(Deployment(project_id=pages["project"], repository_id=pages["repo"], branch_name="main",

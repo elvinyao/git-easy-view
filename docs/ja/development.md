@@ -4,9 +4,9 @@
 
 ## リリース管理の実装
 
-`app/releases.py` が本番概要と MR 根拠の検証、`app/routes/releases.py` が公開 GET と管理者・CSRF 保護付き POST を提供します。マイグレーション `0003` で `git_tags`、`release_sources`、`release_plans`、`release_items`、`deployments` を追加します。稼働履歴は追記のみで、本番はプロジェクト・リポジトリごとの最新レコード ID です。計画のバージョン番号で重複・古い更新を拒否し、プロジェクト書き込みロックで本番記録を直列化します。
+`app/releases.py` が本番概要、Tag ルールによる自動推定、MR 根拠の検証を担当し、`app/routes/releases.py` が公開 GET、管理者・CSRF 保護付き POST、および書き込み専用トークン認証の `POST /api/deployments` を提供します。マイグレーション `0003` で `git_tags`、`release_sources`、`release_plans`、`release_items`、`deployments` を追加します。稼働履歴は追記のみで、現在の本番はプロジェクト・リポジトリごとの最新レコード（またはより新しい一致 Tag）です。計画のバージョン番号で重複・古い更新を拒否し、プロジェクト書き込みロックで本番記録を直列化します。
 
-Git 同期は branch/tag を一括公開し、失敗時は旧スナップショットを保持します。任意のローカル MR 連携はプラットフォーム記録を別途取得し、接続設定・認証変更で処理中の結果を無効化します。固定 SHA と特定 MR に一致する新鮮で完全な根拠のみマージ確認に使い、ブランチ名だけでは判断しません。完了には稼働とマージの両方が必要で、照合処理は本番履歴を変更しません。テストは `tests/test_releases.py`、`tests/test_release_tags.py`、`tests/test_releases_browser.py` です。
+Git 同期は branch/tag を一括公開し、失敗時は旧スナップショットを保持します。任意のローカル MR 連携はプラットフォーム記録を別途取得し、接続設定・認証変更で処理中の結果を無効化します。固定 SHA と特定 MR に一致する新鮮で完全な根拠のみマージ確認に使い、ブランチ名だけでは判断しません。完了には稼働とマージの両方が必要で、照合処理は本番履歴を変更しません。テストは `tests/test_releases.py`、`tests/test_release_tags.py`、`tests/test_releases_browser.py`、`tests/test_subtractions_and_additions.py` です。
 
 ## 1. 技術スタックと構成
 

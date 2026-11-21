@@ -1,13 +1,13 @@
 {% extends 'release_base.html' %}
 {% from 'release_fields.html' import version_fields, mr_select, csrf, field_error with context %}
-{% block title %}{{ t('编辑发布草稿') if plan else t('创建 RLS 计划') }}{% endblock %}
+{% block title %}{{ t('编辑发布草稿') if plan else t('创建发布计划') }}{% endblock %}
 {% block release_content %}
 {% set values = form_values|default({}) %}
-<header class="release-heading"><h1>{{ t('编辑发布草稿') if plan else t('创建 RLS 计划') }}</h1><a class="quiet" href="/projects/{{ project.id }}/releases">{{ t('返回发布管理') }}</a></header>
+<header class="release-heading"><h1>{{ t('编辑发布草稿') if plan else t('创建发布计划') }}</h1><a class="quiet" href="/projects/{{ project.id }}/releases">{{ t('返回发布管理') }}</a></header>
 <form method="post" class="release-form release-wizard" data-release-wizard data-error-fields="{{ (form_errors|default({})).keys()|list|join(',') }}" action="/projects/{{ project.id }}/releases{{ '/' ~ plan.id ~ '/edit' if plan else '' }}">
 {{ csrf() }}{% if plan %}<input id="field-version" type="hidden" name="version" value="{{ values.get('version', plan.version) }}">{% endif %}
 <section class="wizard-panel">
-  <div class="release-fields plan-basics"><label for="field-title">{{ t('计划名称') }}<input id="field-title" name="title" value="{{ values.get('title', plan.title if plan else '') }}" placeholder="{{ t('例如：10 月定期发布') }}" maxlength="255" required>{{ field_error('title') }}</label><label for="field-scheduled_date">{{ t('计划日期（日本时间）') }}<input id="field-scheduled_date" type="date" name="scheduled_date" value="{{ values.get('scheduled_date', plan.scheduled_date if plan else today) }}" required>{{ field_error('scheduled_date') }}</label></div>
+  <div class="release-fields plan-basics"><label for="field-title">{{ t('计划名称') }}<input id="field-title" name="title" value="{{ values.get('title', plan.title if plan else '') }}" placeholder="{{ t('例如：10 月定期发布') }}" maxlength="255" required>{{ field_error('title') }}</label><label for="field-scheduled_date">{{ t('计划日期') }} <small class="muted">({{ instance_timezone }})</small><input id="field-scheduled_date" type="date" name="scheduled_date" value="{{ values.get('scheduled_date', plan.scheduled_date if plan else today) }}" required>{{ field_error('scheduled_date') }}</label></div>
   <details class="release-advanced"{% if values.get('notes', plan.notes if plan else '') %} open{% endif %}><summary>{{ t('添加备注') }}</summary><label for="field-notes">{{ t('备注') }}<textarea id="field-notes" name="notes" maxlength="4000">{{ values.get('notes', plan.notes if plan else '') }}</textarea>{{ field_error('notes') }}</label></details>
   <div class="section-heading"><h2 id="step-repositories">{{ t('选择仓库') }}</h2><span class="selection-counter"><strong data-selected-count>{{ selected|length }}</strong> {{ t('已选择') }}</span></div>
   <div class="repository-picker-toolbar"><input type="search" data-repository-search aria-label="{{ t('搜索仓库') }}" placeholder="{{ t('搜索仓库或命名空间') }}"><button type="button" class="quiet" data-select-visible>{{ t('选择筛选结果') }}</button><button type="button" class="quiet" data-clear-selection>{{ t('清空选择') }}</button></div>
@@ -17,7 +17,7 @@
   {% for repo in repositories %}<label class="repository-choice" data-repository-choice data-search="{{ repo.full_name|lower }}">
     <input type="checkbox" name="repos" value="{{ repo.id }}" {% if repo.id in selected %}checked{% endif %}>
     {% set current = production.get(repo.id) %}
-    <span><strong>{{ repo.name }}</strong><small>{{ repo.full_name }}</small><small>{% if current %}{{ t('当前本番') }} · {{ current.tag_name or current.branch_name }} · {{ current.commit_oid[:8] }}{% else %}{{ t('尚未记录本番') }}{% endif %}</small></span><span class="picker-meta">{{ t('{count} 分支', count=choices[repo.id].branches|length) }}<small>{{ t('{count} 个 Tag', count=choices[repo.id].tags|length) }}</small></span>
+    <span><strong>{{ repo.name }}</strong><small>{{ repo.full_name }}</small><small>{% if current %}{{ t('线上版本') }} · {{ current.tag_name or current.branch_name }} · {{ current.commit_oid[:8] }}{% else %}{{ t('尚未记录线上版本') }}{% endif %}</small></span><span class="picker-meta">{{ t('{count} 分支', count=choices[repo.id].branches|length) }}<small>{{ t('{count} 个 Tag', count=choices[repo.id].tags|length) }}</small></span>
   </label>{% endfor %}
   </div><p class="muted" data-repository-empty hidden>{{ t('没有匹配的仓库。试试其他名称。') }}</p>
   {% for repo in repositories %}{% set item = items.get(repo.id) %}{% set options = choices[repo.id] %}{% set prefix = 'r' ~ repo.id ~ '_' %}

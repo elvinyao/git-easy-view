@@ -24,12 +24,9 @@ def public_pages(app, client, pages):
 @pytest.mark.parametrize(
     "suffix",
     [
-        "",
         "/branches",
-        "/branches?fragment=1",
         "/log",
         "/branches/{feature}",
-        "/branches/{feature}/fragment",
         "/status",
         "/pull-requests",
         "/pull-requests/{pr}",
@@ -47,6 +44,13 @@ def test_repository_views_allow_anonymous_reads_without_membership(app, client, 
     with Session(app.state.engine) as s:
         assert s.query(SyncJob).count() == 1
         assert s.query(AuditEvent).count() == 0
+
+
+def test_repository_root_redirects_to_project_table(client, public_pages):
+    response = client.get(f"/repositories/{public_pages['repo']}", follow_redirects=False)
+    assert response.status_code == 303
+    assert response.headers["location"] == f"/projects/{public_pages['project']}#repository-{public_pages['repo']}"
+    assert client.get(f"/repositories/{public_pages['repo']}/branches/{public_pages['feature']}/fragment").status_code == 404
 
 
 def test_public_project_and_member_admin_denial(client, pages):
@@ -86,18 +90,18 @@ def test_member_cannot_enqueue_analysis_even_with_valid_csrf(client, app, pages)
         assert s.query(SyncJob).count() == s.query(AuditEvent).count() == 0
 
 
-@pytest.mark.parametrize("path", ["/", "/projects/{project}", "/projects/{private}"])
+@pytest.mark.parametrize("path", ["/", "/search", "/projects/{project}", "/projects/{private}"])
 def test_projects_allow_anonymous_reads(client, public_pages, path):
     response = client.get(path.format(**public_pages), follow_redirects=False)
     assert response.status_code == 200
     assert "匿名访问" in response.text
     assert 'href="/login?next=' in response.text
-    assert 'class="language-picker"' not in response.text
+    assert 'class="language-picker"' in response.text
     assert 'href="/admin' not in response.text
 
 
 @pytest.mark.parametrize("path", [
-    "/admin", "/admin/connections/new", "/admin/connections/{connection}",
+    "/admin", "/admin/status", "/admin/connections/new", "/admin/connections/{connection}",
     "/admin/connections/{connection}/repositories", "/admin/projects/{project}",
     "/admin/repositories/{repo}", "/admin/branches/{feature}", "/admin/users/new",
 ])

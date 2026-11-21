@@ -92,17 +92,18 @@ def pages(app, client, user, tmp_path):
     return ids
 
 
-def test_project_list_and_lazy_branches(client, pages):
+def test_project_list_and_expandable_branches(client, pages):
     home = client.get("/")
     assert "产品研发" in home.text and "机密项目" in home.text
-    response = client.get(
-        f"/projects/{pages['project']}?expanded={pages['repo']}&bp_{pages['repo']}=2&q=login"
-    )
+    response = client.get(f"/projects/{pages['project']}?q=login")
     assert response.status_code == 200
-    assert 'data-expanded="true"' in response.text
-    assert "bp_" in response.text
-    assert "data-branch-id=" not in response.text
-    assert "Git 同步" in response.text and "API 同步" in response.text
+    assert 'data-repository-summary=' in response.text
+    assert 'class="repository-branches" open' in response.text
+    assert 'data-branch-id=' in response.text
+    assert "feature/login" in response.text and "未全部包含" in response.text
+    # Removed redundant views/controls stay absent on the project page.
+    for removed in ("全部展开", "全部收起", "刷新缓存视图", "详细关系表", "project-inspector"):
+        assert removed not in response.text
     fragment = client.get(f"/repositories/{pages['repo']}/branches?q=login")
     assert fragment.status_code == 200
     assert "feature/login" in fragment.text and "未全部包含" in fragment.text
@@ -543,9 +544,11 @@ def test_repository_pr_navigation_and_shared_public_projects(
             ProjectRepository(project_id=pages["private"], repository_id=pages["repo"])
         )
         s.commit()
-    response = client.get(f"/repositories/{pages['repo']}")
-    assert f'/repositories/{pages["repo"]}/pull-requests' in response.text
-    assert "机密项目" in response.text
+    redirect = client.get(f"/repositories/{pages['repo']}", follow_redirects=False)
+    assert redirect.status_code == 303
+    assert redirect.headers["location"] == f"/projects/{pages['project']}#repository-{pages['repo']}"
+    assert client.get(f"/repositories/{pages['repo']}/pull-requests").status_code == 200
+    assert "api" in client.get(f"/projects/{pages['private']}").text
 
 
 def test_repository_pagination_and_cross_repository_filter(client, app, pages):
@@ -777,19 +780,19 @@ def test_pr_detail_preserves_platform_identities_and_unknown_merge_time(
 
 
 @pytest.mark.parametrize(
-    ("scenario", "expected_git", "expected_api", "summary_label"),
+    ("scenario", "expected_git", "expected_api", "user_label", "expected_attention"),
     [
-        ("aged", "已过期", "已过期", "数据过期"),
-        ("api_aged", "正常", "已过期", "数据过期"),
-        ("git_aged", "已过期", "正常", "数据过期"),
-        ("api_missing", "正常", "尚未同步", "等待首次同步"),
-        ("new", "正在导入", "尚未同步", "等待首次同步"),
-        ("pending", "待更新", "待更新", "待发布更新"),
-        ("disabled", "正常", "正常", "连接已暂停"),
+        ("aged", "已过期", "已过期", "数据较旧", "1"),
+        ("api_aged", "正常", "已过期", "数据较旧", "1"),
+        ("git_aged", "已过期", "正常", "数据较旧", "1"),
+        ("api_missing", "正常", "尚未同步", "数据较旧", "1"),
+        ("new", "正在导入", "尚未同步", "数据较旧", "1"),
+        ("pending", "待更新", "待更新", "正常", "0"),
+        ("disabled", "正常", "正常", "失败", "1"),
     ],
 )
 def test_sync_age_and_lifecycle_are_consistent_across_pages(
-    client, app, pages, scenario, expected_git, expected_api, summary_label
+    client, app, pages, scenario, expected_git, expected_api, user_label, expected_attention
 ):
     now = utc_now()
     with Session(app.state.engine) as s:
@@ -818,8 +821,8 @@ def test_sync_age_and_lifecycle_are_consistent_across_pages(
     assert "600 秒" in fragment and "同步间隔的 2 倍，最少 60 秒" in fragment
     for path in ("/", f"/projects/{pages['project']}"):
         html = client.get(path).text
-        assert 'data-sync-attention="1"' in html
-        assert summary_label in html
+        assert f'data-sync-attention="{expected_attention}"' in html
+        assert user_label in html
 
 
 def test_recent_complete_snapshots_are_not_reported_as_aged(client, app, pages):
@@ -829,7 +832,7 @@ def test_recent_complete_snapshots_are_not_reported_as_aged(client, app, pages):
         repo.snapshot_generation = repo.api_generation = repo.requested_generation = 1
         s.commit()
     html = client.get("/").text
-    assert 'data-sync-attention="0"' in html and "同步正常" in html
+    assert 'data-sync-attention="0"' in html and "正常" in html
     assert (
         "Git 数据：正常" in client.get(f"/repositories/{pages['repo']}/branches").text
     )
@@ -873,8 +876,8 @@ def test_sync_status_batches_connections_and_shows_threshold_floor(client, app, 
         assert len(statements) <= 9
         statements.clear()
         assert client.get(f"/projects/{pages['project']}").status_code == 200
-        # Production history and release plans each add one project-wide query.
-        assert len(statements) <= 13
+        # Production history, release plans, and instance settings each add one project-wide query.
+        assert len(statements) <= 14
     finally:
         event.remove(app.state.engine, "before_cursor_execute", observe)
     assert (

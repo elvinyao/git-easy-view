@@ -96,7 +96,7 @@ def repository_overview(settings, repo, views, matches):
     relations = {state: sum(view.state == state for view in displayed if not view.is_default)
                  for state in ("identical", "contained", "diverged", "unrelated", "missing")}
     overview = SimpleNamespace(
-        main=main, releases=releases, features=features, others=others, groups=groups,
+        main=main, releases=releases, features=features, others=others, groups=groups, displayed=displayed,
         release_count=len(all_releases), feature_count=len(all_features), branch_count=len(views),
         summary_release=summary_release, summary_feature=summary_feature,
         filtered_count=len(matches), displayed_count=len(displayed), relations=relations,

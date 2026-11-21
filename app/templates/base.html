@@ -22,19 +22,21 @@
         <a href="/" class="nav-link">{{ t('◈ 项目概览') }}</a>
         <p class="nav-label">{{ t('项目') }}</p>
         {% for p in projects %}
-          <a class="nav-link {% if project is defined and project.id == p.id %}active{% endif %}"
+          <a class="nav-link {% if project is defined and project and project.id == p.id %}active{% endif %}"
              href="/projects/{{ p.id }}">{{ p.name }}</a>
         {% else %}
           <p class="muted">{{ t('暂无可查看的项目') }}</p>
         {% endfor %}
         {% if user and user.is_admin %}
           <p class="nav-label">{{ t('管理') }}</p>
-          <a class="nav-link" href="/admin">{{ t('⚙ 管理工作台') }}</a>
+          <a class="nav-link {% if request.url.path == '/admin' %}active{% endif %}" href="/admin">{{ t('⚙ 管理工作台') }}</a>
+          <a class="nav-link {% if request.url.path == '/admin/status' %}active{% endif %}" href="/admin/status">{{ t('系统状态') }}</a>
         {% elif not user %}
           <a class="nav-link mobile-login" href="/login?next={{ (request.url.path ~ ('?' ~ request.url.query if request.url.query else ''))|urlencode }}">{{ t('管理员登录 ↗') }}</a>
         {% endif %}
       </nav>
       <div class="sidebar-footer{% if user %} authenticated{% endif %}">
+        {% include 'language_picker.html' %}
         {% if user %}
         <strong>{{ user.username }}</strong><small>{{ t('系统管理员') if user.is_admin else t('只读成员') }}</small>
         <form method="post" action="/logout">
@@ -49,6 +51,12 @@
     </aside>
     {% endblock %}
     <main class="main">
+      {% block global_search %}
+      <form class="global-search" method="get" action="/search" role="search">
+        <input type="search" name="q" value="{{ search_query|default('') }}" placeholder="{{ t('粘贴提交哈希、分支名或 PR 编号（如 #12），查看它上线了吗') }}" aria-label="{{ t('全局搜索：它上线了吗') }}">
+        <button type="submit">{{ t('它上线了吗') }}</button>
+      </form>
+      {% endblock %}
       {% if notice %}<div class="notice" role="status">{{ t(notice) }}</div>{% endif %}
       {% if form_errors %}
         <section class="notice danger" id="form-errors" role="alert" tabindex="-1" autofocus>

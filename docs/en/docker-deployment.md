@@ -186,6 +186,8 @@ If Docker is unavailable, start it; do not fall back to host Python. For stalled
 
 ## 8. Backup, restore, and reverting an upgrade
 
+For routine version upgrades, run `./gev upgrade` (add `-p` for production): it performs an automatic online backup, pulls the latest version, runs database migrations, and verifies container health, printing the exact `./gev restore` rollback command if any step fails.
+
 The helper uses SQLite's backup API, including committed WAL data during online backups. Do not simply copy a live database file. Choose a new directory for each backup; existing directories are rejected. Matching env secrets are saved too. Transfer both to controlled encrypted storage.
 
 ```bash

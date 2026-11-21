@@ -65,14 +65,14 @@ def test_log_normalizes_author_dates_to_displayed_utc(history):
     assert entry.authored_at.isoformat() == "2026-09-29T01:20:00+00:00"
 
 
-def test_direct_branch_url_is_a_page_and_lazy_request_is_a_fragment(client, pages):
+def test_direct_branch_url_is_a_page_and_repository_redirects_to_project(client, pages):
     path = f"/repositories/{pages['repo']}/branches"
     page = client.get(path)
     assert page.status_code == 200 and "<!DOCTYPE html>" in page.text
     assert 'class="git-workspace"' in page.text and 'href="/static/app.css"' in page.text
-    fragment = client.get(path, params={"fragment": "1"})
-    assert fragment.status_code == 200
-    assert "<!DOCTYPE html>" not in fragment.text and 'class="branch-table"' in fragment.text
+    redirect = client.get(f"/repositories/{pages['repo']}", follow_redirects=False)
+    assert redirect.status_code == 303
+    assert redirect.headers["location"] == f"/projects/{pages['project']}#repository-{pages['repo']}"
 
 
 def test_log_scope_escapes_content_and_rejects_unlisted_commits(client, pages, monkeypatch):

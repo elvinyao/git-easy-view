@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     database_url: str | None = Field(default=None, repr=False)
     session_secret: str | None = Field(default=None, repr=False)
     credential_key: str | None = Field(default=None, repr=False)
+    deployment_token: str | None = Field(default=None, repr=False)
     cache_root: str = "./data/git"
     local_git_root: str = "/data/local-git"
     local_git_directory: str | None = None  # Host mapping label; never used to access files.

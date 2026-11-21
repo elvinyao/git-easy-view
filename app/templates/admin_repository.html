@@ -13,32 +13,39 @@
   <div class="admin-grid">
     <section class="panel">
       <h2>{{ t('同步与角色规则') }}</h2>
-      <form method="post" action="/admin/repositories/{{ repo.id }}" class="stack">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-        <label>
-          {{ t('同步间隔（秒）') }}
-          <input type="number"
-                 name="sync_interval_seconds"
-                 {{ f.attrs('sync_interval_seconds') }}
-                 min="30"
-                 max="604800"
-                 value="{{ f.value('sync_interval_seconds', repo.sync_interval_seconds) }}"
-                 required>
-        </label>
-        <label>
-          {{ t('发布分支前缀（逗号分隔）') }}
-          <input name="release_prefixes"
-                 {{ f.attrs('release_prefixes') }} value="{{ f.value('release_prefixes', repo.role_prefixes.get('release', []) |join(',')) }}"
-                 maxlength="2000">
-        </label>
-        <label>
-          {{ t('功能分支前缀（逗号分隔）') }}
-          <input name="feature_prefixes"
-                 {{ f.attrs('feature_prefixes') }} value="{{ f.value('feature_prefixes', repo.role_prefixes.get('feature', []) |join(',')) }}"
-                 maxlength="2000">
-        </label>
-        <button class="primary">{{ t('保存并安排分析') }}</button>
-      </form>
+      <p class="muted">
+        {{ t('默认使用全局设置（{seconds} 秒，发布前缀 {release}，功能前缀 {feature}）。仅需单独覆盖此仓库时展开修改。', seconds=defaults.sync_interval_seconds if defaults is defined else 300, release=defaults.release_prefixes if defaults is defined else 'release/', feature=defaults.feature_prefixes if defaults is defined else 'feature/') }}
+      </p>
+      <details class="release-advanced"
+               {% if form_errors and ('sync_interval_seconds' in form_errors or 'release_prefixes' in form_errors or 'feature_prefixes' in form_errors) %}open{% endif %}>
+        <summary>{{ t('高级') }}</summary>
+        <form method="post" action="/admin/repositories/{{ repo.id }}" class="stack">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <label>
+            {{ t('同步间隔（秒）') }}
+            <input type="number"
+                   name="sync_interval_seconds"
+                   {{ f.attrs('sync_interval_seconds') }}
+                   min="30"
+                   max="604800"
+                   value="{{ f.value('sync_interval_seconds', repo.sync_interval_seconds) }}"
+                   required>
+          </label>
+          <label>
+            {{ t('发布分支前缀（逗号分隔）') }}
+            <input name="release_prefixes"
+                   {{ f.attrs('release_prefixes') }} value="{{ f.value('release_prefixes', repo.role_prefixes.get('release', []) |join(',')) }}"
+                   maxlength="2000">
+          </label>
+          <label>
+            {{ t('功能分支前缀（逗号分隔）') }}
+            <input name="feature_prefixes"
+                   {{ f.attrs('feature_prefixes') }} value="{{ f.value('feature_prefixes', repo.role_prefixes.get('feature', []) |join(',')) }}"
+                   maxlength="2000">
+          </label>
+          <button class="primary">{{ t('保存并安排分析') }}</button>
+        </form>
+      </details>
     </section>
     <section class="panel">
       <h2>{{ t('本地 Git 同步') if repo.connection.kind == 'local' else t('手动同步与历史补充') }}</h2>

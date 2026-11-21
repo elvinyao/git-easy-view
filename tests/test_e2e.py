@@ -104,14 +104,10 @@ def test_compose_public_demo_screenshots(browser):
     page.locator('[data-overview-repository]').first.wait_for()
     assert page.locator("[data-summary-branch-id]").count() == 165
     shot(page, "project-branches-public-zh-CN")
-    page.locator('.overview-density a[aria-current="false"]').click()
-    assert page.locator("[data-summary-branch-id]").count() == 165
-    shot(page, "project-branches-public-compact-zh-CN")
     page.locator('.repository-branches > summary').first.click()
-    page.locator('.expand').first.click()
     page.locator('[data-branch-id]').first.wait_for()
     shot(page, "02-project-expanded")
-    page.goto("http://web:8000/projects/1?q=login&expanded=1")
+    page.goto("http://web:8000/projects/1?q=login")
     page.locator('a').filter(has_text="feature/login").first.click()
     shot(page, "03-branch-evidence")
     assert page.goto("http://web:8000/projects/2").status == 200
@@ -142,26 +138,18 @@ def test_browser_permissions_filters_url_and_forms(browser, fixture_url):
     assert page.goto(fixture_url + "/projects/2").status == 200
     assert page.goto(fixture_url + "/admin").status == 403
     page.goto(fixture_url + "/projects/1")
-    page.locator('.expand').first.click()
-    slot = page.locator("#branches-1")
-    expect(slot.locator('[data-branch-id]')).to_have_count(50)
-    slot.locator('.branch-page[data-page="2"]').click()
-    expect(slot.locator('[data-branch-id]')).to_have_count(5)
-    assert "bp_1=2" in page.url and "expanded=1" in page.url
-    saved = page.url
-    page.reload()
-    expect(slot.locator('[data-branch-id]')).to_have_count(5)
+    page.locator('.repository-branches > summary').first.click()
+    expect(page.locator('[data-overview-repository="1"] [data-branch-id]')).to_have_count(55)
     page.locator('.filters [name="q"]').fill("login")
     page.get_by_role("button", name="应用筛选").click()
-    expect(page.locator("#branches-1")).to_contain_text("feature/login")
+    expect(page.locator('[data-overview-repository="1"]')).to_contain_text("feature/login")
     page.reload()
-    expect(page.locator("#branches-1")).to_contain_text("feature/login")
-    page.goto(saved)
-    expect(page.locator("#branches-1 [data-branch-id]")).to_have_count(5)
-    page.goto(fixture_url + "/projects/1?q=login&expanded=1")
+    expect(page.locator('[data-overview-repository="1"]')).to_contain_text("feature/login")
     page.locator('a').filter(has_text="feature/login").first.click()
-    expect(page.locator("body")).to_contain_text("来源")
+    expect(page.locator(".branch-conclusion")).to_contain_text("feature/login")
     expect(page.locator("body")).to_contain_text("示例 PR")
+    page.locator(".branch-evidence > summary").click()
+    expect(page.locator(".branch-evidence")).to_contain_text("来源证据")
     shot(page, "06-fixture-branch")
     page.close()
     page = browser.new_page(viewport={"width": 1440, "height": 1000}, locale="zh-CN")
@@ -184,6 +172,7 @@ def test_browser_permissions_filters_url_and_forms(browser, fixture_url):
     page.get_by_role("button", name="导入选中仓库").click()
     expect(page.locator("body")).to_contain_text("repository-020")
     page.goto(fixture_url + "/admin/repositories/1")
+    page.locator(".release-advanced > summary").first.click()
     page.locator('[name="sync_interval_seconds"]').fill("600")
     page.get_by_role("button", name="保存并安排分析").click()
     expect(page.locator('[name="sync_interval_seconds"]')).to_have_value("600")
@@ -273,7 +262,7 @@ def test_git_workspace_selection_history_filters_and_mobile(browser, fixture_url
 
 
 @pytest.mark.parametrize("locale,headline", [
-    ("zh-CN", "仓库分支总览"), ("ja", "リポジトリのブランチ一覧"), ("en", "Repository branch overview"),
+    ("zh-CN", "仓库与分支"), ("ja", "リポジトリとブランチ"), ("en", "Repositories & Branches"),
 ])
 def test_project_overview_twelve_repositories_and_mobile(browser, fixture_url, locale, headline):
     from playwright.sync_api import expect
@@ -285,153 +274,20 @@ def test_project_overview_twelve_repositories_and_mobile(browser, fixture_url, l
     expect(page.get_by_role("heading", name=headline, exact=True)).to_be_visible()
     expect(page.locator("[data-overview-repository]")).to_have_count(12)
     expect(page.locator("[data-repository-summary]")).to_have_count(12)
-    expect(page.locator(".overview-repo-nav a")).to_have_count(12)
     expect(page.locator("[data-summary-branch-id]")).to_have_count(12 * 55)
-    expect(page.locator('form[method="post"]')).to_have_count(0)
-    expect(page.locator(".overview-main .overview-subject").first).to_have_text("Example main advance")
-    expect(page.locator(".overview-releases .overview-subject").first).to_have_text("Example root")
-    expect(page.locator(".overview-features .overview-branch-name").first).to_have_text("feature/login")
-    assert page.locator(".overview-releases .overview-branch").count() == 12
-    assert page.locator(".overview-features .overview-branch").count() == 12 * 53
-    # Exercise wrapping with a legal long ref/message without altering shared data.
-    page.locator('.summary-branch-name').first.evaluate("el => el.textContent = 'release/' + 'long-reference-'.repeat(18)")
-    page.locator('.overview-branch-name').first.evaluate("el => el.textContent = 'release/' + 'long-reference-'.repeat(18)")
-    page.locator('.overview-subject').first.evaluate("el => el.textContent = 'Long commit summary '.repeat(40)")
+    page.locator('.repository-branches > summary').first.click()
+    expect(page.locator('.repository-branches[open]')).to_have_count(1)
     shot(page, f"project-overview-{locale}-12-repositories")
-    assert page.locator(".overview-branch-scroll").first.evaluate("el => el.scrollHeight <= el.clientHeight + 1")
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     for width in (720, 1024):
         page.set_viewport_size({"width": width, "height": 1200})
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), width
-    page.set_viewport_size({"width": 1440, "height": 1200})
-
-    page.locator('.overview-density a[aria-current="false"]').click()
-    assert "density=compact" in page.url
-    expect(page.locator("[data-summary-branch-id]")).to_have_count(12 * 55)
-    expect(page.locator('.repository-branches[open]')).to_have_count(0)
-    page.locator('.repository-branches > summary').first.click()
-    page.reload()
-    expect(page.locator('.repository-branches[open]')).to_have_count(1)
-    shot(page, f"project-branches-{locale}-12-repositories-compact")
-    page.locator('.summary-count[href="#features-1"]').click()
-    page.reload()
-    expect(page.locator('[data-overview-repository="1"] .repository-branches')).to_have_attribute('open', '')
-    last = page.locator('[data-overview-repository="1"] .overview-features .overview-branch').last
-    last.scroll_into_view_if_needed()
-    expect(last).to_be_visible()
-    assert page.locator(".overview-branch-scroll").first.evaluate("el => el.scrollHeight <= el.clientHeight + 1")
-    page.locator('.overview-repo-nav a[href="#repository-12"]').click()
-    assert page.url.endswith("#repository-12")
-    expect(page.locator('[data-overview-repository="12"] .overview-repo-header')).to_be_in_viewport()
-    locator_bottom = page.locator('.overview-repo-nav').evaluate('el => el.getBoundingClientRect().bottom')
-    heading_top = page.locator('[data-overview-repository="12"] .overview-repo-header').evaluate('el => el.getBoundingClientRect().top')
-    assert heading_top >= locator_bottom
-    first_hash = page.locator(".overview-main .overview-hash").first
-    target = first_hash.get_attribute("title")
-    first_hash.click()
-    expect(page.locator("#project-inspector")).to_be_visible()
-    expect(page.locator("#project-inspector [data-copy]")).to_have_attribute("data-copy", target)
-    page.go_back()
-    page.goto(fixture_url + f"/projects/1?lang={locale}&density=compact")
     page.set_viewport_size({"width": 390, "height": 844})
-    expect(page.locator(".language-picker")).to_have_count(0)
     expect(page.locator("[data-repository-summary]").first).to_be_visible()
     expect(page.locator(".mobile-login")).to_be_visible()
     shot(page, f"project-overview-{locale}-mobile")
-    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), page.evaluate("Array.from(document.querySelectorAll('body *')).filter(el => el.getBoundingClientRect().right > innerWidth).map(el => [el.tagName, el.className, el.getBoundingClientRect().width]).slice(0, 20)")
-    page.locator(".overview-sync summary").first.click()
-    expect(page.locator(".overview-sync-details").first).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-    shot(page, f"project-overview-{locale}-mobile")
     assert not errors
-    page.close()
-
-
-def test_delayed_fragment_cannot_overwrite_new_selection(browser, fixture_url):
-    from playwright.sync_api import expect
-    page = browser.new_page(locale="zh-CN")
-    login(page, fixture_url, "demo-member", "browser-member-password")
-    page.goto(fixture_url + "/projects/1?expanded=1")
-    expect(page.locator("#branches-1 [data-branch-id]")).to_have_count(50)
-    # Simulate a transport whose aborted callback arrives late. Real DOM handlers
-    # and Deferred ownership run in Chromium; the last response must own the slot.
-    page.evaluate("""() => {
-      window.pending = [];
-      jQuery.ajax = function () {const d = jQuery.Deferred(); const r=d.promise(); r.abort=()=>{}; pending.push(d); return r;};
-      jQuery('#branches-1').append('<button class="branch-page" data-page="2">old</button><button class="branch-page" data-page="3">new</button>');
-      jQuery('#branches-1 .branch-page[data-page="2"]').last().click();
-      jQuery('#branches-1 .branch-page[data-page="3"]').click();
-      pending[1].resolve('<p id="newest">Newest response</p>');
-      pending[0].resolve('<p id="obsolete">Obsolete response</p>');
-    }""")
-    expect(page.locator("#newest")).to_be_visible()
-    expect(page.locator("#obsolete")).to_have_count(0)
-    expect(page.locator("#branches-1")).not_to_have_attribute("aria-busy", "true")
-    assert "bp_1=3" in page.url
-    page.close()
-
-
-def test_project_drawer_history_focus_retry_and_response_ownership(browser, fixture_url):
-    from playwright.sync_api import expect
-
-    page = browser.new_page(viewport={"width": 1440, "height": 1000})
-    page.goto(fixture_url + "/projects/1?q=login")
-    link = page.locator(".overview-features .overview-branch-name").first
-    link.click()
-    drawer = page.locator("#project-inspector")
-    expect(drawer).to_be_visible()
-    expect(drawer.locator(".project-inspector-title")).to_have_text("feature/login")
-    expect(drawer.locator(".git-target-name")).to_have_text("main")
-    assert "/projects/1?" in page.url and "q=login" in page.url and "inspect_branch=" in page.url
-    page.keyboard.press("Escape")
-    expect(drawer).not_to_be_visible()
-    expect(link).to_be_focused()
-    assert "inspect_branch=" not in page.url and "q=login" in page.url
-    link.click()
-    page.go_back()
-    expect(drawer).not_to_be_visible()
-    page.go_forward()
-    expect(drawer).to_be_visible()
-    page.reload()
-    expect(drawer.locator(".project-inspector-title")).to_have_text("feature/login")
-    page.keyboard.press("Escape")
-    page.route("**/repositories/*/inspect?**", lambda route: route.abort())
-    link.click()
-    expect(drawer.locator(".inspector-retry")).to_be_visible()
-    page.unroute("**/repositories/*/inspect?**")
-    drawer.locator(".inspector-retry").click()
-    expect(drawer.locator(".project-inspector-title")).to_have_text("feature/login")
-    shot(page, "project-inspector-desktop")
-    page.set_viewport_size({"width": 390, "height": 844})
-    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    shot(page, "project-inspector-mobile")
-    page.keyboard.press("Escape")
-    page.evaluate("""() => {
-      window.pending = [];
-      jQuery.ajax = function () {const d=jQuery.Deferred(); const r=d.promise(); r.abort=()=>{}; pending.push(d); return r;};
-      jQuery('[data-inspect-url]').eq(0).click();
-      jQuery('[data-inspect-url]').eq(1).click();
-      pending[1].resolve('<p id="new-inspection">Newest detail</p>');
-      pending[0].resolve('<p id="old-inspection">Obsolete detail</p>');
-    }""")
-    expect(drawer.locator("#new-inspection")).to_be_visible()
-    expect(drawer.locator("#old-inspection")).to_have_count(0)
-    expect(drawer.locator("#project-inspector-body")).not_to_have_attribute("aria-busy", "true")
-    page.close()
-
-
-def test_project_collapsed_legacy_state_survives_view_refresh(browser, fixture_url):
-    from playwright.sync_api import expect
-
-    page = browser.new_page()
-    page.goto(fixture_url + '/projects/1?density=compact&expanded=1')
-    details = page.locator('[data-overview-repository="1"] .repository-branches')
-    expect(details).to_have_attribute('open', '')
-    details.locator('summary').first.click()
-    page.locator('.overview-heading-actions > a.button').click()
-    expect(details).not_to_have_attribute('open', '')
-    page.reload()
-    expect(details).not_to_have_attribute('open', '')
     page.close()
 
 
@@ -474,7 +330,7 @@ def test_login_language_persists_for_pages_fragments_notifications_and_mobile(br
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(fixture_url + "/login")
     page.set_viewport_size({"width": 390, "height": 844})
-    picker = page.locator(".language-picker")
+    picker = page.locator(".language-picker").first
     expect(picker).to_be_visible()
     picker.locator("select").select_option(locale)
     picker.locator("button").click()
@@ -484,7 +340,6 @@ def test_login_language_persists_for_pages_fragments_notifications_and_mobile(br
     shot(page, f"login-language-{locale}-mobile")
     page.locator(".login-browse").click()
     expect(page.locator("html")).to_have_attribute("lang", locale)
-    expect(page.locator(".language-picker")).to_have_count(0)
     expect(page.locator(".mobile-login")).to_be_visible()
     page.locator(".mobile-login").click()
     expect(page.locator("html")).to_have_attribute("lang", locale)
@@ -492,18 +347,14 @@ def test_login_language_persists_for_pages_fragments_notifications_and_mobile(br
     page.set_viewport_size({"width": 1440, "height": 1000})
     login(page, fixture_url, "demo-member", "browser-member-password")
     expect(page.get_by_role("heading", name=overview, exact=True)).to_be_visible()
-    expect(page.locator(".language-picker")).to_have_count(0)
+    expect(page.locator(".language-picker")).to_have_count(1)
 
-    page.goto(fixture_url + "/projects/1?q=login&expanded=1")
-    slot = page.locator("#branches-1")
-    expect(slot).to_contain_text("feature/login")
+    page.goto(fixture_url + "/projects/1?q=login")
+    expect(page.locator('[data-overview-repository="1"]')).to_contain_text("feature/login")
     page.reload()
     expect(page.locator("html")).to_have_attribute("lang", locale)
-    expect(page.locator(".language-picker")).to_have_count(0)
-    expect(slot).to_contain_text("feature/login")
-    assert "q=login" in page.url and "expanded=1" in page.url
+    expect(page.locator(".language-picker")).to_have_count(1)
     page.locator('a').filter(has_text="feature/login").first.click()
-    page.locator('#project-inspector .project-inspector-actions a').first.click()
     branch_url = page.url
     page.route("**/jobs/*", lambda route: route.fulfill(
         json={"status": "queued", "queue_pending": True},
@@ -511,12 +362,7 @@ def test_login_language_persists_for_pages_fragments_notifications_and_mobile(br
     page.goto(branch_url + ("&" if "?" in branch_url else "?") + "job_id=123")
     expect(page.locator(".job-status")).to_have_text(pending)
     shot(page, f"i18n-{locale}-branch")
-
-    page.route("**/repositories/1/branches?**", lambda route: route.fulfill(status=503, body="unavailable"))
-    page.goto(fixture_url + "/projects/1?expanded=1")
-    expect(slot.locator(".retry-branches")).to_have_text(retry)
     page.set_viewport_size({"width": 390, "height": 844})
-    expect(page.locator(".language-picker")).to_have_count(0)
     expect(page.locator("html")).to_have_attribute("lang", locale)
     shot(page, f"i18n-{locale}-mobile")
     assert not errors

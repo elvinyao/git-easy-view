@@ -1,848 +1,3950 @@
 {
-  "{count} 个 Tag": {"ja":"{count} タグ","en":"{count} tags"},
-  "请补齐各仓库的有效分支、Tag 和合并目标后再启动。可以先保存草稿。": {"ja":"各リポジトリの有効なブランチ、Tag、マージ先を設定してから開始してください。下書きとして保存することもできます。","en":"Choose a valid branch, tag and merge target for every repository before starting. You can save a draft first."},
-  "MR 关联已保存。": {"ja":"MR の関連付けを保存しました。","en":"MR link saved."},
-  "MR 已关联，后台同步后自动核验。": {"ja":"MR は関連付け済みです。バックグラウンド同期後に自動で確認します。","en":"MR linked. The merge will be verified automatically after background synchronization."},
-  "MR 快照": {"ja":"MR スナップショット","en":"MR snapshot"},
-  "Tag 尚未准备好也可以先保存草稿。": {"ja":"Tag が未定でも下書きとして保存できます。","en":"You can save a draft before tags are ready."},
-  "Tag 已变化，保留固定版本": {"ja":"Tag に変更あり・固定バージョンを保持","en":"Tag changed; pinned version retained"},
-  "上线状态": {"ja":"本番稼働状況","en":"Deployment status"},
-  "下一步": {"ja":"次の操作","en":"Next action"},
-  "下一步：确认计划": {"ja":"次へ：計画を確認","en":"Next: review plan"},
-  "下一步：选择版本": {"ja":"次へ：バージョンを選択","en":"Next: choose versions"},
-  "为每个仓库选择发布版本": {"ja":"各リポジトリのリリースバージョンを選択","en":"Choose a release version for each repository"},
-  "仓库发布进度": {"ja":"リポジトリ別のリリース進捗","en":"Release progress by repository"},
-  "例如：10 月定期发布": {"ja":"例：10 月の定期リリース","en":"For example: October scheduled release"},
-  "例如：MR 链接，或已核验的主干提交 hash": {"ja":"例：MR のリンク、または確認済みのメインブランチのコミットハッシュ","en":"For example: an MR link or a verified commit hash on the main branch"},
-  "保存并启动计划": {"ja":"保存して計画を開始","en":"Save and start plan"},
-  "保存本番版本": {"ja":"本番バージョンを保存","en":"Save production version"},
-  "修改已保存。": {"ja":"変更を保存しました。","en":"Changes saved."},
-  "先添加一个 GitLab 或 GitHub 只读连接，就能按名称选择仓库。": {"ja":"GitLab または GitHub の読み取り専用接続を追加すると、名前でリポジトリを選べます。","en":"Add a read-only GitLab or GitHub connection to choose repositories by name."},
-  "先登记当前本番版本": {"ja":"現在の本番バージョンを先に登録","en":"Record the current production version first"},
-  "先选本次发布的仓库，再确认每个仓库的版本。": {"ja":"今回リリースするリポジトリを選び、それぞれのバージョンを確認します。","en":"Choose the repositories for this release, then confirm each version."},
-  "其他仓库保持原样": {"ja":"選択していないリポジトリは変更されません","en":"Other repositories stay unchanged"},
-  "列表未全部显示，可在高级设置中填写仓库 ID。": {"ja":"一覧は一部のみです。詳細設定でリポジトリ ID を直接入力できます。","en":"The list is incomplete. You can enter a repository ID in advanced settings."},
-  "创建步骤": {"ja":"計画作成の手順","en":"Plan creation steps"},
-  "创建计划不会执行部署。实际上线后，再到计划中确认。": {"ja":"計画を作成してもデプロイは実行されません。実際に本番で稼働した後、この計画で確認してください。","en":"Creating a plan does not deploy code. Return to the plan after deployment to confirm it."},
-  "发布数据": {"ja":"リリースデータ","en":"Release data"},
-  "发布版本": {"ja":"リリースバージョン","en":"Release version"},
-  "发布草稿已保存。": {"ja":"リリースの下書きを保存しました。","en":"Release draft saved."},
-  "发布视图": {"ja":"リリースの表示切り替え","en":"Release views"},
-  "发布计划": {"ja":"リリース計画","en":"Release plans"},
-  "只显示匹配分支和目标的 MR；上线后仍可关联。": {"ja":"元ブランチとマージ先が一致する MR を表示します。本番稼働後でも関連付けられます。","en":"Only MRs matching the source and target branches are shown. You can link an MR after deployment."},
-  "只需选择参与本次发布的仓库，最多 50 个。": {"ja":"今回のリリースに含めるリポジトリを、最大 50 件まで選択してください。","en":"Select the repositories included in this release, up to 50."},
-  "可选": {"ja":"任意","en":"Optional"},
-  "合入主干": {"ja":"メインブランチへのマージ","en":"Merge into main"},
-  "同步仓库": {"ja":"リポジトリを同期","en":"Synchronize repository"},
-  "回滚记录已保存。": {"ja":"ロールバックの記録を保存しました。","en":"Rollback record saved."},
-  "固定提交": {"ja":"固定コミット","en":"Pinned commit"},
-  "固定版本已变化，请刷新后重试。": {"ja":"固定バージョンが変更されました。再読み込みしてから再試行してください。","en":"The pinned version has changed. Refresh and try again."},
-  "安排第一次发布": {"ja":"最初のリリースを計画","en":"Plan your first release"},
-  "完善版本": {"ja":"バージョンを設定","en":"Set versions"},
-  "实际部署后确认上线；上线与合入都确认后，此仓库才算完成。": {"ja":"実際のデプロイ後に本番稼働を確認してください。稼働とマージの両方を確認すると、このリポジトリは完了になります。","en":"Confirm deployment after it happens. A repository is complete once both deployment and merge are confirmed."},
-  "尚未登记": {"ja":"未登録","en":"Not recorded"},
-  "尚未绑定平台。可以先人工确认，或关联 GitLab/GitHub。": {"ja":"プラットフォームは未連携です。手動で確認するか、GitLab / GitHub を連携してください。","en":"No platform is linked yet. Confirm manually or link GitLab/GitHub."},
-  "已关联": {"ja":"関連付け済み","en":"Linked"},
-  "已失效，请重新选择": {"ja":"無効です。選び直してください","en":"Unavailable; select again"},
-  "已记录上线，本番版本已更新。": {"ja":"稼働を記録し、本番バージョンを更新しました。","en":"Deployment recorded and production version updated."},
-  "已记录合入依据。": {"ja":"マージの根拠を記録しました。","en":"Merge evidence recorded."},
-  "已读取仓库，可以按名称搜索。": {"ja":"リポジトリを読み込みました。名前で検索できます。","en":"Repositories loaded. You can search by name."},
-  "已选择": {"ja":"件を選択中","en":"selected"},
-  "平台仓库": {"ja":"プラットフォームのリポジトリ","en":"Platform repository"},
-  "平台仓库已绑定，正在读取 MR。": {"ja":"プラットフォームのリポジトリを連携しました。MR を読み込み中です。","en":"Platform repository linked. Loading MRs."},
-  "平台绑定已解除。": {"ja":"プラットフォームとの連携を解除しました。","en":"Platform unlinked."},
-  "快照时间": {"ja":"スナップショットの取得日時","en":"Snapshot time"},
-  "所选提交": {"ja":"選択したコミット","en":"Selected commit"},
-  "按仓库名称搜索": {"ja":"リポジトリ名で検索","en":"Search by repository name"},
-  "搜索 Tag 或提交摘要": {"ja":"Tag またはコミットの要約を検索","en":"Search tags or commit summaries"},
-  "搜索仓库": {"ja":"リポジトリを検索","en":"Search repositories"},
-  "搜索仓库、版本或状态": {"ja":"リポジトリ、バージョン、状態を検索","en":"Search repositories, versions or status"},
-  "操作": {"ja":"操作","en":"Actions"},
-  "无法读取平台仓库，请检查连接后重试。": {"ja":"プラットフォームのリポジトリを読み込めません。接続を確認して再試行してください。","en":"Could not load platform repositories. Check the connection and try again."},
-  "日本时间": {"ja":"日本時間","en":"Japan time"},
-  "更多设置": {"ja":"詳細設定","en":"More settings"},
-  "更新本番版本": {"ja":"本番バージョンを更新","en":"Update production version"},
-  "最后确认发布安排": {"ja":"リリースの予定を最終確認","en":"Review the release plan"},
-  "未找到可访问的仓库，请检查连接权限。": {"ja":"アクセス可能なリポジトリが見つかりません。接続の権限を確認してください。","en":"No accessible repositories found. Check the connection permissions."},
-  "本次仓库": {"ja":"対象リポジトリ","en":"Repositories in this release"},
-  "本次发布哪些仓库？": {"ja":"今回リリースするリポジトリを選択","en":"Which repositories are you releasing?"},
-  "本番概览": {"ja":"本番概要","en":"Production overview"},
-  "本番版本": {"ja":"本番バージョン","en":"Production version"},
-  "本番版本已记录。": {"ja":"本番バージョンを記録しました。","en":"Production version recorded."},
-  "本番登记可以只选分支；有 Tag 时建议同时选择。": {"ja":"本番の登録はブランチだけでも可能です。Tag がある場合は、あわせて選択することをおすすめします。","en":"You can record production with just a branch. Select a tag too when one is available."},
-  "查看发布进度": {"ja":"リリース進捗を確認","en":"View release progress"},
-  "查看版本与历史": {"ja":"バージョンと履歴を表示","en":"View version and history"},
-  "核对合入": {"ja":"マージを確認","en":"Verify merge"},
-  "正在读取仓库…": {"ja":"リポジトリを読み込み中…","en":"Loading repositories…"},
-  "没有匹配的仓库。试试其他名称。": {"ja":"一致するリポジトリがありません。別の名前で検索してください。","en":"No matching repositories. Try another name."},
-  "添加备注": {"ja":"備考を追加","en":"Add notes"},
-  "清空选择": {"ja":"選択を解除","en":"Clear selection"},
-  "版本与判定详情": {"ja":"バージョンと確認条件の詳細","en":"Version and verification details"},
-  "版本已变化，保留原 hash。请重新选择以确认新版本。": {"ja":"バージョンが変更されています。元のハッシュを保持しています。新しいバージョンを確認するには選び直してください。","en":"The version changed. The original hash is retained. Select again to confirm the new version."},
-  "登记本番": {"ja":"本番を登録","en":"Record production"},
-  "确认上线": {"ja":"本番稼働を確認","en":"Confirm deployment"},
-  "确认上线并更新本番": {"ja":"稼働を確認して本番を更新","en":"Confirm deployment and update production"},
-  "确认取消此发布计划？已经记录的上线和历史会保留。": {"ja":"このリリース計画をキャンセルしますか？記録済みの本番稼働と履歴は保持されます。","en":"Cancel this release plan? Recorded deployments and history will be preserved."},
-  "确认解除平台绑定？本地代码和已有上线历史会保留。": {"ja":"プラットフォームとの連携を解除しますか？ローカルのコードと本番稼働履歴は保持されます。","en":"Unlink the platform? Local code and deployment history will be preserved."},
-  "确认计划": {"ja":"計画を確認","en":"Review plan"},
-  "稍后关联，或使用人工确认": {"ja":"後で関連付ける、または手動で確認","en":"Link later or confirm manually"},
-  "稍后选择 Tag": {"ja":"Tag は後で選択","en":"Choose a tag later"},
-  "等待同步确认": {"ja":"同期による確認待ち","en":"Awaiting synchronization"},
-  "绑定后，系统可以读取 MR 并自动核验合入状态。也可以继续使用人工确认。": {"ja":"連携すると、MR を読み取ってマージ状態を自動で確認できます。引き続き手動で確認することもできます。","en":"Link a platform to read MRs and verify merges automatically. Manual confirmation remains available."},
-  "继续填写版本": {"ja":"バージョンの設定を続ける","en":"Continue setting versions"},
-  "自动核验 MR": {"ja":"MR の自動確認","en":"Automatic MR verification"},
-  "计划发布、确认上线、核对合入，在这里完成。": {"ja":"リリースの計画から本番稼働・マージの確認まで、この画面で管理します。","en":"Plan releases, confirm deployments and verify merges here."},
-  "计划已取消，上线历史仍然保留。": {"ja":"計画をキャンセルしました。本番稼働履歴は保持されています。","en":"Plan cancelled. Deployment history is preserved."},
-  "计划已启动。实际上线后，请确认上线版本。": {"ja":"計画を開始しました。実際に本番で稼働した後、稼働バージョンを確認してください。","en":"Plan started. Confirm the deployed version after it is running in production."},
-  "计划版本": {"ja":"計画バージョン","en":"Planned version"},
-  "记录回滚": {"ja":"ロールバックを記録","en":"Record rollback"},
-  "请为选中仓库选择分支。": {"ja":"選択した各リポジトリのブランチを指定してください。","en":"Choose a branch for each selected repository."},
-  "请输入有效的上线时间。": {"ja":"有効な本番稼働日時を入力してください。","en":"Enter a valid deployment time."},
-  "请输入有效的计划日期。": {"ja":"有効な予定日を入力してください。","en":"Enter a valid scheduled date."},
-  "请选择分支": {"ja":"ブランチを選択してください","en":"Choose a branch"},
-  "请选择平台仓库": {"ja":"プラットフォームのリポジトリを選択してください","en":"Choose a platform repository"},
-  "读取仓库列表": {"ja":"リポジトリ一覧を読み込む","en":"Load repositories"},
-  "读取失败，请重试。已保留当前选择。": {"ja":"読み込みに失敗しました。再試行してください。現在の選択は保持されています。","en":"Loading failed. Try again. Your current selection has been retained."},
-  "调整上线时间或添加备注": {"ja":"稼働日時の変更・備考の追加","en":"Adjust deployment time or add notes"},
-  "返回修改版本": {"ja":"戻ってバージョンを変更","en":"Back to edit versions"},
-  "返回本番概览": {"ja":"本番概要に戻る","en":"Back to production overview"},
-  "还有仓库未选择 Tag，暂时不能启动。可以先保存草稿。": {"ja":"Tag が未選択のリポジトリがあるため、まだ開始できません。下書きとして保存できます。","en":"Some repositories have no tag selected, so the plan cannot start yet. You can save a draft."},
-  "还没有登记本番版本": {"ja":"本番バージョンはまだ登録されていません","en":"No production version recorded yet"},
-  "这个仓库还没有 Tag。可先存草稿，准备好后再同步选择。": {"ja":"このリポジトリにはまだ Tag がありません。下書きを保存し、Tag の準備ができたら同期して選択してください。","en":"This repository has no tags yet. Save a draft, then synchronize and select a tag when ready."},
-  "这会更新本番记录，不会执行部署。": {"ja":"本番の記録を更新します。デプロイは実行されません。","en":"This updates the production record. It does not deploy code."},
-  "这里记录实际运行的版本。未登记时，点击仓库旁的按钮开始。": {"ja":"実際に稼働しているバージョンを記録します。未登録の場合は、リポジトリの横のボタンから登録してください。","en":"Record the versions actually running in production. Use the button beside an unrecorded repository to get started."},
-  "选几个仓库，定好日期和版本。每个仓库的上线与合入进度会集中显示。": {"ja":"リポジトリを選び、日付とバージョンを設定してください。各リポジトリの本番稼働とマージの進捗をまとめて確認できます。","en":"Choose repositories, a date and versions. Track deployment and merge progress for each repository in one place."},
-  "选择对应 MR，让系统在同步后自动核验。": {"ja":"対応する MR を選ぶと、同期後に自動で確認します。","en":"Choose the matching MR for automatic verification after synchronization."},
-  "选择已在本番运行的版本。这里只登记，不执行部署。": {"ja":"すでに本番で稼働しているバージョンを選択してください。ここでは記録のみを行い、デプロイは実行しません。","en":"Select a version already running in production. This records it without deploying code."},
-  "选择版本": {"ja":"バージョンを選択","en":"Choose versions"},
-  "选择现在实际运行的分支或 Tag，后续发布就有了对照。": {"ja":"現在稼働しているブランチまたは Tag を選択すると、今後のリリースと比較できます。","en":"Choose the branch or tag currently running to use as a reference for future releases."},
-  "选择筛选结果": {"ja":"絞り込み結果を選択","en":"Select filtered results"},
-  "选择连接后，读取并搜索仓库名称。": {"ja":"接続を選択して一覧を読み込むと、リポジトリ名で検索できます。","en":"Choose a connection, load repositories, then search by name."},
-  "重新选择仓库": {"ja":"リポジトリを選び直す","en":"Change repository selection"},
-  "高级：使用仓库 ID": {"ja":"詳細設定：リポジトリ ID を使用","en":"Advanced: use repository ID"},
-  "Tag 不在所选分支历史中，或缓存正在更新。请检查后重试。": {"ja":"Tag が選択したブランチの履歴にないか、キャッシュを更新中です。確認して再試行してください。","en":"The tag is not in the selected branch history, or the cache is updating. Check and retry."},
-  "提交时间": {"ja":"コミット日時","en":"Commit time"},
-  "发布管理": {"ja":"リリース管理","en":"Release management"},
-  "当前本番": {"ja":"現在の本番","en":"Current production"},
-  "下次发布": {"ja":"次回リリース","en":"Next release"},
-  "尚未记录本番": {"ja":"本番バージョン未登録","en":"Production version not recorded"},
-  "为选中仓库创建 RLS 计划": {"ja":"選択したリポジトリの RLS 計画を作成","en":"Create RLS plan for selected repositories"},
-  "创建 RLS 计划": {"ja":"RLS 計画を作成","en":"Create RLS plan"},
-  "先确认上线，再确认合入主干；全部仓库满足后完成计划。": {"ja":"本番稼働とメインブランチへのマージを確認し、全リポジトリが揃えば計画完了です。","en":"Confirm deployment and merge into the main branch. The plan completes when every repository meets both conditions."},
-  "草稿": {"ja":"下書き","en":"Draft"},
-  "进行中": {"ja":"進行中","en":"In progress"},
-  "RLS 完成": {"ja":"RLS 完了","en":"RLS complete"},
-  "已取消": {"ja":"キャンセル済み","en":"Cancelled"},
-  "完成 {done} / {total} 个仓库": {"ja":"{done} / {total} リポジトリ完了","en":"{done} / {total} repositories complete"},
-  "已超过计划日期": {"ja":"予定日を超過","en":"Past scheduled date"},
-  "暂无发布计划": {"ja":"リリース計画はありません","en":"No release plans yet"},
-  "从项目概览勾选仓库，或创建第一个 RLS 计划。": {"ja":"プロジェクト概要でリポジトリを選ぶか、最初の RLS 計画を作成してください。","en":"Select repositories in the project overview, or create your first RLS plan."},
-  "版本": {"ja":"バージョン","en":"Version"},
-  "上线时间": {"ja":"本番稼働日時","en":"Deployed at"},
-  "编辑发布草稿": {"ja":"リリース下書きを編集","en":"Edit release draft"},
-  "每个仓库分别选择分支和 Tag。草稿允许 Tag 待定，启动计划前必须确定版本。": {"ja":"各リポジトリでブランチと Tag を選択します。下書きでは Tag 未定でも保存できますが、開始前に確定してください。","en":"Choose a branch and tag for each repository. Drafts may leave tags undecided; starting a plan requires fixed versions."},
-  "计划名称": {"ja":"計画名","en":"Plan name"},
-  "计划日期（日本时间）": {"ja":"予定日（日本時間）","en":"Scheduled date (Japan time)"},
-  "备注": {"ja":"備考","en":"Notes"},
-  "合并目标": {"ja":"マージ先","en":"Merge target"},
-  "关联 MR": {"ja":"関連 MR","en":"Linked MR"},
-  "暂不关联 MR": {"ja":"MR 未指定","en":"No MR linked"},
-  "可搜索实际分支和 Tag；不会创建 Git 引用。": {"ja":"実在するブランチと Tag を検索できます。Git の参照は作成しません。","en":"Search existing branches and tags. No Git references are created."},
-  "尚无 Tag，请同步仓库或先保存草稿。": {"ja":"Tag がありません。同期するか、下書きを保存してください。","en":"No tags yet. Synchronize the repository or save a draft."},
-  "保存草稿": {"ja":"下書きを保存","en":"Save draft"},
-  "返回发布管理": {"ja":"リリース管理に戻る","en":"Back to release management"},
-  "启动计划并锁定版本": {"ja":"バージョンを固定して計画を開始","en":"Start plan and lock versions"},
-  "取消计划": {"ja":"計画をキャンセル","en":"Cancel plan"},
-  "确认上线会更新本番；MR 合并只补齐计划状态，不覆盖后续上线版本。": {"ja":"稼働確認で本番バージョンを更新します。MR のマージは計画状態のみを更新し、後の本番バージョンを上書きしません。","en":"Confirming deployment updates production. MR merges only update plan progress and never overwrite later deployments."},
-  "Tag 待定": {"ja":"Tag 未定","en":"Tag undecided"},
-  "已确认上线": {"ja":"本番稼働確認済み","en":"Deployment confirmed"},
-  "待上线": {"ja":"本番稼働待ち","en":"Awaiting deployment"},
-  "已确认合入": {"ja":"マージ確認済み","en":"Merge confirmed"},
-  "待合入主干": {"ja":"メインブランチへのマージ待ち","en":"Awaiting merge into main"},
-  "Tag 已移动或删除；本计划仍保留原版本。": {"ja":"Tag が移動または削除されました。計画には元のバージョンを保持しています。","en":"The tag moved or was deleted. This plan retains its original version."},
-  "版本详情与操作": {"ja":"バージョン詳細と操作","en":"Version details and actions"},
-  "关闭": {"ja":"閉じる","en":"Close"},
-  "合入时间": {"ja":"マージ日時","en":"Merged at"},
-  "本番历史与 MR 来源": {"ja":"本番履歴と MR 情報源","en":"Production history and MR source"},
-  "合入依据": {"ja":"マージの根拠","en":"Merge evidence"},
-  "人工确认": {"ja":"手動確認","en":"Manual confirmation"},
-  "MR 同步失败，请检查平台连接。": {"ja":"MR 同期に失敗しました。接続を確認してください。","en":"MR synchronization failed. Check the platform connection."},
-  "自动完成需要同仓库、同分支、同目标及相同发布提交的 MR。无法核实时可填写依据人工确认。": {"ja":"自動確認には同じリポジトリ、ブランチ、マージ先、リリースコミットの MR が必要です。検証できない場合は根拠を記入して手動確認できます。","en":"Automatic confirmation requires an MR with the same repository, branch, target and release commit. If verification is unavailable, record evidence for manual confirmation."},
-  "确认实际上线": {"ja":"実際の本番稼働を確認","en":"Confirm actual deployment"},
-  "实际上线时间（日本时间，留空为现在）": {"ja":"実際の稼働日時（日本時間、空欄は現在）","en":"Actual deployment time (Japan time; blank means now)"},
-  "我确认此固定版本已在本番运行。": {"ja":"この固定バージョンが本番で稼働していることを確認しました。","en":"I confirm this fixed version is running in production."},
-  "保存 MR 关联": {"ja":"MR の関連付けを保存","en":"Save MR link"},
-  "人工确认合入主干": {"ja":"メインブランチへのマージを手動確認","en":"Manually confirm merge into main"},
-  "合入依据（必填）": {"ja":"マージの根拠（必須）","en":"Merge evidence (required)"},
-  "操作记录": {"ja":"操作履歴","en":"Activity log"},
-  "设置本番版本": {"ja":"本番バージョンを登録","en":"Record production version"},
-  "备注（必填）": {"ja":"備考（必須）","en":"Notes (required)"},
-  "本番历史": {"ja":"本番履歴","en":"Production history"},
-  "最近 100 条记录；回滚会新增上线记录，保留原始历史。": {"ja":"最新 100 件を表示します。ロールバックは新たな稼働記録として追加され、元の履歴は保持されます。","en":"Showing the latest 100 records. A rollback appends a deployment record and preserves the original history."},
-  "回滚": {"ja":"ロールバック","en":"Rollback"},
-  "记录时间": {"ja":"記録日時","en":"Recorded at"},
-  "回滚依据（必填）": {"ja":"ロールバックの根拠（必須）","en":"Rollback evidence (required)"},
-  "记录已完成的回滚": {"ja":"実施済みロールバックを記録","en":"Record a completed rollback"},
-  "MR 信息来源": {"ja":"MR 情報源","en":"MR information source"},
-  "未绑定平台": {"ja":"プラットフォーム未連携","en":"No platform linked"},
-  "绑定只读取 MR 信息；代码继续从本地目录读取。此设置对使用该仓库的所有项目生效。": {"ja":"連携では MR 情報のみを読み取ります。コードは引き続きローカルから読み取ります。この設定は当該リポジトリを使う全プロジェクトに適用されます。","en":"The link reads MR metadata only; code still comes from the local directory. This setting applies to every project using this repository."},
-  "平台连接": {"ja":"プラットフォーム接続","en":"Platform connection"},
-  "平台仓库 ID": {"ja":"プラットフォームのリポジトリ ID","en":"Platform repository ID"},
-  "填写 GitLab 项目数字 ID 或 GitHub 仓库数字 ID。": {"ja":"GitLab プロジェクトまたは GitHub リポジトリの数値 ID を入力してください。","en":"Enter the numeric GitLab project ID or GitHub repository ID."},
-  "验证并绑定": {"ja":"検証して連携","en":"Verify and link"},
-  "解除绑定": {"ja":"連携を解除","en":"Unlink"},
-  "同步与仓库设置": {"ja":"同期とリポジトリ設定","en":"Synchronization and repository settings"},
-  "发布数据无效，请刷新后重试。": {"ja":"リリースデータが無効です。再読み込みしてください。","en":"Invalid release data. Refresh and try again."},
-  "记录已更新，请刷新后重试。": {"ja":"記録が更新されました。再読み込みしてください。","en":"The record has changed. Refresh and try again."},
-  "分支已删除或尚未同步。": {"ja":"ブランチが削除されたか未同期です。","en":"The branch was deleted or has not been synchronized."},
-  "Tag 已删除或尚未同步。": {"ja":"Tag が削除されたか未同期です。","en":"The tag was deleted or has not been synchronized."},
-  "Tag 已变化，请刷新后重新选择。": {"ja":"Tag が変更されました。再読み込みして選び直してください。","en":"The tag changed. Refresh and select it again."},
-  "只有草稿可以修改版本。": {"ja":"バージョンを変更できるのは下書きのみです。","en":"Versions can only be changed in drafts."},
-  "发布分支和合并目标必须不同。": {"ja":"リリースブランチとマージ先は別にしてください。","en":"The release branch and merge target must differ."},
-  "MR 与发布仓库或分支不匹配。": {"ja":"MR がリリースのリポジトリまたはブランチと一致しません。","en":"The MR does not match the release repository or branches."},
-  "发布前请为每个仓库选择 Tag。": {"ja":"開始前に各リポジトリの Tag を選択してください。","en":"Select a tag for every repository before starting the plan."},
-  "上线时间不能晚于当前时间。": {"ja":"稼働日時に未来は指定できません。","en":"Deployment time cannot be in the future."},
-  "部分目录未扫描：达到扫描上限或目录、Git 元数据不可读取。可导入已找到的仓库，或返回选择更小的目录继续扫描。": {"ja": "未検索のディレクトリがあります。検索上限、アクセス権、または Git メタデータが原因です。検出済みのリポジトリを登録するか、戻って範囲を狭めて検索してください。", "en": "Some directories were not scanned because a limit was reached or directories or Git metadata were unreadable. Import the repositories found, or go back and choose a smaller directory to continue scanning."},
-  "本地 Git 同步": {"ja": "ローカル Git の同期", "en": "Local Git synchronization"},
-  "重新读取本地分支与提交，更新分析快照。": {"ja": "ローカルのブランチとコミットを読み直し、解析スナップショットを更新します。", "en": "Reread local branches and commits to update the analysis snapshot."},
-  "同步本地仓库": {"ja": "ローカルリポジトリを同期", "en": "Synchronize local repository"},
-  "本地目录已暂停，请由管理员检查目录映射和权限。": {"ja": "ローカルディレクトリの同期は停止中です。管理者がマウントとアクセス権を確認してください。", "en": "The local directory is paused. An administrator needs to check the mount and permissions."},
-  "添加仓库来源": {"ja": "リポジトリの取得元を追加", "en": "Add repository source"},
-  "添加远程连接或本地目录": {"ja": "リモート接続またはローカルディレクトリを追加", "en": "Add a remote connection or local directory"},
-  "仓库来源": {"ja": "リポジトリの取得元", "en": "Repository source"},
-  "本地 Git 目录": {"ja": "ローカル Git ディレクトリ", "en": "Local Git directory"},
-  "本地目录": {"ja": "ローカルディレクトリ", "en": "Local directory"},
-  "选择目录…": {"ja": "ディレクトリを選択…", "en": "Choose directory…"},
-  "选择本地目录": {"ja": "ローカルディレクトリを選択", "en": "Choose local directory"},
-  "选择已挂载目录中的子目录，递归扫描其中的 Git 仓库。无需令牌，不访问 remote，不修改工作区。": {"ja": "マウント済みディレクトリの子ディレクトリを選ぶと、配下の Git リポジトリを再帰的に検索します。トークンは不要で、リモートに接続せず作業ツリーも変更しません。", "en": "Choose a subdirectory of the mounted root to scan recursively for Git repositories. No token is needed; remote servers are not contacted and working trees are not changed."},
-  "可访问根目录：{path}": {"ja": "アクセス可能なルート：{path}", "en": "Accessible root: {path}"},
-  "服务器映射目录：{path}": {"ja": "サーバー側のマウント元：{path}", "en": "Mounted server directory: {path}"},
-  "Docker 中的目录来自服务器只读映射；其他目录请先设置 GEV_LOCAL_GIT_DIRECTORY 并重新部署。": {"ja": "Docker 内のディレクトリはサーバーから読み取り専用でマウントされています。他のディレクトリを使う場合は、GEV_LOCAL_GIT_DIRECTORY を設定して再デプロイしてください。", "en": "Docker directories are mounted read-only from the server. To use another directory, set GEV_LOCAL_GIT_DIRECTORY and redeploy first."},
-  "保存目录并扫描仓库": {"ja": "保存してリポジトリを検索", "en": "Save directory and scan repositories"},
-  "远程来源先保存并检查连接；本地来源保存目录后即可批量选择仓库。": {"ja": "リモート接続は保存後に接続確認が必要です。ローカルの場合はディレクトリを保存するとリポジトリをまとめて選択できます。", "en": "Save and check remote connections first. Local sources allow batch repository selection after saving the directory."},
-  "检查目录可访问性": {"ja": "ディレクトリへのアクセスを確認", "en": "Check directory access"},
-  "本地目录可读取；不访问远程平台。": {"ja": "ローカルディレクトリを読み取れます。リモートには接続しません。", "en": "The local directory is readable; remote platforms are not contacted."},
-  "本地目录检查失败，请检查只读映射和目录权限。": {"ja": "ディレクトリの確認に失敗しました。読み取り専用マウントとアクセス権を確認してください。", "en": "Directory check failed. Check the read-only mount and directory permissions."},
-  "本地仓库扫描失败，请检查目录权限或 Git 元数据，或选择更小的目录。": {"ja": "ローカルリポジトリの検索に失敗しました。アクセス権や Git メタデータを確認するか、検索範囲を狭めてください。", "en": "Local repository scan failed. Check permissions and Git metadata, or choose a smaller directory."},
-  "正在读取目录…": {"ja": "ディレクトリを読み込み中…", "en": "Loading directories…"},
-  "目录不可读取或超出已挂载范围，请选择可用的本地目录。": {"ja": "ディレクトリを読み取れないか、マウント範囲外です。アクセス可能なローカルディレクトリを選択してください。", "en": "This directory is unreadable or outside the mounted root. Choose an accessible local directory."},
-  "没有可选择的子目录。": {"ja": "選択できる子ディレクトリがありません。", "en": "No subdirectories to choose from."},
-  "Git 仓库": {"ja": "Git リポジトリ", "en": "Git repository"},
-  "上一级": {"ja": "親ディレクトリ", "en": "Parent directory"},
-  "使用此目录": {"ja": "このディレクトリを使用", "en": "Use this directory"},
-  "关闭": {"ja": "閉じる", "en": "Close"},
-  "每次最多 50 个。提交时重新检查本地 Git 目录；已导入仓库会复用分析副本。": {"ja": "一度に最大 50 件です。送信時にローカル Git ディレクトリを再確認し、インポート済みリポジトリの解析用コピーは再利用します。", "en": "Select up to 50 repositories at a time. Local Git directories are rechecked on submission; existing analysis copies are reused."},
-  "只分析本地分支和已提交历史；未提交的工作区变更不包含在快照中。": {"ja": "ローカルブランチとコミット済み履歴を解析します。未コミットの作業ツリー変更は含まれません。", "en": "Only local branches and committed history are analyzed. Uncommitted working tree changes are excluded from snapshots."},
-  "相对目录": {"ja": "相対ディレクトリ", "en": "Relative directory"},
-  "本地 Git 目录：平台 API 与 PR/MR 记录不适用。只读取本地已提交历史。": {"ja": "ローカル Git ディレクトリ：プラットフォーム API と PR/MR は対象外です。ローカルのコミット済み履歴のみ読み取ります。", "en": "Local Git directory: platform API and PR/MR records are not applicable. Only locally committed history is read."},
-  "不适用": {"ja": "対象外", "en": "Not applicable"},
-  "返回仓库概览": {"ja": "リポジトリ概要に戻る", "en": "Back to repository overview"},
-  "只读快照": {"ja": "読み取り専用", "en": "Read-only snapshot"},
-  "连接已暂停": {"ja": "接続停止中", "en": "Connection paused"},
-  "仓库视图": {"ja": "リポジトリのビュー", "en": "Repository views"},
-  "提交历史": {"ja": "コミット履歴", "en": "Log"},
-  "正在显示缓存快照": {"ja": "保存済みのスナップショットを表示中", "en": "Viewing a cached snapshot"},
-  "折叠分支分组": {"ja": "ブランチのグループを折り畳む", "en": "Collapse branch groups"},
-  "搜索分支": {"ja": "ブランチを検索", "en": "Search branches"},
-  "分支列表": {"ja": "ブランチ一覧", "en": "Branch list"},
-  "全部分支": {"ja": "すべてのブランチ", "en": "All branches"},
-  "图": {"ja": "グラフ", "en": "Graph"},
-  "提交信息": {"ja": "コミットメッセージ", "en": "Commit message"},
-  "作者": {"ja": "作成者", "en": "Author"},
-  "日期": {"ja": "日時", "en": "Date"},
-  "提交历史暂不可用": {"ja": "コミット履歴を読み込めません", "en": "Commit history unavailable"},
-  "没有可显示的提交": {"ja": "表示するコミットがありません", "en": "No commits to display"},
-  "选择其他分支或调整筛选条件。": {"ja": "別のブランチを選ぶか、絞り込み条件を変更してください。", "en": "Select another branch or adjust the filters."},
-  "最多显示最近 {count} 个提交": {"ja": "最新 {count} 件まで表示", "en": "Up to {count} recent commits"},
-  "按提交拓扑排序": {"ja": "親子関係の順に表示", "en": "Topological order"},
-  "详情": {"ja": "詳細", "en": "Details"},
-  "提交": {"ja": "コミット", "en": "Commit"},
-  "分支关系": {"ja": "ブランチの関係", "en": "Branch relations"},
-  "提交详情": {"ja": "コミットの詳細", "en": "Commit details"},
-  "复制提交哈希": {"ja": "コミットハッシュをコピー", "en": "Copy commit hash"},
-  "父提交": {"ja": "親コミット", "en": "Parents"},
-  "变更文件": {"ja": "変更ファイル", "en": "Changed files"},
-  "合并提交的文件变更与第一个父提交比较。": {"ja": "マージコミットの変更は、最初の親コミットと比較しています。", "en": "Merge changes are compared with the first parent."},
-  "新增": {"ja": "追加", "en": "Added"},
-  "修改": {"ja": "変更", "en": "Modified"},
-  "删除": {"ja": "削除", "en": "Deleted"},
-  "类型变更": {"ja": "種類の変更", "en": "Type changed"},
-  "此提交没有文件变更。": {"ja": "このコミットにはファイルの変更がありません。", "en": "This commit has no file changes."},
-  "显示前 {count} 个变更文件": {"ja": "先頭 {count} 件の変更ファイルを表示", "en": "Showing the first {count} changed files"},
-  "选择一个提交，查看作者、哈希和变更文件。": {"ja": "コミットを選ぶと、作成者・ハッシュ・変更ファイルが表示されます。", "en": "Select a commit to see its author, hash and changed files."},
-  "选择一个分支，查看比较对象、来源和 PR / MR 证据。": {"ja": "ブランチを選ぶと、比較対象・派生元・PR / MR の証拠が表示されます。", "en": "Select a branch to see comparison targets, origins and PR / MR evidence."},
-  "打开完整分支证据": {"ja": "ブランチの証拠を詳しく見る", "en": "Open full branch evidence"},
-  "落后": {"ja": "遅れ", "en": "Behind"},
-  "仓库正在同步，提交历史暂不可读取。请稍后刷新。": {"ja": "リポジトリの同期中です。しばらく待ってから履歴を再読み込みしてください。", "en": "The repository is synchronizing. Refresh the log shortly."},
-  "本地提交历史暂不可读取，已缓存的分支关系仍可查看。": {"ja": "ローカルのコミット履歴を読み込めません。保存済みのブランチの関係は引き続き確認できます。", "en": "Local commit history is unavailable. Cached branch relations are still available."},
-  "变更文件暂不可读取，请稍后重试。": {"ja": "変更ファイルを読み込めません。しばらく待って再試行してください。", "en": "Changed files are unavailable. Try again shortly."},
-  "正在读取本地提交历史…": {"ja": "ローカルのコミット履歴を読み込み中…", "en": "Loading local commit history…"},
-  "提交历史加载失败。请刷新或重试。": {"ja": "コミット履歴を読み込めません。再読み込みするか、再試行してください。", "en": "Could not load the commit history. Refresh or retry."},
-  "选择分支筛选历史，选择提交查看详情。": {"ja": "ブランチを選んで履歴を絞り込み、コミットを選んで詳細を確認。", "en": "Select a branch to filter the log; select a commit to view details."},
-  "已复制提交哈希。": {"ja": "コミットハッシュをコピーしました。", "en": "Commit hash copied."},
-  "无法复制，请手动复制提交哈希。": {"ja": "コピーできません。コミットハッシュを手動でコピーしてください。", "en": "Copy unavailable. Please copy the commit hash manually."},
-  "/ 仓库导入": {"ja": "/ リポジトリのインポート", "en": "/ Import repositories"},
-  "/ 仓库配置": {"ja": "/ リポジトリ設定", "en": "/ Repository settings"},
-  "/ 分支证据": {"ja": "/ ブランチの証拠", "en": "/ Branch evidence"},
-  "/ 分支配置": {"ja": "/ ブランチ設定", "en": "/ Branch settings"},
-  "/ 平台记录": {"ja": "/ プラットフォームの記録", "en": "/ Platform records"},
-  "/ 平台证据": {"ja": "/ プラットフォームの証拠", "en": "/ Platform evidence"},
-  "/ 平台连接": {"ja": "/ プラットフォーム接続", "en": "/ Platform connections"},
-  "/ 用户": {"ja": "/ ユーザー", "en": "/ Users"},
-  "/ 项目权限": {"ja": "/ プロジェクトの権限", "en": "/ Project access"},
-  "ADMINISTRATION": {"zh-CN": "管理", "ja": "管理", "en": "ADMINISTRATION"},
-  "API 同步": {"ja": "API 同期", "en": "API sync"},
-  "API 同步失败，平台记录保留到 {date}，可能已过期。": {"ja": "API 同期に失敗しました。プラットフォームの記録は {date} 時点のもので、古い可能性があります。", "en": "API sync failed. Platform records are retained as of {date} and may be stale."},
-  "API 数据已过期：最后成功同步 {date}，平台记录可能未包含近期变化。": {"ja": "API データが古くなっています。最終同期成功日時は {date} です。最近の変更が記録に反映されていない可能性があります。", "en": "API data is stale: last successful sync {date}. Platform records may omit recent changes."},
-  "Bad Request": {"zh-CN": "请求无效", "ja": "リクエストが無効です", "en": "Bad request"},
-  "CA 文件须挂载到 Web 与 Worker 容器。TLS 验证始终启用；凭据变更后须检查连接才能恢复同步。": {"ja": "CA ファイルを Web と Worker のコンテナーにマウントしてください。TLS 検証は常に有効です。認証情報の変更後は、接続を確認してから同期を再開してください。", "en": "Mount the CA file in both Web and Worker containers. TLS verification is always enabled. Check the connection after changing credentials to resume synchronization."},
-  "Forbidden": {"zh-CN": "无权访问", "ja": "アクセスが拒否されました", "en": "Access denied"},
-  "Git 不记录永久父分支。共同祖先说明历史关系，不能证明创建来源。": {"ja": "Git は派生元ブランチを永続的に記録しません。共通祖先は履歴上の関係を示しますが、作成元を証明するものではありません。", "en": "Git does not record a permanent parent branch. Common ancestors indicate a historical relationship, but do not prove where a branch was created."},
-  "Git 同步": {"ja": "Git 同期", "en": "Git sync"},
-  "Git 同步失败": {"ja": "Git 同期に失敗しました", "en": "Git sync failed"},
-  "Git 提交历史与平台记录独立展示 · 所有时间为 UTC": {"ja": "Git のコミット履歴とプラットフォームの記録は個別に表示します · 時刻はすべて UTC", "en": "Git commit history and platform records are shown separately · All times are UTC"},
-  "Git 数据已过期：最后成功同步 {date}，当前展示历史快照。": {"ja": "Git データが古くなっています。最終同期成功日時は {date} です。以前のスナップショットを表示しています。", "en": "Git data is stale: last successful sync {date}. A historical snapshot is displayed."},
-  "Git 数据：{git} · API 数据：{api}。": {"ja": "Git データ：{git} · API データ：{api}。", "en": "Git data: {git} · API data: {api}."},
-  "GitLab / 自建 GitLab": {"ja": "GitLab / セルフホストの GitLab", "en": "GitLab / Self-managed GitLab"},
-  "HTTPS 实例地址": {"ja": "HTTPS インスタンス URL", "en": "HTTPS instance URL"},
-  "Invalid CSRF token": {"zh-CN": "安全令牌无效，请刷新页面后重试。", "ja": "セキュリティトークンが無効です。ページを再読み込みしてください。", "en": "Invalid security token. Reload the page and try again."},
-  "Method Not Allowed": {"zh-CN": "不支持此请求方式", "ja": "このリクエスト方法は利用できません", "en": "This request method is not allowed"},
-  "Not Found": {"zh-CN": "未找到", "ja": "見つかりません", "en": "Not found"},
-  "PR / MR 平台记录 →": {"ja": "PR / MR のプラットフォーム記録 →", "en": "PR / MR platform records →"},
-  "PR / MR 平台记录与历史": {"ja": "PR / MR のプラットフォーム記録と履歴", "en": "PR / MR platform records and history"},
-  "PR / MR 记录": {"ja": "PR / MR の記録", "en": "PR / MR records"},
-  "PROJECT / 项目": {"ja": "プロジェクト", "en": "PROJECT"},
-  "REPOSITORY / 仓库": {"ja": "リポジトリ", "en": "REPOSITORY"},
-  "Unprocessable Entity": {"zh-CN": "请检查请求内容", "ja": "リクエストの内容を確認してください", "en": "Check the request contents"},
-  "WORKSPACE": {"zh-CN": "工作空间", "ja": "ワークスペース", "en": "WORKSPACE"},
-  "https://github.com 或 https://gitlab.example.com": {"ja": "https://github.com または https://gitlab.example.com", "en": "https://github.com or https://gitlab.example.com"},
-  "{count} 个仓库需关注": {"ja": "{count} 件のリポジトリに確認が必要です", "en": "Repositories requiring attention: {count}"},
-  "{name}：请填写有效内容（最多 {maximum} 字符）。": {"ja": "{name}：有効な内容を入力してください（最大 {maximum} 文字）。", "en": "{name}: enter a valid value (up to {maximum} characters)."},
-  "· 目标当前不存在": {"ja": "· 対象は現在存在しません", "en": "· Target no longer exists"},
-  "· 落后": {"ja": "· 遅れ", "en": "· Behind"},
-  "· 跨仓库目标，仅展示平台证据": {"ja": "· 別リポジトリの対象：プラットフォームの証拠のみ表示", "en": "· Cross-repository target: platform evidence only"},
-  "· 默认分支": {"ja": "· デフォルトブランチ", "en": "· Default branch"},
-  "← 上一页": {"ja": "← 前のページ", "en": "← Previous"},
-  "◈ 项目概览": {"ja": "◈ プロジェクト一覧", "en": "◈ Project overview"},
-  "⚙ 管理工作台": {"ja": "⚙ 管理画面", "en": "⚙ Administration"},
-  "。未找到记录不代表从未合并。": {"ja": "。記録がないことは、一度もマージされていない証拠にはなりません。", "en": ". Missing records do not prove that a branch was never merged."},
-  "。管理员可在恢复连接后重试。": {"ja": "。管理者は接続を復旧してから再試行してください。", "en": ". Administrators can retry after restoring the connection."},
-  "上一页": {"ja": "前のページ", "en": "Previous"},
-  "下一页": {"ja": "次のページ", "en": "Next"},
-  "下一页 →": {"ja": "次のページ →", "en": "Next →"},
-  "不能停用当前管理员或移除自己的管理权限，请由另一管理员处理。": {"ja": "現在の管理者の無効化や自分の管理権限の削除はできません。別の管理者に依頼してください。", "en": "You cannot disable the current administrator or remove your own admin access. Ask another administrator."},
-  "个仓库": {"ja": "リポジトリ", "en": "repositories"},
-  "主导航": {"ja": "メインナビゲーション", "en": "Main navigation"},
-  "主干": {"ja": "メイン", "en": "Main"},
-  "主要比较对象": {"ja": "主な比較対象", "en": "Primary comparison target"},
-  "也可以先创建项目并导入仓库。": {"ja": "プロジェクトを作成し、リポジトリをインポートすることもできます。", "en": "You can also create a project and import repositories."},
-  "人工指定": {"ja": "手動指定", "en": "Manually specified"},
-  "人工指定来源": {"ja": "派生元を手動指定", "en": "Manually specified source"},
-  "人工指定比较对象": {"ja": "手動指定の比較対象", "en": "Manually specified comparison target"},
-  "人工计划目标": {"ja": "マージ予定先を手動指定", "en": "Manually planned targets"},
-  "人工配置记录：{actor} · {date}": {"ja": "手動設定の記録：{actor} · {date}", "en": "Manual configuration: {actor} · {date}"},
-  "仅分析已有 Git 副本，由后台计算。": {"ja": "既存の Git コピーのみをバックグラウンドで解析します。", "en": "Only the existing Git copy is analyzed, in the background."},
-  "从项目进入，集中查看仓库与分支的当前状态。": {"ja": "プロジェクトを開いて、リポジトリとブランチの現在の状態を確認できます。", "en": "Open a project to view the current state of its repositories and branches."},
-  "仓库": {"ja": "リポジトリ", "en": "Repositories"},
-  "仓库分页": {"ja": "リポジトリのページ切り替え", "en": "Repository pagination"},
-  "仓库正在同步，请稍后重试独有提交读取。": {"ja": "リポジトリを同期中です。固有コミットの読み込みは後で再試行してください。", "en": "The repository is synchronizing. Retry loading unique commits shortly."},
-  "仓库身份或地址重新验证失败，请返回列表重试。": {"ja": "リポジトリの識別情報または URL の再検証に失敗しました。一覧に戻って再試行してください。", "en": "Repository identity or URL verification failed. Return to the list and try again."},
-  "仓库配置": {"ja": "リポジトリ設定", "en": "Repository settings"},
-  "任务": {"ja": "ジョブ", "en": "Job"},
-  "任务已结束，请刷新或联系管理员查看失败记录。": {"ja": "ジョブが終了しました。再読み込みするか、管理者に失敗記録の確認を依頼してください。", "en": "The job has finished. Refresh or ask an administrator to review the failure record."},
-  "任务状态暂不可用，请刷新后重试。": {"ja": "ジョブの状態を取得できません。再読み込みして再試行してください。", "en": "Job status is temporarily unavailable. Refresh and try again."},
-  "保存分支配置": {"ja": "ブランチ設定を保存", "en": "Save branch settings"},
-  "保存并安排分析": {"ja": "保存して解析を予約", "en": "Save and schedule analysis"},
-  "保存用户": {"ja": "ユーザーを保存", "en": "Save user"},
-  "保存连接": {"ja": "接続を保存", "en": "Save connection"},
-  "保存项目": {"ja": "プロジェクトを保存", "en": "Save project"},
-  "候选分支独有 {ahead} · 当前分支独有 {behind}": {"ja": "候補ブランチの固有コミット {ahead} · 現在のブランチの固有コミット {behind}", "en": "Candidate-only commits: {ahead} · Current-branch-only commits: {behind}"},
-  "停用": {"ja": "無効", "en": "Disabled"},
-  "先保存连接，再检查身份、选择仓库。": {"ja": "接続を保存してから、接続先の確認とリポジトリの選択を行ってください。", "en": "Save the connection first, then check its identity and select repositories."},
-  "先添加连接，再选择仓库导入项目。": {"ja": "接続を追加してから、プロジェクトにインポートするリポジトリを選択してください。", "en": "Add a connection, then select repositories to import into a project."},
-  "全部公共祖先": {"ja": "すべての共通祖先", "en": "All common ancestors"},
-  "全部关系": {"ja": "すべての関係", "en": "All relationships"},
-  "全部开放记录 + {date} 以来更新的关闭／合并记录": {"ja": "すべてのオープン記録 + {date} 以降に更新されたクローズ／マージ記録", "en": "All open records + closed/merged records updated since {date}"},
-  "全部角色": {"ja": "すべての役割", "en": "All roles"},
-  "公司 CA 文件路径（可选）": {"ja": "社内 CA ファイルのパス（任意）", "en": "Company CA file path (optional)"},
-  "关联到项目": {"ja": "プロジェクトに関連付け", "en": "Link to project"},
-  "其他": {"ja": "その他", "en": "Other"},
-  "凭据失效": {"ja": "認証情報が無効", "en": "Credentials invalid"},
-  "凭据待恢复": {"ja": "認証情報の復旧待ち", "en": "Credentials need attention"},
-  "分支": {"ja": "ブランチ", "en": "branches"},
-  "分支 / 角色": {"ja": "ブランチ / 役割", "en": "Branch / Role"},
-  "分支与提交关系": {"ja": "ブランチとコミットの関係", "en": "Branches and commit relationships"},
-  "分支分页": {"ja": "ブランチのページ切り替え", "en": "Branch pagination"},
-  "分支列表 ↗": {"ja": "ブランチ一覧 ↗", "en": "Branch list ↗"},
-  "分支加载失败。权限可能已变更，或服务暂不可用。": {"ja": "ブランチの読み込みに失敗しました。権限が変更されたか、サービスを一時的に利用できない可能性があります。", "en": "Failed to load branches. Permissions may have changed or the service may be temporarily unavailable."},
-  "分支名称": {"ja": "ブランチ名", "en": "Branch name"},
-  "分支当前不存在": {"ja": "ブランチは現在存在しません", "en": "Branch no longer exists"},
-  "分支当前不存在 · 历史记录": {"ja": "ブランチは現在存在しません · 過去の記録", "en": "Branch no longer exists · Historical record"},
-  "分支角色": {"ja": "ブランチの役割", "en": "Branch role"},
-  "分析已完成，正在刷新…": {"ja": "解析が完了しました。更新しています…", "en": "Analysis complete. Refreshing…"},
-  "切换语言": {"ja": "変更", "en": "Apply"},
-  "创建用户": {"ja": "ユーザーを作成", "en": "Create user"},
-  "创建项目": {"ja": "プロジェクトを作成", "en": "Create project"},
-  "刷新缓存视图 ↻": {"ja": "キャッシュ表示を更新 ↻", "en": "Refresh cached view ↻"},
-  "前缀仅决定角色，不决定创建来源。保存后重新分析来源候选。": {"ja": "接頭辞は役割のみに使われ、派生元を決定しません。保存後に派生元候補を再解析します。", "en": "Prefixes determine roles, not where branches were created. Source candidates are analyzed again after saving."},
-  "功能": {"ja": "機能", "en": "Feature"},
-  "功能分支前缀（逗号分隔）": {"ja": "機能ブランチの接頭辞（カンマ区切り）", "en": "Feature branch prefixes (comma-separated)"},
-  "历史已合并": {"ja": "過去にマージ済み", "en": "Historically merged"},
-  "历史记录独立于当前分支的提交关系。分支删除、重建或新增提交后，不自动代表当前分支内容。": {"ja": "過去の記録と現在のコミット関係は独立しています。ブランチの削除・再作成・コミット追加後は、その記録が現在の内容を表すとは限りません。", "en": "Historical records are independent of current commit relationships. After deletion, recreation, or new commits, they do not automatically represent the current branch contents."},
-  "历史记录：{reason}，不能认定为当前分支的合并结果。": {"ja": "過去の記録：{reason}。現在のブランチのマージ結果とは判断できません。", "en": "Historical record: {reason}. This cannot be treated as the merge result of the current branch."},
-  "历史起始日期须为今天或以前的有效日期。": {"ja": "履歴の開始日は、今日以前の有効な日付を指定してください。", "en": "The history start date must be a valid date on or before today."},
-  "历史起始日期（可选）": {"ja": "履歴の開始日（任意）", "en": "History start date (optional)"},
-  "发布": {"ja": "リリース", "en": "Release"},
-  "发布分支前缀（逗号分隔）": {"ja": "リリースブランチの接頭辞（カンマ区切り）", "en": "Release branch prefixes (comma-separated)"},
-  "另 {count} 个候选 · 详情查看": {"ja": "ほか {count} 件の候補 · 詳細を表示", "en": "Other candidates: {count} · See details"},
-  "只有发布角色的分支可以设为活跃 release": {"ja": "アクティブなリリースに設定できるのは、リリースの役割のブランチだけです", "en": "Only release branches can be marked as active releases"},
-  "可用": {"ja": "利用可能", "en": "Available"},
-  "可选能力：": {"ja": "利用可能な機能：", "en": "Optional capabilities: "},
-  "合并提交": {"ja": "マージコミット", "en": "Merge commit"},
-  "合并时间": {"ja": "マージ日時", "en": "Merged at"},
-  "同步": {"ja": "同期", "en": "Sync"},
-  "同步与角色规则": {"ja": "同期と役割のルール", "en": "Synchronization and role rules"},
-  "同步异常 {count}": {"ja": "同期エラー {count}", "en": "Sync errors: {count}"},
-  "同步正常": {"ja": "同期は正常です", "en": "Synchronization healthy"},
-  "同步间隔须为 30–604800 秒。": {"ja": "同期間隔は 30～604800 秒の範囲で指定してください。", "en": "The sync interval must be 30–604800 seconds."},
-  "同步间隔（秒）": {"ja": "同期間隔（秒）", "en": "Sync interval (seconds)"},
-  "同步需关注": {"ja": "同期の確認が必要", "en": "Sync needs attention"},
-  "名称": {"ja": "名前", "en": "Name"},
-  "名称或标识已存在，请修改后重试。": {"ja": "名前または識別子が既に存在します。変更して再試行してください。", "en": "The name or identifier already exists. Change it and try again."},
-  "后台分析中…": {"ja": "バックグラウンドで解析中…", "en": "Analyzing in the background…"},
-  "启用账号": {"ja": "アカウントを有効化", "en": "Enable account"},
-  "唯一计划目标": {"ja": "唯一の予定先", "en": "Only planned target"},
-  "团队分支工作台": {"ja": "チームのブランチ管理", "en": "Team branch dashboard"},
-  "团队概览": {"ja": "チーム概要", "en": "Team overview"},
-  "外部仓库 #": {"ja": "外部リポジトリ #", "en": "External repository #"},
-  "失败": {"ja": "失敗", "en": "Failed"},
-  "如 platform-team": {"ja": "例：platform-team", "en": "e.g. platform-team"},
-  "密码": {"ja": "パスワード", "en": "Password"},
-  "密码至少 12 个字符。": {"ja": "パスワードは 12 文字以上にしてください。", "en": "Use a password of at least 12 characters."},
-  "密码长度须为 12–1024 个字符。": {"ja": "パスワードは 12～1024 文字にしてください。", "en": "Passwords must contain 12–1024 characters."},
-  "导入到项目": {"ja": "インポート先のプロジェクト", "en": "Import into project"},
-  "导入选中仓库": {"ja": "選択したリポジトリをインポート", "en": "Import selected repositories"},
-  "尚未分析。": {"ja": "まだ解析されていません。", "en": "Not analyzed yet."},
-  "尚未同步": {"ja": "未同期", "en": "Not synchronized yet"},
-  "尚未添加平台连接": {"ja": "プラットフォーム接続はまだありません", "en": "No platform connections yet"},
-  "尚未确认": {"ja": "未確認", "en": "Not confirmed yet"},
-  "展开 {repository} 的分支": {"ja": "{repository} のブランチを展開", "en": "Expand branches in {repository}"},
-  "已关闭": {"ja": "クローズ済み", "en": "Closed"},
-  "已排队": {"ja": "キュー登録済み", "en": "Queued"},
-  "已有仓库的连接不能更换平台或实例地址；请为另一实例创建新连接。": {"ja": "リポジトリがある接続では、プラットフォームやインスタンス URL を変更できません。別のインスタンスには新しい接続を作成してください。", "en": "A connection with repositories cannot change platform or instance URL. Create a new connection for another instance."},
-  "已被新请求取代": {"ja": "新しいリクエストで置き換え済み", "en": "Superseded"},
-  "已过期": {"ja": "古いデータ", "en": "Stale"},
-  "平台": {"ja": "プラットフォーム", "en": "Platform"},
-  "平台 ID": {"ja": "プラットフォーム ID", "en": "Platform ID"},
-  "平台仓库读取失败，请检查连接或稍后重试。": {"ja": "プラットフォームのリポジトリを取得できませんでした。接続を確認するか、後で再試行してください。", "en": "Failed to read platform repositories. Check the connection or try again later."},
-  "平台原始记录 ↗": {"ja": "プラットフォーム上の記録 ↗", "en": "Original platform record ↗"},
-  "平台地址须为无账号、查询参数的 HTTPS 实例地址。": {"ja": "プラットフォームの URL は、アカウント情報やクエリを含まない HTTPS インスタンス URL にしてください。", "en": "Use an HTTPS instance URL without account information or query parameters."},
-  "平台来源 OID 与当前头提交不同": {"ja": "プラットフォームの派生元 OID が現在の先頭コミットと異なります", "en": "Platform source OID differs from the current head"},
-  "平台来源 OID 未知": {"ja": "プラットフォームの派生元 OID は不明です", "en": "Platform source OID is unknown"},
-  "平台来源仓库 ID / 分支": {"ja": "プラットフォームのソースリポジトリ ID / ブランチ", "en": "Platform source repository ID / Branch"},
-  "平台来源仓库 ID：": {"ja": "プラットフォームのソースリポジトリ ID：", "en": "Platform source repository ID: "},
-  "平台版本：": {"ja": "プラットフォームのバージョン：", "en": "Platform version: "},
-  "平台目标仓库 ID / 分支": {"ja": "プラットフォームの対象リポジトリ ID / ブランチ", "en": "Platform target repository ID / Branch"},
-  "平台目标仓库 ID：": {"ja": "プラットフォームの対象リポジトリ ID：", "en": "Platform target repository ID: "},
-  "平台覆盖：": {"ja": "プラットフォームの取得範囲：", "en": "Platform coverage: "},
-  "平台连接": {"ja": "プラットフォーム接続", "en": "Platform connections"},
-  "应用筛选": {"ja": "絞り込み", "en": "Apply filters"},
-  "开放": {"ja": "オープン", "en": "Open"},
-  "开放 PR/MR": {"ja": "オープンな PR/MR", "en": "Open PR/MR"},
-  "开放 PR/MR 提供的计划": {"ja": "オープンな PR/MR に基づく予定", "en": "Plan from an open PR/MR"},
-  "异常": {"ja": "エラー", "en": "Error"},
-  "当前不存在": {"ja": "現在存在しません", "en": "No longer exists"},
-  "当前分支固定 OID": {"ja": "現在のブランチの固定 OID", "en": "Current branch fixed OID"},
-  "当前分支独有提交": {"ja": "現在のブランチ固有のコミット", "en": "Commits unique to the current branch"},
-  "当前已获取数据中没有记录，是否曾合并未确认。": {"ja": "取得済みのデータに記録がありません。過去にマージされたかは未確認です。", "en": "No records in the fetched data. Whether this branch was ever merged is unconfirmed."},
-  "当前提交关系": {"ja": "現在のコミット関係", "en": "Current commit relationship"},
-  "当前覆盖范围内没有已获取的记录，是否曾合并未确认。": {"ja": "現在の取得範囲に記録がありません。過去にマージされたかは未確認です。", "en": "No fetched records within the current coverage window. Whether a merge ever occurred is unconfirmed."},
-  "待发布更新 {count}": {"ja": "更新の反映待ち {count}", "en": "Updates awaiting publication: {count}"},
-  "待恢复连接后分析：本地配置可以继续保存。": {"ja": "接続の復旧後に解析します。ローカル設定は引き続き保存できます。", "en": "Analysis will resume after the connection is restored. Local settings can still be saved."},
-  "待排队": {"ja": "キュー登録待ち", "en": "Pending"},
-  "待更新": {"ja": "更新待ち", "en": "Awaiting update"},
-  "待检查 / 凭据已暂停": {"ja": "確認待ち / 認証情報を停止中", "en": "Awaiting check / Credentials paused"},
-  "成功": {"ja": "成功", "en": "Succeeded"},
-  "成员": {"ja": "メンバー", "en": "Member"},
-  "成员授权": {"ja": "メンバーの権限", "en": "Member access"},
-  "我的项目": {"ja": "自分のプロジェクト", "en": "My projects"},
-  "所属项目": {"ja": "所属プロジェクト", "en": "Linked projects"},
-  "所有相关目标比较": {"ja": "関連するすべての対象との比較", "en": "Comparisons with all related targets"},
-  "手动同步与历史补充": {"ja": "手動同期と過去の記録の取得", "en": "Manual sync and historical backfill"},
-  "打开分支列表": {"ja": "ブランチ一覧を開く", "en": "Open branch list"},
-  "执行中": {"ja": "実行中", "en": "Running"},
-  "执行失败，请检查连接或重试。": {"ja": "実行に失敗しました。接続を確認するか、再試行してください。", "en": "Execution failed. Check the connection or retry."},
-  "按默认分支与前缀规则": {"ja": "デフォルトブランチと接頭辞のルールに従う", "en": "Use default branch and prefix rules"},
-  "授予查看权限": {"ja": "閲覧権限を付与", "en": "Grant view access"},
-  "推测": {"ja": "推定", "en": "Inferred"},
-  "描述": {"ja": "説明", "en": "Description"},
-  "提交可达性不代表内容或功能等价。Squash、rebase、cherry-pick 或 revert 后，平台合并记录可能与提交包含关系不同。": {"ja": "コミットの到達可能性は、内容や機能の同等性を意味しません。Squash、rebase、cherry-pick、revert 後は、プラットフォームのマージ記録とコミットの包含関係が異なる場合があります。", "en": "Commit reachability does not imply equivalent content or functionality. After squash, rebase, cherry-pick, or revert, platform merge records may differ from commit containment."},
-  "提交已包含": {"ja": "コミットを包含", "en": "Commits contained"},
-  "搜索分支，如 feature/login": {"ja": "ブランチを検索（例：feature/login）", "en": "Search branches, e.g. feature/login"},
-  "撤销后下一次请求立即生效。管理员始终可查看全部项目。": {"ja": "権限の取り消しは次のリクエストから有効になります。管理者は常にすべてのプロジェクトを閲覧できます。", "en": "Revocations take effect on the next request. Administrators always have access to all projects."},
-  "撤销授权": {"ja": "権限を取り消す", "en": "Revoke access"},
-  "数据过期 {count}": {"ja": "古いデータ {count}", "en": "Stale data: {count}"},
-  "新密码（留空保留原密码）": {"ja": "新しいパスワード（空欄なら現在のものを維持）", "en": "New password (leave blank to keep the current password)"},
-  "新项目名称": {"ja": "新しいプロジェクト名", "en": "New project name"},
-  "无人工指定": {"ja": "手動指定なし", "en": "No manual selection"},
-  "无共同历史": {"ja": "共通の履歴なし", "en": "No shared history"},
-  "无共同历史。": {"ja": "共通の履歴はありません。", "en": "No shared history."},
-  "无法判断": {"ja": "判断できません", "en": "Cannot determine"},
-  "无法判断，暂无来源证据。": {"ja": "判断できません。派生元の証拠はありません。", "en": "Cannot determine: no source evidence yet."},
-  "无独有提交。": {"ja": "固有のコミットはありません。", "en": "No unique commits."},
-  "无计划目标": {"ja": "予定先なし", "en": "No planned target"},
-  "暂无仓库，尚无同步数据": {"ja": "リポジトリがないため、同期データはありません", "en": "No repositories or synchronization data yet"},
-  "暂无任务": {"ja": "ジョブはありません", "en": "No jobs yet"},
-  "暂无可查看的项目": {"ja": "閲覧できるプロジェクトはありません", "en": "No projects available"},
-  "暂无成员": {"ja": "メンバーはまだいません", "en": "No members yet"},
-  "暂无项目授权": {"ja": "プロジェクトの権限がありません", "en": "No project access yet"},
-  "最多显示 50 条": {"ja": "最大 50 件表示", "en": "Up to 50 entries"},
-  "最多选择 100 个目标": {"ja": "対象は最大 100 件まで選択できます", "en": "Select up to 100 targets"},
-  "最近 30 个后台任务": {"ja": "最近のバックグラウンドジョブ 30 件", "en": "Last 30 background jobs"},
-  "最近提交": {"ja": "最新コミット", "en": "Latest commit"},
-  "最近更新": {"ja": "最終更新", "en": "Last updated"},
-  "最近检查：": {"ja": "最終確認：", "en": "Last checked: "},
-  "有新的分析请求尚未发布，仍显示上次快照（{date}）。": {"ja": "新しい解析リクエストはまだ反映されていません。前回のスナップショット（{date}）を表示しています。", "en": "New analysis requests have not been published yet. The previous snapshot ({date}) is still displayed."},
-  "未全部包含": {"ja": "すべてのコミットは含まれていません", "en": "Not fully contained"},
-  "未分析": {"ja": "未解析", "en": "Not analyzed"},
-  "未分析，暂不展示提交列表。": {"ja": "未解析のため、コミット一覧は表示できません。", "en": "Not analyzed: the commit list is not available yet."},
-  "未知": {"ja": "不明", "en": "Unknown"},
-  "未知操作者": {"ja": "操作者不明", "en": "Unknown operator"},
-  "未知（平台未提供）": {"ja": "不明（プラットフォームからの情報なし）", "en": "Unknown (not provided by the platform)"},
-  "未确认": {"ja": "未確認", "en": "Unconfirmed"},
-  "本地提交暂不可读取，请稍后重试。已缓存比较结果仍可查看。": {"ja": "ローカルコミットを現在読み込めません。後で再試行してください。キャッシュ済みの比較結果は引き続き閲覧できます。", "en": "Local commits cannot be read right now. Try again later. Cached comparison results are still available."},
-  "本地比较": {"ja": "ローカル比較", "en": "Local comparison"},
-  "本次选择的比较对象": {"ja": "今回選択した比較対象", "en": "Comparison target selected for this view"},
-  "来源": {"ja": "派生元", "en": "Source"},
-  "来源分支当前不存在": {"ja": "派生元ブランチは現在存在しません", "en": "Source branch no longer exists"},
-  "来源和目标必须是同仓库的其他分支": {"ja": "派生元と対象は、同じリポジトリ内の別のブランチを選択してください", "en": "Source and target must be other branches in the same repository"},
-  "来源提交": {"ja": "ソースコミット", "en": "Source commit"},
-  "来源未知": {"ja": "派生元不明", "en": "Unknown source"},
-  "来源证据": {"ja": "派生元の証拠", "en": "Source evidence"},
-  "查看仓库": {"ja": "リポジトリを表示", "en": "View repository"},
-  "查看仓库、分支与关系证据": {"ja": "リポジトリ・ブランチ・関係の証拠を表示", "en": "View repositories, branches, and relationship evidence"},
-  "查看缓存比较": {"ja": "キャッシュ済みの比較を表示", "en": "View cached comparison"},
-  "检查并导入": {"ja": "確認とインポート", "en": "Check and import"},
-  "检查成功后会重新安排关联仓库同步。": {"ja": "確認に成功すると、関連するリポジトリの同期を再予約します。", "en": "A successful check reschedules synchronization for linked repositories."},
-  "检查身份与平台能力": {"ja": "接続先とプラットフォームの機能を確認", "en": "Check identity and platform capabilities"},
-  "正在加载分支…": {"ja": "ブランチを読み込み中…", "en": "Loading branches…"},
-  "正在导入": {"ja": "インポート中", "en": "Importing"},
-  "正在导入，尚无分支快照。": {"ja": "インポート中です。ブランチのスナップショットはまだありません。", "en": "Importing: no branch snapshot yet."},
-  "正在导入：等待首次 Git 快照，分支数量与差异尚未知。": {"ja": "インポート中：初回の Git スナップショットを待っています。ブランチ数と差分はまだ不明です。", "en": "Importing: waiting for the first Git snapshot. Branch counts and differences are not known yet."},
-  "正常": {"ja": "正常", "en": "Healthy"},
-  "每次最多 50 个。提交时重新向平台确认仓库身份与地址；已导入仓库会复用分析副本。": {"ja": "一度に最大 50 件まで選択できます。送信時にプラットフォームへ識別情報と URL を再確認します。既にインポート済みのリポジトリでは解析用コピーを再利用します。", "en": "Select up to 50 at a time. Repository identities and URLs are rechecked with the platform on submission. Already imported repositories reuse their analysis copies."},
-  "每种角色最多设置 50 个前缀。": {"ja": "各役割に設定できる接頭辞は最大 50 件です。", "en": "Configure up to 50 prefixes for each role."},
-  "每页 50 个 · 展开后加载分支": {"ja": "1 ページ 50 件 · 展開するとブランチを読み込みます", "en": "50 per page · Expand to load branches"},
-  "比较对象": {"ja": "比較対象", "en": "Comparison target"},
-  "比较对象 / 当前提交关系": {"ja": "比較対象 / 現在のコミット関係", "en": "Comparison target / Current commit relationship"},
-  "比较对象固定 OID": {"ja": "比較対象の固定 OID", "en": "Comparison target fixed OID"},
-  "比较对象始终明确显示。": {"ja": "比較対象は常に明示します。", "en": "The comparison target is always shown explicitly."},
-  "比较对象必须是当前分支": {"ja": "比較対象は現在存在するブランチを選択してください", "en": "The comparison target must be a current branch"},
-  "比较对象未知": {"ja": "比較対象不明", "en": "Unknown comparison target"},
-  "比较对象：": {"ja": "比較対象：", "en": "Comparison target: "},
-  "没有匹配的仓库": {"ja": "一致するリポジトリがありません", "en": "No matching repositories"},
-  "没有可导入的仓库。": {"ja": "インポートできるリポジトリはありません。", "en": "No repositories available to import."},
-  "没有符合筛选条件的分支。": {"ja": "条件に一致するブランチがありません。", "en": "No branches match the filters."},
-  "活跃 release（仅发布角色）": {"ja": "アクティブなリリース（リリースの役割のみ）", "en": "Active release (release role only)"},
-  "活跃发布": {"ja": "アクティブなリリース", "en": "Active release"},
-  "添加关联": {"ja": "関連付けを追加", "en": "Add link"},
-  "添加平台连接": {"ja": "プラットフォーム接続を追加", "en": "Add platform connection"},
-  "添加成员": {"ja": "メンバーを追加", "en": "Add member"},
-  "状态": {"ja": "状態", "en": "Status"},
-  "用户名": {"ja": "ユーザー名", "en": "Username"},
-  "用户名或密码不正确，请重试。": {"ja": "ユーザー名またはパスワードが正しくありません。再試行してください。", "en": "Incorrect username or password. Please try again."},
-  "用户账号": {"ja": "ユーザーアカウント", "en": "User accounts"},
-  "登录 · Git Easy View": {"ja": "ログイン · Git Easy View", "en": "Sign in · Git Easy View"},
-  "登录团队工作台，查看项目、提交关系与合并证据。": {"ja": "チームの管理画面にログインし、プロジェクト・コミットの関係・マージの証拠を確認できます。", "en": "Sign in to your team dashboard to view projects, commit relationships, and merge evidence."},
-  "登录工作台 →": {"ja": "ログイン →", "en": "Sign in →"},
-  "目标不可用，未拉取": {"ja": "対象を利用できません（未取得）", "en": "Target unavailable, not fetched"},
-  "目标固定 OID": {"ja": "対象の固定 OID", "en": "Target fixed OID"},
-  "目标当前不存在": {"ja": "対象は現在存在しません", "en": "Target no longer exists"},
-  "目标当前不存在、跨仓库或未知，无法比较": {"ja": "対象が存在しない、別リポジトリにある、または不明なため比較できません", "en": "Cannot compare: the target is missing, cross-repository, or unknown"},
-  "目标未知": {"ja": "対象不明", "en": "Unknown target"},
-  "相同": {"ja": "同一", "en": "Identical"},
-  "看清每条分支的进展": {"ja": "各ブランチの進捗を把握", "en": "See the progress of every branch"},
-  "秒": {"ja": "秒", "en": "seconds"},
-  "移除关联": {"ja": "関連付けを解除", "en": "Remove link"},
-  "空仓库：当前没有分支。": {"ja": "空のリポジトリです。ブランチはありません。", "en": "Empty repository: there are no branches."},
-  "立即同步 / 补充历史": {"ja": "今すぐ同期 / 過去の記録を取得", "en": "Sync now / Backfill history"},
-  "符合筛选": {"ja": "条件に一致", "en": "Matching filters"},
-  "第 {page} 页 · {total} 个仓库": {"ja": "{page} ページ · リポジトリ {total} 件", "en": "Page {page} · Repositories: {total}"},
-  "第 {page} 页 · {total} 个分支": {"ja": "{page} ページ · ブランチ {total} 件", "en": "Page {page} · Branches: {total}"},
-  "第 {page} 页 · {total} 条记录": {"ja": "{page} ページ · 記録 {total} 件", "en": "Page {page} · Records: {total}"},
-  "等待重试": {"ja": "再試行待ち", "en": "Awaiting retry"},
-  "等待首次同步 {count}": {"ja": "初回同期待ち {count}", "en": "Awaiting first sync: {count}"},
-  "管理": {"ja": "管理", "en": "Administration"},
-  "管理与导入 ↗": {"ja": "管理とインポート ↗", "en": "Administration and import ↗"},
-  "管理员": {"ja": "管理者", "en": "Administrator"},
-  "管理工作台": {"ja": "管理画面", "en": "Administration"},
-  "类型": {"ja": "種類", "en": "Type"},
-  "系统管理员": {"ja": "システム管理者", "en": "System administrator"},
-  "编辑分支配置": {"ja": "ブランチ設定を編集", "en": "Edit branch settings"},
-  "编辑用户": {"ja": "ユーザーを編集", "en": "Edit user"},
-  "自动：唯一计划目标，否则默认主干": {"ja": "自動：唯一の予定先、なければデフォルトのメインブランチ", "en": "Automatic: the only planned target, otherwise the default main branch"},
-  "获取全部开放记录，以及起始日期以来更新的关闭／合并记录。留空使用当前覆盖窗口。": {"ja": "すべてのオープン記録と、開始日以降に更新されたクローズ／マージ記録を取得します。空欄なら現在の取得範囲を使います。", "en": "Fetch all open records and closed/merged records updated since the start date. Leave blank to use the current coverage window."},
-  "获取时间": {"ja": "取得日時", "en": "Fetched at"},
-  "落后（对象分支独有）": {"ja": "遅れ（比較対象のみのコミット）", "en": "Behind (unique to the target branch)"},
-  "角色覆盖": {"ja": "役割を上書き", "en": "Role override"},
-  "计划依据 ↗": {"ja": "予定の根拠 ↗", "en": "Plan evidence ↗"},
-  "计划合入目标": {"ja": "マージ予定先", "en": "Planned merge targets"},
-  "计划目标与提交包含关系分别判断。": {"ja": "マージ予定先とコミットの包含関係は個別に判断します。", "en": "Planned targets and commit containment are assessed separately."},
-  "记录 / 状态": {"ja": "記録 / 状態", "en": "Record / Status"},
-  "访问令牌（留空使用匿名访问）": {"ja": "アクセストークン（空欄なら匿名アクセス）", "en": "Access token (leave blank for anonymous access)"},
-  "访问令牌": {"ja": "アクセストークン", "en": "Access token"},
-  "访问令牌（留空保留已保存令牌）": {"ja": "アクセストークン（空欄なら保存済みのものを維持）", "en": "Access token (leave blank to keep the saved token)"},
-  "语言": {"ja": "言語", "en": "Language"},
-  "说明": {"ja": "説明", "en": "Details"},
-  "请一次选择 1–50 个仓库。": {"ja": "一度に 1～50 件のリポジトリを選択してください。", "en": "Select 1–50 repositories at a time."},
-  "请先创建项目。": {"ja": "先にプロジェクトを作成してください。", "en": "Create a project first."},
-  "请先恢复平台连接，再启动同步。": {"ja": "プラットフォーム接続を復旧してから同期を開始してください。", "en": "Restore the platform connection before starting synchronization."},
-  "请先检查平台连接。": {"ja": "先にプラットフォーム接続を確認してください。", "en": "Check the platform connection first."},
-  "请先检查连接，确认凭据有效。": {"ja": "先に接続を確認し、認証情報が有効か確かめてください。", "en": "Check the connection first to confirm that credentials are valid."},
-  "请检查表单 · Git Easy View": {"ja": "フォームを確認 · Git Easy View", "en": "Check the form · Git Easy View"},
-  "请检查表单内容": {"ja": "入力内容を確認してください", "en": "Check the form contents"},
-  "请求参数无效，请检查后重试。": {"ja": "リクエストのパラメーターが無効です。確認して再試行してください。", "en": "Invalid request parameters. Check them and try again."},
-  "请求已保存，等待队列恢复。": {"ja": "リクエストを保存しました。キューの復旧を待っています。", "en": "Request saved. Waiting for the queue to recover."},
-  "请求时间": {"ja": "リクエスト日時", "en": "Requested at"},
-  "请求本地分析": {"ja": "ローカル解析をリクエスト", "en": "Request local analysis"},
-  "请由管理员从平台连接选择并导入仓库。": {"ja": "管理者に、プラットフォーム接続からリポジトリを選択してインポートしてもらってください。", "en": "Ask an administrator to select and import repositories from a platform connection."},
-  "请联系管理员分配项目权限。": {"ja": "プロジェクトの閲覧権限について管理者にお問い合わせください。", "en": "Contact an administrator for project access."},
-  "请选择关联或移除": {"ja": "関連付けの追加または解除を選択してください", "en": "Choose whether to link or remove"},
-  "请选择同仓库中仍存在的分支": {"ja": "同じリポジトリ内で現在存在するブランチを選択してください", "en": "Select an existing branch in the same repository"},
-  "请选择授予或撤销权限": {"ja": "権限の付与または取り消しを選択してください", "en": "Choose whether to grant or revoke access"},
-  "请选择有效分支角色": {"ja": "有効なブランチの役割を選択してください", "en": "Select a valid branch role"},
-  "请选择有效平台类型并检查令牌格式。": {"ja": "有効なプラットフォームを選択し、トークンの形式を確認してください。", "en": "Select a valid platform type and check the token format."},
-  "调整分支筛选条件后重试。": {"ja": "ブランチの絞り込み条件を変更して再試行してください。", "en": "Adjust the branch filters and try again."},
-  "账号与项目权限由团队管理员分配。": {"ja": "アカウントとプロジェクトの権限はチーム管理者が割り当てます。", "en": "Accounts and project access are assigned by your team administrator."},
-  "跨仓库目标": {"ja": "別リポジトリの対象", "en": "Cross-repository target"},
-  "身份：": {"ja": "接続先のユーザー：", "en": "Identity: "},
-  "过期阈值：{seconds} 秒（同步间隔的 2 倍，最少 60 秒），按各自最后成功同步时间独立判断。": {"ja": "古いデータと判定するまでの時間：{seconds} 秒（同期間隔の 2 倍、最小 60 秒）。各データの最終同期成功日時から個別に判断します。", "en": "Staleness threshold: {seconds} seconds (twice the sync interval, at least 60 seconds), assessed independently from each last successful sync."},
-  "返回上一页修正后重新提交。密码和令牌不会回显。": {"ja": "前のページに戻り、修正して再送信してください。パスワードとトークンは再表示されません。", "en": "Return to the previous page, correct the form, and resubmit. Passwords and tokens are not displayed again."},
-  "返回管理工作台": {"ja": "管理画面に戻る", "en": "Return to administration"},
-  "这些配置保存在本工具中，并在该仓库所属项目间共享。人工来源不代表 Git 能证明真实创建过程。": {"ja": "設定はこのツールに保存され、リポジトリが属するプロジェクト間で共有されます。手動指定の派生元は、Git が実際の作成過程を証明できることを意味しません。", "en": "These settings are stored in this tool and shared across the repository's projects. A manually specified source does not mean Git can prove how the branch was created."},
-  "进入项目 →": {"ja": "プロジェクトを開く →", "en": "Open project →"},
-  "连接凭据待恢复：自动同步已暂停，需管理员检查连接。本地已缓存证据仍可查看。": {"ja": "認証情報の復旧待ち：自動同期を停止しています。管理者による接続確認が必要です。ローカルにキャッシュ済みの証拠は引き続き閲覧できます。", "en": "Credentials need attention: automatic synchronization is paused. An administrator must check the connection. Locally cached evidence remains available."},
-  "连接名称": {"ja": "接続名", "en": "Connection name"},
-  "连接在请求期间已变更，请重新检查或重新选择仓库。": {"ja": "リクエスト中に接続が変更されました。再確認するか、リポジトリを選択し直してください。", "en": "The connection changed during the request. Check it again or reselect repositories."},
-  "连接已变更，请检查连接以恢复同步。": {"ja": "接続が変更されました。同期を再開するには接続を確認してください。", "en": "The connection changed. Check it to resume synchronization."},
-  "连接已启用": {"ja": "接続は有効です", "en": "Connection enabled"},
-  "连接已暂停 {count}": {"ja": "接続停止中 {count}", "en": "Paused connections: {count}"},
-  "连接平台、集中导入仓库，并为团队分配项目权限。": {"ja": "プラットフォームに接続し、リポジトリをまとめてインポートして、チームにプロジェクトの権限を割り当てます。", "en": "Connect platforms, import repositories centrally, and assign project access to your team."},
-  "连接检查失败，请检查凭据、地址、网络与 CA。": {"ja": "接続確認に失敗しました。認証情報、URL、ネットワーク、CA を確認してください。", "en": "Connection check failed. Review credentials, URL, network, and CA configuration."},
-  "连接检查成功；已安排关联仓库重新分析。": {"ja": "接続確認に成功しました。関連リポジトリの再解析を予約しました。", "en": "Connection check succeeded; analysis of linked repositories has been scheduled."},
-  "连接检查结果": {"ja": "接続確認の結果", "en": "Connection check results"},
-  "退出登录 ↗": {"ja": "ログアウト ↗", "en": "Sign out ↗"},
-  "选择仓库": {"ja": "リポジトリを選択", "en": "Select repositories"},
-  "选择仓库并导入 →": {"ja": "リポジトリを選択してインポート →", "en": "Select and import repositories →"},
-  "选择其他比较对象": {"ja": "別の比較対象を選択", "en": "Select another comparison target"},
-  "配置将保存，待恢复连接后分析。": {"ja": "設定を保存します。接続の復旧後に解析します。", "en": "Settings will be saved; analysis will run after the connection is restored."},
-  "重置": {"ja": "リセット", "en": "Reset"},
-  "重试": {"ja": "再試行", "en": "Retry"},
-  "队列不可用，请求已持久保存，调度器会自动补排。": {"ja": "キューを利用できません。リクエストは永続保存されており、スケジューラーが自動で再登録します。", "en": "The queue is unavailable. The request is saved durably and the scheduler will enqueue it automatically."},
-  "集中查看仓库同步状态与分支关系": {"ja": "リポジトリの同期状態とブランチの関係をまとめて表示", "en": "View repository synchronization status and branch relationships together"},
-  "项目与成员": {"ja": "プロジェクトとメンバー", "en": "Projects and members"},
-  "项目仓库": {"ja": "プロジェクトのリポジトリ", "en": "Project repositories"},
-  "项目信息": {"ja": "プロジェクト情報", "en": "Project information"},
-  "项目成员": {"ja": "プロジェクトメンバー", "en": "Project member"},
-  "项目标识": {"ja": "プロジェクト識別子", "en": "Project identifier"},
-  "项目标识已存在": {"ja": "プロジェクト識別子が既に存在します", "en": "Project identifier already exists"},
-  "项目概览": {"ja": "プロジェクト一覧", "en": "Project overview"},
-  "项目还没有仓库": {"ja": "このプロジェクトにはまだリポジトリがありません", "en": "This project has no repositories yet"},
-  "领先": {"ja": "先行", "en": "Ahead"},
-  "领先 / 落后": {"ja": "先行 / 遅れ", "en": "Ahead / Behind"},
-  "领先（当前分支独有）": {"ja": "先行（現在のブランチのみのコミット）", "en": "Ahead (unique to the current branch)"},
-  "默认与主干比较不会自动生成计划目标。": {"ja": "デフォルトでメインブランチと比較しても、予定先は自動作成されません。", "en": "Comparing with the main branch by default does not create a planned target."},
-  "默认主干比较（不代表计划合入）": {"ja": "デフォルトのメインブランチとの比較（マージ予定を意味しません）", "en": "Default main-branch comparison (does not imply a planned merge)"},
-  "默认分支": {"ja": "デフォルトブランチ", "en": "Default branch"},
-  "默认分支未知": {"ja": "デフォルトブランチ不明", "en": "Unknown default branch"},
-  "（停用）": {"ja": "（無効）", "en": " (disabled)"},
-  "（当前不存在）": {"ja": "（現在存在しません）", "en": " (no longer exists)"},
-  "，保留上次快照（{date}）": {"ja": "。前回のスナップショット（{date}）を保持しています", "en": ". The previous snapshot ({date}) is retained"},
-  "，首次导入尚未完成": {"ja": "。初回のインポートはまだ完了していません", "en": ". The first import has not completed yet"},
-  "分支总览": {"ja": "ブランチ一覧", "en": "Branch overview"},
-  "仓库分支总览": {"ja": "リポジトリのブランチ一覧", "en": "Repository branch overview"},
-  "默认主干": {"ja": "デフォルトブランチ", "en": "Default branch"},
-  "默认主干不可用": {"ja": "デフォルトブランチを利用できません", "en": "Default branch unavailable"},
-  "默认": {"ja": "既定", "en": "Default"},
-  "全部发布分支": {"ja": "すべてのリリース", "en": "All release branches"},
-  "最新功能分支": {"ja": "最新の機能ブランチ", "en": "Latest feature branch"},
-  "最近提交优先": {"ja": "最新コミット順", "en": "Latest commit first"},
-  "提交时间 UTC · 状态相对默认主干": {"ja": "コミット日時 UTC · 既定ブランチとの差分", "en": "Commit time UTC · Status relative to default branch"},
-  "{count} 分支": {"ja": "{count} ブランチ", "en": "{count} branches"},
-  "打开 {repository} 的 Git 工作台": {"ja": "{repository} の Git ワークスペースを開く", "en": "Open the Git workspace for {repository}"},
-  "缓存需关注": {"ja": "キャッシュ要確認", "en": "Check cache"},
-  "同步异常，请查看仓库详情": {"ja": "同期エラー。リポジトリ詳細を確認してください", "en": "Sync error. See repository details"},
-  "已包含": {"ja": "包含済み", "en": "Contained"},
-  "有独有提交": {"ja": "独自コミット", "en": "Unique commits"},
-  "相对 {branch} 的提交关系": {"ja": "{branch} とのコミット関係", "en": "Commit relationship to {branch}"},
-  "无提交": {"ja": "コミットなし", "en": "No commit"},
-  "无提交标题": {"ja": "タイトルなし", "en": "Untitled commit"},
-  "提交时间未知": {"ja": "コミット日時不明", "en": "Commit time unknown"},
-  "提交摘要尚不可用": {"ja": "コミット概要をまだ利用できません", "en": "Commit summary not yet available"},
-  "正在同步，提交摘要稍后可用": {"ja": "同期中。コミット概要は後ほど表示できます", "en": "Syncing; commit summary available shortly"},
-  "本地提交摘要暂不可读取": {"ja": "ローカルのコミット概要を現在読み込めません", "en": "Local commit summary unavailable"},
-  "没有匹配的发布分支": {"ja": "一致するリリースブランチなし", "en": "No matching release branches"},
-  "没有匹配的功能分支": {"ja": "一致する機能ブランチなし", "en": "No matching feature branches"},
-  "暂无发布分支": {"ja": "リリースブランチなし", "en": "No release branches"},
-  "暂无功能分支": {"ja": "機能ブランチなし", "en": "No feature branches"},
-  "查看全部 {count} 个发布分支": {"ja": "全 {count} リリースブランチを表示", "en": "View all {count} release branches"},
-  "最近 {count} 个": {"ja": "最新 {count} 件", "en": "Latest {count}"},
-  "共 {count} 个": {"ja": "全 {count} 件", "en": "{count} total"},
-  "查看全部功能分支 ↗": {"ja": "すべての機能ブランチ ↗", "en": "All feature branches ↗"},
-  "领先主干": {"ja": "既定より先行", "en": "Ahead of default"},
-  "落后主干": {"ja": "既定より遅れ", "en": "Behind default"},
-  "领先 {ahead} · 落后 {behind}（相对 {branch}）": {"ja": "先行 {ahead} · 遅れ {behind}（{branch} 比）", "en": "Ahead {ahead} · Behind {behind} (relative to {branch})"},
-  "点击 hash 查看提交 · 点击分支查看关系": {"ja": "ハッシュでコミット、ブランチ名で関係を表示", "en": "Click a hash for the commit · Click a branch for its relations"},
-  "项目": {"ja": "プロジェクト", "en": "Projects"},
-  "匿名访问": {"ja": "ゲスト閲覧", "en": "Guest access"},
-  "管理员登录 ↗": {"ja": "管理者ログイン ↗", "en": "Admin sign in ↗"},
-  "匿名浏览项目 →": {"ja": "ログインせずに閲覧 →", "en": "Browse projects →"},
-  "项目和分支可匿名查看。管理连接与配置时，请使用管理员账号登录。": {"ja": "プロジェクトとブランチはログイン不要で閲覧できます。接続や設定の管理には管理者アカウントでログインしてください。", "en": "Browse projects and branches without signing in. Use an admin account to manage connections and settings."},
-  "请由管理员创建项目并导入仓库。": {"ja": "管理者がプロジェクトを作成し、リポジトリをインポートしてください。", "en": "An admin can create a project and import repositories."},
-  "项目分支地图": {"ja": "プロジェクトのブランチマップ", "en": "Project branch map"},
-  "仓库快速定位": {"ja": "リポジトリへ移動", "en": "Jump to repository"},
-  "全部分支 · 最近提交优先 · 提交时间 UTC": {"ja": "全ブランチ · 最新コミット順 · 日時は UTC", "en": "All branches · Latest commit first · Commit time UTC"},
-  "Git 工作台": {"ja": "Git ワークスペース", "en": "Git workspace"},
-  "其他主干": {"ja": "その他のメインブランチ", "en": "Other main branches"},
-  "发布分支": {"ja": "リリースブランチ", "en": "Release branches"},
-  "功能分支": {"ja": "機能ブランチ", "en": "Feature branches"},
-  "其他分支": {"ja": "その他のブランチ", "en": "Other branches"},
-  "暂无其他分支": {"ja": "その他のブランチなし", "en": "No other branches"},
-  "以默认主干为基准，展示当前提交包含关系。": {"ja": "既定ブランチを基準に、現在のコミットの包含関係を表示します。", "en": "Current commit containment relative to the default branch."},
-  "详细关系表": {"ja": "関係の詳細表", "en": "Detailed relations"},
-  "分支关系概览": {"ja": "ブランチ関係の概要", "en": "Branch relationship overview"},
-  "显示 {visible} / {total} 分支": {"ja": "{total} ブランチ中 {visible} を表示", "en": "Showing {visible} / {total} branches"},
-  "{repository} 的全部分支": {"ja": "{repository} の全ブランチ", "en": "All branches in {repository}"},
-  "显示方式": {"ja": "表示方法", "en": "Display mode"},
-  "全部展开": {"ja": "すべて展開", "en": "Expand all"},
-  "紧凑视图": {"ja": "コンパクト", "en": "Compact view"},
-  "移除成员": {"ja": "メンバーを削除", "en": "Remove member"},
-  "项目已开放匿名只读访问，查看权限不依赖成员名单。配置修改仅限管理员。": {"ja": "プロジェクトはログイン不要で閲覧できます。メンバー登録は不要です。設定の変更は管理者のみ行えます。", "en": "Projects allow public read-only access without membership. Only admins can change settings."},
-  "主干作为比较上下文保留": {"ja": "比較の基準としてデフォルトブランチを表示", "en": "Default branch retained for comparison"},
-  "仅看同步需关注": {"ja": "同期の要確認項目のみ", "en": "Only syncs needing attention"},
-  "仓库同步设置": {"ja": "リポジトリの同期設定", "en": "Repository sync settings"},
-  "仓库名称": {"ja": "リポジトリ名", "en": "Repository name"},
-  "仓库摘要": {"ja": "リポジトリ概要", "en": "Repository summary"},
-  "任务状态暂不可用，请重试。同步仍会在后台继续。": {"ja": "タスクの状態を取得できません。再試行してください。同期はバックグラウンドで続行します。", "en": "Job status is unavailable. Please retry. Synchronization continues in the background."},
-  "全部 {count} 条": {"ja": "全 {count} 件", "en": "All {count}"},
-  "全部分支 · 当前发布优先 · 最近提交排序": {"ja": "全ブランチ · アクティブなリリース優先 · 最新コミット順", "en": "All branches · Active releases first · Latest commit first"},
-  "全部收起": {"ja": "すべて折り畳む", "en": "Collapse all"},
-  "关闭详情": {"ja": "詳細を閉じる", "en": "Close details"},
-  "凭据失效，请由管理员恢复平台连接。": {"ja": "認証情報が無効です。管理者がプラットフォーム接続を復旧してください。", "en": "Credentials are invalid. Ask an admin to restore the platform connection."},
-  "分支与提交详情": {"ja": "ブランチとコミットの詳細", "en": "Branch and commit details"},
-  "刷新状态": {"ja": "状態を更新", "en": "Refresh status"},
-  "匹配 {visible} / 全部 {total} 分支": {"ja": "全 {total} ブランチ中 {visible} 件が一致", "en": "{visible} matching / {total} total branches"},
-  "同步仍在后台进行。已暂停自动检查，请刷新状态。": {"ja": "同期はバックグラウンドで続いています。自動確認を停止したため、状態を更新してください。", "en": "Synchronization is still running in the background. Automatic checks have paused; refresh the status."},
-  "同步失败，请由管理员检查连接或重试。": {"ja": "同期に失敗しました。管理者が接続を確認するか、再試行してください。", "en": "Synchronization failed. Ask an admin to check the connection or retry."},
-  "同步已完成。": {"ja": "同期が完了しました。", "en": "Synchronization completed."},
-  "同步异常": {"ja": "同期エラー", "en": "Sync error"},
-  "同步期间继续显示上次快照。": {"ja": "同期中も前回のスナップショットを表示します。", "en": "The previous snapshot remains visible during synchronization."},
-  "同步状态": {"ja": "同期状態", "en": "Sync status"},
-  "同步结果已更新，正在刷新快照…": {"ja": "同期結果を更新しました。スナップショットを再読み込み中…", "en": "Sync results updated. Refreshing snapshots…"},
-  "已保留非敏感内容。密码和令牌请重新填写。": {"ja": "機密情報以外の入力を保持しています。パスワードとトークンは再入力してください。", "en": "Nonsecret inputs have been retained. Enter passwords and tokens again."},
-  "当前发布": {"ja": "アクティブなリリース", "en": "Active release"},
-  "当前发布优先 · 最近提交排序": {"ja": "アクティブなリリース優先 · 最新コミット順", "en": "Active releases first · Latest commit first"},
-  "待发布更新": {"ja": "スナップショット更新待ち", "en": "Snapshot update pending"},
-  "恢复平台连接": {"ja": "プラットフォーム接続を復旧", "en": "Restore platform connection"},
-  "打开 Git 工作区": {"ja": "Git ワークスペースを開く", "en": "Open Git workspace"},
-  "搜索仓库或命名空间": {"ja": "リポジトリまたは名前空間を検索", "en": "Search repositories or namespaces"},
-  "数据过期": {"ja": "データが古くなっています", "en": "Data out of date"},
-  "本次同步进度": {"ja": "今回の同期の進捗", "en": "Current sync progress"},
-  "本次请求已被新请求取代，请查看最新同步状态。": {"ja": "このリクエストは新しいリクエストに置き換えられました。最新の同期状態を確認してください。", "en": "A newer request superseded this one. Check the latest sync status."},
-  "查看原因": {"ja": "原因を確認", "en": "View reason"},
-  "检查连接": {"ja": "接続を確認", "en": "Check connection"},
-  "正在加载详情…": {"ja": "詳細を読み込み中…", "en": "Loading details…"},
-  "正在同步；继续显示上次快照。": {"ja": "同期中です。前回のスナップショットを表示しています。", "en": "Synchronizing; showing the previous snapshot."},
-  "正在等待首次同步，分支和提交将在同步完成后显示。": {"ja": "初回の同期待ちです。同期が完了するとブランチとコミットが表示されます。", "en": "Waiting for the first sync. Branches and commits will appear when it completes."},
-  "此操作需要管理员权限或有效的安全令牌。请返回页面重试，或使用管理员账号登录。": {"ja": "この操作には管理者権限または有効なセキュリティトークンが必要です。元のページで再試行するか、管理者アカウントでログインしてください。", "en": "This action requires admin access or a valid security token. Return to the page and retry, or sign in with an admin account."},
-  "点击分支或 hash 就地查看详情": {"ja": "ブランチ名やハッシュをクリックして詳細を表示", "en": "Click a branch or hash to view details here"},
-  "相对 {branch}": {"ja": "{branch} との比較", "en": "Relative to {branch}"},
-  "等待首次同步": {"ja": "初回同期待ち", "en": "Waiting for first sync"},
-  "详情加载失败，原有概览未改变。": {"ja": "詳細の読み込みに失敗しました。元の概要はそのまま表示しています。", "en": "Details could not be loaded. The overview is unchanged."},
-  "请指定 1–50 个有效任务。": {"ja": "有効なタスクを 1～50 件指定してください。", "en": "Specify 1–50 valid jobs."},
-  "请求已保存，等待后台同步。": {"ja": "リクエストを保存しました。バックグラウンド同期を待っています。", "en": "Request saved. Waiting for background synchronization."},
-  "返回项目": {"ja": "プロジェクトに戻る", "en": "Back to project"},
-  "返回项目概览": {"ja": "プロジェクト概要に戻る", "en": "Back to project overview"},
-  "配置连接并导入仓库": {"ja": "接続を設定してリポジトリをインポート", "en": "Configure a connection and import repositories"},
-  "重新加载已缓存的数据，不触发远程同步。": {"ja": "保存済みのデータを再読み込みします。リモート同期は開始しません。", "en": "Reload cached data without starting a remote sync."},
-  "页面或记录不存在，可能已被移除。请从项目概览重新选择。": {"ja": "ページまたはレコードが見つかりません。削除された可能性があります。プロジェクト概要から選び直してください。", "en": "This page or record does not exist and may have been removed. Select it again from the project overview."},
-  "首次同步失败，尚无可用快照。": {"ja": "初回の同期に失敗したため、利用できるスナップショットがありません。", "en": "The first sync failed. No snapshot is available yet."},
-  "摘要显示完整仓库，分支列表遵循筛选。": {"ja": "概要にはリポジトリ全体を表示し、ブランチ一覧には絞り込み条件を適用します。", "en": "The summary covers the whole repository; the branch list follows your filters."},
-  "从连接中选择仓库并导入项目": {"ja": "接続先からリポジトリを選んでプロジェクトにインポート", "en": "Select repositories from a connection and import them into a project"},
-  "取消本页选择": {"ja": "このページの選択を解除", "en": "Deselect this page"},
-  "已导入": {"ja": "インポート済み", "en": "Imported"},
-  "已选择 {count} / 50 个仓库": {"ja": "{count} / 50 リポジトリを選択済み", "en": "{count} / 50 repositories selected"},
-  "开始使用": {"ja": "利用を開始", "en": "Get started"},
-  "搜索": {"ja": "検索", "en": "Search"},
-  "查看首次同步进度，完成后浏览分支": {"ja": "初回同期の進捗を確認し、完了後にブランチを閲覧", "en": "Track the first sync, then browse branches when it completes"},
-  "移除选择": {"ja": "選択を解除", "en": "Remove selection"},
-  "返回仓库列表": {"ja": "リポジトリ一覧に戻る", "en": "Back to repository list"},
-  "选择会保留到其他页。完成导入后才会清空。": {"ja": "ページを移動しても選択を保持します。インポートが完了すると選択を解除します。", "en": "Selections are retained across pages and cleared only after import completes."},
-  "选择本页": {"ja": "このページを選択", "en": "Select this page"},
-  "配置并检查平台连接": {"ja": "プラットフォーム接続を設定して確認", "en": "Configure and check a platform connection"},
-  "项目快照可匿名查看；管理员负责连接、导入与同步。": {"ja": "プロジェクトのスナップショットはログイン不要で閲覧できます。接続、インポート、同期は管理者が行います。", "en": "Project snapshots are available without signing in. Admins manage connections, imports, and synchronization."},
-  "项目成员（可选）": {"ja": "プロジェクトメンバー（任意）", "en": "Project members (optional)"},
-  "{count} 个提交尚未合回 {base}": {"ja": "{count} 件のコミットが {base} に未反映", "en": "{count} commits not merged back into {base}"},
-  "{count} 个提交未上线": {"ja": "{count} 件のコミットが未リリース", "en": "{count} commits not in production"},
-  "{count} 项需要处理": {"ja": "要対応 {count} 件", "en": "{count} items need action"},
-  "{days} 天没有新提交，仍有 {count} 个提交未合入 {base}": {"ja": "{days} 日間コミットなし、{count} 件のコミットが {base} に未マージ", "en": "No commits for {days} days; {count} commits still not merged into {base}"},
-  "三步完成配置": {"ja": "3 ステップで設定完了", "en": "Set up in three steps"},
-  "两次输入的密码不一致。": {"ja": "入力した 2 つのパスワードが一致しません。", "en": "The two passwords do not match."},
-  "主干已全部上线": {"ja": "メインはすべてリリース済み", "en": "Everything on main is in production"},
-  "仅显示前 {shown} 项，共 {total} 项。": {"ja": "全 {total} 件のうち先頭 {shown} 件を表示しています。", "en": "Showing the first {shown} of {total} items."},
-  "仅显示最近 {shown} 个提交，共 {total} 个。": {"ja": "全 {total} 件のうち最新 {shown} 件のコミットを表示しています。", "en": "Showing the latest {shown} of {total} commits."},
-  "从仓库来源中勾选仓库并放进项目，首次同步会自动开始。": {"ja": "リポジトリソースからリポジトリを選んでプロジェクトに追加します。初回同期は自動で始まります。", "en": "Pick repositories from a source and add them to a project. The first sync starts automatically."},
-  "仓库正在同步，请稍后刷新。": {"ja": "リポジトリを同期中です。しばらくしてから再読み込みしてください。", "en": "The repository is synchronizing. Refresh in a moment."},
-  "保存访问设置": {"ja": "アクセス設定を保存", "en": "Save access setting"},
-  "先完成上面的步骤。": {"ja": "先に上のステップを完了してください。", "en": "Finish the steps above first."},
-  "关闭时，能打开此地址的任何人都可以只读查看项目、分支和提交信息。开启后，所有页面都需要先登录。": {"ja": "オフの場合、この URL を開ける人は誰でもプロジェクト、ブランチ、コミット情報を閲覧できます。オンにすると、すべてのページでログインが必要になります。", "en": "When off, anyone who can open this address can view projects, branches and commit information read-only. When on, every page requires signing in."},
-  "再次输入密码": {"ja": "パスワード（確認）", "en": "Repeat password"},
-  "创建管理员并开始 →": {"ja": "管理者を作成して開始 →", "en": "Create administrator and start →"},
-  "初始设置 · Git Easy View": {"ja": "初期設定 · Git Easy View", "en": "First-run setup · Git Easy View"},
-  "发布分支有提交未合回主干": {"ja": "メインに未反映のコミットがあるリリースブランチ", "en": "Release branches with commits not merged back to main"},
-  "只读成员": {"ja": "閲覧メンバー", "en": "Read-only member"},
-  "同步失败的仓库": {"ja": "同期に失敗したリポジトリ", "en": "Repositories failing to synchronize"},
-  "在服务器上运行 ./gev -p setup-code 查看，用来确认你是部署者。": {"ja": "サーバーで ./gev -p setup-code を実行して確認します。デプロイ担当者本人であることの確認に使います。", "en": "Run ./gev -p setup-code on the server to see it. It confirms you are the person who deployed this instance."},
-  "密码（至少 12 个字符）": {"ja": "パスワード（12 文字以上）", "en": "Password (at least 12 characters)"},
-  "对比每个仓库已登记的线上版本与默认主干：主干上哪些提交和已合并的 PR/MR 还没有上线。": {"ja": "各リポジトリの登録済み本番バージョンとデフォルトのメインを比較し、メインにあってまだ本番に出ていないコミットとマージ済み PR/MR を表示します。", "en": "Compares each repository's recorded production version with its default main branch: which commits and merged PRs/MRs on main are not in production yet."},
-  "导入仓库": {"ja": "リポジトリをインポート", "en": "Import repositories"},
-  "已合入、可以清理的分支": {"ja": "マージ済みで削除できるブランチ", "en": "Merged branches that can be cleaned up"},
-  "已合并、尚未上线的 PR/MR": {"ja": "マージ済みで未リリースの PR/MR", "en": "Merged PRs/MRs not yet in production"},
-  "已完成": {"ja": "完了", "en": "Done"},
-  "已登记线上版本": {"ja": "本番バージョン登録済み", "en": "with a recorded production version"},
-  "已超期的发布计划": {"ja": "期限を過ぎたリリース計画", "en": "Overdue release plans"},
-  "已过计划日期，但仍有仓库未确认上线或合入。": {"ja": "予定日を過ぎていますが、本番反映またはマージが未確認のリポジトリがあります。", "en": "The planned date has passed, but some repositories are not confirmed deployed or merged."},
-  "开始配置 →": {"ja": "設定を始める →", "en": "Start setup →"},
-  "提交已全部包含在 {base} 中，可以删除": {"ja": "コミットはすべて {base} に含まれており、削除できます", "en": "All commits are contained in {base}; safe to delete"},
-  "暂时无法比较": {"ja": "現在は比較できません", "en": "Cannot compare right now"},
-  "最近一次同步失败": {"ja": "直近の同期に失敗しました", "en": "The latest synchronization failed"},
-  "有未上线变更": {"ja": "未リリースの変更あり", "en": "with unreleased changes"},
-  "未上线变更": {"ja": "未リリースの変更", "en": "Unreleased changes"},
-  "未上线的提交": {"ja": "未リリースのコミット", "en": "Commits not in production"},
-  "本地缓存中找不到本番提交或主干提交，请等待下一次同步。": {"ja": "ローカルキャッシュに本番コミットまたはメインのコミットが見つかりません。次回の同期をお待ちください。", "en": "The production commit or the main commit is missing from the local cache. Wait for the next synchronization."},
-  "根据最近一次同步的快照得出，不会访问远端。清理分支、合并等操作请在代码平台完成。": {"ja": "直近の同期スナップショットに基づく結果で、リモートにはアクセスしません。ブランチの削除やマージはコードプラットフォームで行ってください。", "en": "Derived from the latest synchronized snapshot without contacting the remote. Delete branches and merge on your code platform."},
-  "欢迎，先创建管理员": {"ja": "ようこそ。まず管理者を作成します", "en": "Welcome. Create the administrator first"},
-  "没有同步失败、超期计划、未合回的发布分支或可清理的分支。": {"ja": "同期失敗、期限超過の計画、未反映のリリースブランチ、削除できるブランチはありません。", "en": "No failed syncs, overdue plans, unmerged release branches or branches to clean up."},
-  "登录后才能查看": {"ja": "閲覧にログインを必須にする", "en": "Require sign-in to view"},
-  "登记线上正在运行的版本后，才能看出主干多了什么。": {"ja": "本番で稼働中のバージョンを登録すると、メインとの差分を確認できます。", "en": "Record the version running in production to see what main has added since."},
-  "目前没有需要处理的事项": {"ja": "現在、対応が必要な項目はありません", "en": "Nothing needs action right now"},
-  "线上版本有 {count} 个提交不在主干中（例如发布分支上的修复），下次发布前请确认已合回。": {"ja": "本番バージョンにはメインに含まれないコミットが {count} 件あります（リリースブランチ上の修正など）。次回リリース前にメインへ反映済みか確認してください。", "en": "Production has {count} commits that are not on main (for example fixes on a release branch). Confirm they are merged back before the next release."},
-  "计划日期 {date}，已完成 {done} / {total} 个仓库": {"ja": "予定日 {date}、{done} / {total} リポジトリ完了", "en": "Planned for {date}; {done} / {total} repositories complete"},
-  "设置码": {"ja": "セットアップコード", "en": "Setup code"},
-  "设置码不正确。请在服务器上运行 ./gev -p setup-code 查看。": {"ja": "セットアップコードが正しくありません。サーバーで ./gev -p setup-code を実行して確認してください。", "en": "The setup code is incorrect. Run ./gev -p setup-code on the server to see it."},
-  "访问控制": {"ja": "アクセス制御", "en": "Access control"},
-  "请填写用户名（最多 150 个字符）。": {"ja": "ユーザー名を入力してください（最大 150 文字）。", "en": "Enter a username (up to 150 characters)."},
-  "超过 {days} 天没有新提交，且仍有未合入的修改。请确认是继续还是放弃。": {"ja": "{days} 日以上コミットがなく、未マージの変更が残っています。継続するか破棄するか確認してください。", "en": "No commits for more than {days} days, with changes still unmerged. Decide whether to continue or abandon them."},
-  "还没有项目。连接仓库并创建第一个项目，大约需要三步。": {"ja": "まだプロジェクトがありません。リポジトリを接続して最初のプロジェクトを作成します（3 ステップ程度）。", "en": "There are no projects yet. Connect repositories and create the first project in about three steps."},
-  "这个项目还没有仓库。": {"ja": "このプロジェクトにはまだリポジトリがありません。", "en": "This project has no repositories yet."},
-  "这些仓库的数据可能已经过时，下面的结论对它们不可靠。": {"ja": "これらのリポジトリのデータは古い可能性があり、以下の結果は信頼できません。", "en": "Data for these repositories may be out of date, so the conclusions below are unreliable for them."},
-  "这些分支的提交已全部在主干中，删除不会丢失任何内容。": {"ja": "これらのブランチのコミットはすべてメインに含まれており、削除しても何も失われません。", "en": "Every commit on these branches is already on main; deleting them loses nothing."},
-  "这是一个全新的实例。创建第一个管理员后，会带你连接仓库并建立第一个项目。": {"ja": "新しいインスタンスです。最初の管理者を作成すると、リポジトリの接続と最初のプロジェクト作成へ案内します。", "en": "This is a new instance. After you create the first administrator, you will be guided to connect repositories and create the first project."},
-  "连接 GitHub、GitLab，或选择服务器上的本地 Git 目录。": {"ja": "GitHub、GitLab に接続するか、サーバー上のローカル Git ディレクトリを選択します。", "en": "Connect GitHub or GitLab, or choose a local Git directory on the server."},
-  "连接已暂停，需要管理员重新检查凭据": {"ja": "接続が一時停止中です。管理者による認証情報の再確認が必要です", "en": "Connection paused; an administrator must re-check the credentials"},
-  "通常是发布分支上的修复。不合回主干，下次发布会丢失这些修改。": {"ja": "多くはリリースブランチ上の修正です。メインに反映しないと、次回リリースでこれらの変更が失われます。", "en": "Usually fixes made on a release branch. Unless merged back to main, the next release loses them."},
-  "长期没有进展的分支": {"ja": "長期間進展のないブランチ", "en": "Branches with no recent progress"},
-  "需要处理": {"ja": "要対応", "en": "Needs action"},
-  "非管理员账号只能查看；只有开启“登录后才能查看”时才需要创建。": {"ja": "管理者以外のアカウントは閲覧のみです。「閲覧にログインを必須にする」をオンにした場合にのみ作成が必要です。", "en": "Non-administrator accounts can only view. Create them only when “Require sign-in to view” is on."},
-  "项目是一组仓库的看板，例如一个团队或一条产品线。": {"ja": "プロジェクトは、チームや製品ラインなど、リポジトリのまとまりを表示するダッシュボードです。", "en": "A project is a dashboard for a group of repositories, such as a team or a product line."}
+  "{count} 个 Tag": {
+    "ja": "{count} タグ",
+    "en": "{count} tags"
+  },
+  "请补齐各仓库的有效分支、Tag 和合并目标后再启动。可以先保存草稿。": {
+    "ja": "各リポジトリの有効なブランチ、Tag、マージ先を設定してから開始してください。下書きとして保存することもできます。",
+    "en": "Choose a valid branch, tag and merge target for every repository before starting. You can save a draft first."
+  },
+  "MR 关联已保存。": {
+    "ja": "MR の関連付けを保存しました。",
+    "en": "MR link saved."
+  },
+  "MR 已关联，后台同步后自动核验。": {
+    "ja": "MR は関連付け済みです。バックグラウンド同期後に自動で確認します。",
+    "en": "MR linked. The merge will be verified automatically after background synchronization."
+  },
+  "MR 快照": {
+    "ja": "MR スナップショット",
+    "en": "MR snapshot"
+  },
+  "Tag 尚未准备好也可以先保存草稿。": {
+    "ja": "Tag が未定でも下書きとして保存できます。",
+    "en": "You can save a draft before tags are ready."
+  },
+  "Tag 已变化，保留固定版本": {
+    "ja": "Tag に変更あり・固定バージョンを保持",
+    "en": "Tag changed; pinned version retained"
+  },
+  "上线状态": {
+    "ja": "本番稼働状況",
+    "en": "Deployment status"
+  },
+  "下一步": {
+    "ja": "次の操作",
+    "en": "Next action"
+  },
+  "下一步：确认计划": {
+    "ja": "次へ：計画を確認",
+    "en": "Next: review plan"
+  },
+  "下一步：选择版本": {
+    "ja": "次へ：バージョンを選択",
+    "en": "Next: choose versions"
+  },
+  "为每个仓库选择发布版本": {
+    "ja": "各リポジトリのリリースバージョンを選択",
+    "en": "Choose a release version for each repository"
+  },
+  "仓库发布进度": {
+    "ja": "リポジトリ別のリリース進捗",
+    "en": "Release progress by repository"
+  },
+  "例如：10 月定期发布": {
+    "ja": "例：10 月の定期リリース",
+    "en": "For example: October scheduled release"
+  },
+  "例如：MR 链接，或已核验的主干提交 hash": {
+    "ja": "例：MR のリンク、または確認済みのメインブランチのコミットハッシュ",
+    "en": "For example: an MR link or a verified commit hash on the main branch"
+  },
+  "保存并启动计划": {
+    "ja": "保存して計画を開始",
+    "en": "Save and start plan"
+  },
+  "保存本番版本": {
+    "ja": "本番バージョンを保存",
+    "en": "Save production version"
+  },
+  "修改已保存。": {
+    "ja": "変更を保存しました。",
+    "en": "Changes saved."
+  },
+  "先添加一个 GitLab 或 GitHub 只读连接，就能按名称选择仓库。": {
+    "ja": "GitLab または GitHub の読み取り専用接続を追加すると、名前でリポジトリを選べます。",
+    "en": "Add a read-only GitLab or GitHub connection to choose repositories by name."
+  },
+  "先登记当前本番版本": {
+    "ja": "現在の本番バージョンを先に登録",
+    "en": "Record the current production version first"
+  },
+  "先选本次发布的仓库，再确认每个仓库的版本。": {
+    "ja": "今回リリースするリポジトリを選び、それぞれのバージョンを確認します。",
+    "en": "Choose the repositories for this release, then confirm each version."
+  },
+  "其他仓库保持原样": {
+    "ja": "選択していないリポジトリは変更されません",
+    "en": "Other repositories stay unchanged"
+  },
+  "列表未全部显示，可在高级设置中填写仓库 ID。": {
+    "ja": "一覧は一部のみです。詳細設定でリポジトリ ID を直接入力できます。",
+    "en": "The list is incomplete. You can enter a repository ID in advanced settings."
+  },
+  "创建步骤": {
+    "ja": "計画作成の手順",
+    "en": "Plan creation steps"
+  },
+  "创建计划不会执行部署。实际上线后，再到计划中确认。": {
+    "ja": "計画を作成してもデプロイは実行されません。実際に本番で稼働した後、この計画で確認してください。",
+    "en": "Creating a plan does not deploy code. Return to the plan after deployment to confirm it."
+  },
+  "发布数据": {
+    "ja": "リリースデータ",
+    "en": "Release data"
+  },
+  "发布版本": {
+    "ja": "リリースバージョン",
+    "en": "Release version"
+  },
+  "发布草稿已保存。": {
+    "ja": "リリースの下書きを保存しました。",
+    "en": "Release draft saved."
+  },
+  "发布视图": {
+    "ja": "リリースの表示切り替え",
+    "en": "Release views"
+  },
+  "发布计划": {
+    "ja": "リリース計画",
+    "en": "Release plans"
+  },
+  "只显示匹配分支和目标的 MR；上线后仍可关联。": {
+    "ja": "元ブランチとマージ先が一致する MR を表示します。本番稼働後でも関連付けられます。",
+    "en": "Only MRs matching the source and target branches are shown. You can link an MR after deployment."
+  },
+  "只需选择参与本次发布的仓库，最多 50 个。": {
+    "ja": "今回のリリースに含めるリポジトリを、最大 50 件まで選択してください。",
+    "en": "Select the repositories included in this release, up to 50."
+  },
+  "可选": {
+    "ja": "任意",
+    "en": "Optional"
+  },
+  "合入主干": {
+    "ja": "メインブランチへのマージ",
+    "en": "Merge into main"
+  },
+  "同步仓库": {
+    "ja": "リポジトリを同期",
+    "en": "Synchronize repository"
+  },
+  "回滚记录已保存。": {
+    "ja": "ロールバックの記録を保存しました。",
+    "en": "Rollback record saved."
+  },
+  "固定提交": {
+    "ja": "固定コミット",
+    "en": "Pinned commit"
+  },
+  "固定版本已变化，请刷新后重试。": {
+    "ja": "固定バージョンが変更されました。再読み込みしてから再試行してください。",
+    "en": "The pinned version has changed. Refresh and try again."
+  },
+  "安排第一次发布": {
+    "ja": "最初のリリースを計画",
+    "en": "Plan your first release"
+  },
+  "完善版本": {
+    "ja": "バージョンを設定",
+    "en": "Set versions"
+  },
+  "实际部署后确认上线；上线与合入都确认后，此仓库才算完成。": {
+    "ja": "実際のデプロイ後に本番稼働を確認してください。稼働とマージの両方を確認すると、このリポジトリは完了になります。",
+    "en": "Confirm deployment after it happens. A repository is complete once both deployment and merge are confirmed."
+  },
+  "尚未登记": {
+    "ja": "未登録",
+    "en": "Not recorded"
+  },
+  "尚未绑定平台。可以先人工确认，或关联 GitLab/GitHub。": {
+    "ja": "プラットフォームは未連携です。手動で確認するか、GitLab / GitHub を連携してください。",
+    "en": "No platform is linked yet. Confirm manually or link GitLab/GitHub."
+  },
+  "已关联": {
+    "ja": "関連付け済み",
+    "en": "Linked"
+  },
+  "已失效，请重新选择": {
+    "ja": "無効です。選び直してください",
+    "en": "Unavailable; select again"
+  },
+  "已记录上线，本番版本已更新。": {
+    "ja": "稼働を記録し、本番バージョンを更新しました。",
+    "en": "Deployment recorded and production version updated."
+  },
+  "已记录合入依据。": {
+    "ja": "マージの根拠を記録しました。",
+    "en": "Merge evidence recorded."
+  },
+  "已读取仓库，可以按名称搜索。": {
+    "ja": "リポジトリを読み込みました。名前で検索できます。",
+    "en": "Repositories loaded. You can search by name."
+  },
+  "已选择": {
+    "ja": "件を選択中",
+    "en": "selected"
+  },
+  "平台仓库": {
+    "ja": "プラットフォームのリポジトリ",
+    "en": "Platform repository"
+  },
+  "平台仓库已绑定，正在读取 MR。": {
+    "ja": "プラットフォームのリポジトリを連携しました。MR を読み込み中です。",
+    "en": "Platform repository linked. Loading MRs."
+  },
+  "平台绑定已解除。": {
+    "ja": "プラットフォームとの連携を解除しました。",
+    "en": "Platform unlinked."
+  },
+  "快照时间": {
+    "ja": "スナップショットの取得日時",
+    "en": "Snapshot time"
+  },
+  "所选提交": {
+    "ja": "選択したコミット",
+    "en": "Selected commit"
+  },
+  "按仓库名称搜索": {
+    "ja": "リポジトリ名で検索",
+    "en": "Search by repository name"
+  },
+  "搜索 Tag 或提交摘要": {
+    "ja": "Tag またはコミットの要約を検索",
+    "en": "Search tags or commit summaries"
+  },
+  "搜索仓库": {
+    "ja": "リポジトリを検索",
+    "en": "Search repositories"
+  },
+  "搜索仓库、版本或状态": {
+    "ja": "リポジトリ、バージョン、状態を検索",
+    "en": "Search repositories, versions or status"
+  },
+  "操作": {
+    "ja": "操作",
+    "en": "Actions"
+  },
+  "无法读取平台仓库，请检查连接后重试。": {
+    "ja": "プラットフォームのリポジトリを読み込めません。接続を確認して再試行してください。",
+    "en": "Could not load platform repositories. Check the connection and try again."
+  },
+  "日本时间": {
+    "ja": "日本時間",
+    "en": "Japan time"
+  },
+  "更多设置": {
+    "ja": "詳細設定",
+    "en": "More settings"
+  },
+  "更新本番版本": {
+    "ja": "本番バージョンを更新",
+    "en": "Update production version"
+  },
+  "最后确认发布安排": {
+    "ja": "リリースの予定を最終確認",
+    "en": "Review the release plan"
+  },
+  "未找到可访问的仓库，请检查连接权限。": {
+    "ja": "アクセス可能なリポジトリが見つかりません。接続の権限を確認してください。",
+    "en": "No accessible repositories found. Check the connection permissions."
+  },
+  "本次仓库": {
+    "ja": "対象リポジトリ",
+    "en": "Repositories in this release"
+  },
+  "本次发布哪些仓库？": {
+    "ja": "今回リリースするリポジトリを選択",
+    "en": "Which repositories are you releasing?"
+  },
+  "本番概览": {
+    "ja": "本番概要",
+    "en": "Production overview"
+  },
+  "本番版本": {
+    "ja": "本番バージョン",
+    "en": "Production version"
+  },
+  "本番版本已记录。": {
+    "ja": "本番バージョンを記録しました。",
+    "en": "Production version recorded."
+  },
+  "本番登记可以只选分支；有 Tag 时建议同时选择。": {
+    "ja": "本番の登録はブランチだけでも可能です。Tag がある場合は、あわせて選択することをおすすめします。",
+    "en": "You can record production with just a branch. Select a tag too when one is available."
+  },
+  "查看发布进度": {
+    "ja": "リリース進捗を確認",
+    "en": "View release progress"
+  },
+  "查看版本与历史": {
+    "ja": "バージョンと履歴を表示",
+    "en": "View version and history"
+  },
+  "核对合入": {
+    "ja": "マージを確認",
+    "en": "Verify merge"
+  },
+  "正在读取仓库…": {
+    "ja": "リポジトリを読み込み中…",
+    "en": "Loading repositories…"
+  },
+  "没有匹配的仓库。试试其他名称。": {
+    "ja": "一致するリポジトリがありません。別の名前で検索してください。",
+    "en": "No matching repositories. Try another name."
+  },
+  "添加备注": {
+    "ja": "備考を追加",
+    "en": "Add notes"
+  },
+  "清空选择": {
+    "ja": "選択を解除",
+    "en": "Clear selection"
+  },
+  "版本与判定详情": {
+    "ja": "バージョンと確認条件の詳細",
+    "en": "Version and verification details"
+  },
+  "版本已变化，保留原 hash。请重新选择以确认新版本。": {
+    "ja": "バージョンが変更されています。元のハッシュを保持しています。新しいバージョンを確認するには選び直してください。",
+    "en": "The version changed. The original hash is retained. Select again to confirm the new version."
+  },
+  "登记本番": {
+    "ja": "本番を登録",
+    "en": "Record production"
+  },
+  "确认上线": {
+    "ja": "本番稼働を確認",
+    "en": "Confirm deployment"
+  },
+  "确认上线并更新本番": {
+    "ja": "稼働を確認して本番を更新",
+    "en": "Confirm deployment and update production"
+  },
+  "确认取消此发布计划？已经记录的上线和历史会保留。": {
+    "ja": "このリリース計画をキャンセルしますか？記録済みの本番稼働と履歴は保持されます。",
+    "en": "Cancel this release plan? Recorded deployments and history will be preserved."
+  },
+  "确认解除平台绑定？本地代码和已有上线历史会保留。": {
+    "ja": "プラットフォームとの連携を解除しますか？ローカルのコードと本番稼働履歴は保持されます。",
+    "en": "Unlink the platform? Local code and deployment history will be preserved."
+  },
+  "确认计划": {
+    "ja": "計画を確認",
+    "en": "Review plan"
+  },
+  "稍后关联，或使用人工确认": {
+    "ja": "後で関連付ける、または手動で確認",
+    "en": "Link later or confirm manually"
+  },
+  "稍后选择 Tag": {
+    "ja": "Tag は後で選択",
+    "en": "Choose a tag later"
+  },
+  "等待同步确认": {
+    "ja": "同期による確認待ち",
+    "en": "Awaiting synchronization"
+  },
+  "绑定后，系统可以读取 MR 并自动核验合入状态。也可以继续使用人工确认。": {
+    "ja": "連携すると、MR を読み取ってマージ状態を自動で確認できます。引き続き手動で確認することもできます。",
+    "en": "Link a platform to read MRs and verify merges automatically. Manual confirmation remains available."
+  },
+  "继续填写版本": {
+    "ja": "バージョンの設定を続ける",
+    "en": "Continue setting versions"
+  },
+  "自动核验 MR": {
+    "ja": "MR の自動確認",
+    "en": "Automatic MR verification"
+  },
+  "计划发布、确认上线、核对合入，在这里完成。": {
+    "ja": "リリースの計画から本番稼働・マージの確認まで、この画面で管理します。",
+    "en": "Plan releases, confirm deployments and verify merges here."
+  },
+  "计划已取消，上线历史仍然保留。": {
+    "ja": "計画をキャンセルしました。本番稼働履歴は保持されています。",
+    "en": "Plan cancelled. Deployment history is preserved."
+  },
+  "计划已启动。实际上线后，请确认上线版本。": {
+    "ja": "計画を開始しました。実際に本番で稼働した後、稼働バージョンを確認してください。",
+    "en": "Plan started. Confirm the deployed version after it is running in production."
+  },
+  "计划版本": {
+    "ja": "計画バージョン",
+    "en": "Planned version"
+  },
+  "记录回滚": {
+    "ja": "ロールバックを記録",
+    "en": "Record rollback"
+  },
+  "请为选中仓库选择分支。": {
+    "ja": "選択した各リポジトリのブランチを指定してください。",
+    "en": "Choose a branch for each selected repository."
+  },
+  "请输入有效的上线时间。": {
+    "ja": "有効な本番稼働日時を入力してください。",
+    "en": "Enter a valid deployment time."
+  },
+  "请输入有效的计划日期。": {
+    "ja": "有効な予定日を入力してください。",
+    "en": "Enter a valid scheduled date."
+  },
+  "请选择分支": {
+    "ja": "ブランチを選択してください",
+    "en": "Choose a branch"
+  },
+  "请选择平台仓库": {
+    "ja": "プラットフォームのリポジトリを選択してください",
+    "en": "Choose a platform repository"
+  },
+  "读取仓库列表": {
+    "ja": "リポジトリ一覧を読み込む",
+    "en": "Load repositories"
+  },
+  "读取失败，请重试。已保留当前选择。": {
+    "ja": "読み込みに失敗しました。再試行してください。現在の選択は保持されています。",
+    "en": "Loading failed. Try again. Your current selection has been retained."
+  },
+  "调整上线时间或添加备注": {
+    "ja": "稼働日時の変更・備考の追加",
+    "en": "Adjust deployment time or add notes"
+  },
+  "返回修改版本": {
+    "ja": "戻ってバージョンを変更",
+    "en": "Back to edit versions"
+  },
+  "返回本番概览": {
+    "ja": "本番概要に戻る",
+    "en": "Back to production overview"
+  },
+  "还有仓库未选择 Tag，暂时不能启动。可以先保存草稿。": {
+    "ja": "Tag が未選択のリポジトリがあるため、まだ開始できません。下書きとして保存できます。",
+    "en": "Some repositories have no tag selected, so the plan cannot start yet. You can save a draft."
+  },
+  "还没有登记本番版本": {
+    "ja": "本番バージョンはまだ登録されていません",
+    "en": "No production version recorded yet"
+  },
+  "这个仓库还没有 Tag。可先存草稿，准备好后再同步选择。": {
+    "ja": "このリポジトリにはまだ Tag がありません。下書きを保存し、Tag の準備ができたら同期して選択してください。",
+    "en": "This repository has no tags yet. Save a draft, then synchronize and select a tag when ready."
+  },
+  "这会更新本番记录，不会执行部署。": {
+    "ja": "本番の記録を更新します。デプロイは実行されません。",
+    "en": "This updates the production record. It does not deploy code."
+  },
+  "这里记录实际运行的版本。未登记时，点击仓库旁的按钮开始。": {
+    "ja": "実際に稼働しているバージョンを記録します。未登録の場合は、リポジトリの横のボタンから登録してください。",
+    "en": "Record the versions actually running in production. Use the button beside an unrecorded repository to get started."
+  },
+  "选几个仓库，定好日期和版本。每个仓库的上线与合入进度会集中显示。": {
+    "ja": "リポジトリを選び、日付とバージョンを設定してください。各リポジトリの本番稼働とマージの進捗をまとめて確認できます。",
+    "en": "Choose repositories, a date and versions. Track deployment and merge progress for each repository in one place."
+  },
+  "选择对应 MR，让系统在同步后自动核验。": {
+    "ja": "対応する MR を選ぶと、同期後に自動で確認します。",
+    "en": "Choose the matching MR for automatic verification after synchronization."
+  },
+  "选择已在本番运行的版本。这里只登记，不执行部署。": {
+    "ja": "すでに本番で稼働しているバージョンを選択してください。ここでは記録のみを行い、デプロイは実行しません。",
+    "en": "Select a version already running in production. This records it without deploying code."
+  },
+  "选择版本": {
+    "ja": "バージョンを選択",
+    "en": "Choose versions"
+  },
+  "选择现在实际运行的分支或 Tag，后续发布就有了对照。": {
+    "ja": "現在稼働しているブランチまたは Tag を選択すると、今後のリリースと比較できます。",
+    "en": "Choose the branch or tag currently running to use as a reference for future releases."
+  },
+  "选择筛选结果": {
+    "ja": "絞り込み結果を選択",
+    "en": "Select filtered results"
+  },
+  "选择连接后，读取并搜索仓库名称。": {
+    "ja": "接続を選択して一覧を読み込むと、リポジトリ名で検索できます。",
+    "en": "Choose a connection, load repositories, then search by name."
+  },
+  "重新选择仓库": {
+    "ja": "リポジトリを選び直す",
+    "en": "Change repository selection"
+  },
+  "高级：使用仓库 ID": {
+    "ja": "詳細設定：リポジトリ ID を使用",
+    "en": "Advanced: use repository ID"
+  },
+  "Tag 不在所选分支历史中，或缓存正在更新。请检查后重试。": {
+    "ja": "Tag が選択したブランチの履歴にないか、キャッシュを更新中です。確認して再試行してください。",
+    "en": "The tag is not in the selected branch history, or the cache is updating. Check and retry."
+  },
+  "提交时间": {
+    "ja": "コミット日時",
+    "en": "Commit time"
+  },
+  "发布管理": {
+    "ja": "リリース管理",
+    "en": "Release management"
+  },
+  "当前本番": {
+    "ja": "現在の本番",
+    "en": "Current production"
+  },
+  "下次发布": {
+    "ja": "次回リリース",
+    "en": "Next release"
+  },
+  "尚未记录本番": {
+    "ja": "本番バージョン未登録",
+    "en": "Production version not recorded"
+  },
+  "为选中仓库创建 RLS 计划": {
+    "ja": "選択したリポジトリの RLS 計画を作成",
+    "en": "Create RLS plan for selected repositories"
+  },
+  "创建 RLS 计划": {
+    "ja": "RLS 計画を作成",
+    "en": "Create RLS plan"
+  },
+  "先确认上线，再确认合入主干；全部仓库满足后完成计划。": {
+    "ja": "本番稼働とメインブランチへのマージを確認し、全リポジトリが揃えば計画完了です。",
+    "en": "Confirm deployment and merge into the main branch. The plan completes when every repository meets both conditions."
+  },
+  "草稿": {
+    "ja": "下書き",
+    "en": "Draft"
+  },
+  "进行中": {
+    "ja": "進行中",
+    "en": "In progress"
+  },
+  "RLS 完成": {
+    "ja": "RLS 完了",
+    "en": "RLS complete"
+  },
+  "已取消": {
+    "ja": "キャンセル済み",
+    "en": "Cancelled"
+  },
+  "完成 {done} / {total} 个仓库": {
+    "ja": "{done} / {total} リポジトリ完了",
+    "en": "{done} / {total} repositories complete"
+  },
+  "已超过计划日期": {
+    "ja": "予定日を超過",
+    "en": "Past scheduled date"
+  },
+  "暂无发布计划": {
+    "ja": "リリース計画はありません",
+    "en": "No release plans yet"
+  },
+  "从项目概览勾选仓库，或创建第一个 RLS 计划。": {
+    "ja": "プロジェクト概要でリポジトリを選ぶか、最初の RLS 計画を作成してください。",
+    "en": "Select repositories in the project overview, or create your first RLS plan."
+  },
+  "版本": {
+    "ja": "バージョン",
+    "en": "Version"
+  },
+  "上线时间": {
+    "ja": "本番稼働日時",
+    "en": "Deployed at"
+  },
+  "编辑发布草稿": {
+    "ja": "リリース下書きを編集",
+    "en": "Edit release draft"
+  },
+  "每个仓库分别选择分支和 Tag。草稿允许 Tag 待定，启动计划前必须确定版本。": {
+    "ja": "各リポジトリでブランチと Tag を選択します。下書きでは Tag 未定でも保存できますが、開始前に確定してください。",
+    "en": "Choose a branch and tag for each repository. Drafts may leave tags undecided; starting a plan requires fixed versions."
+  },
+  "计划名称": {
+    "ja": "計画名",
+    "en": "Plan name"
+  },
+  "计划日期（日本时间）": {
+    "ja": "予定日（日本時間）",
+    "en": "Scheduled date (Japan time)"
+  },
+  "备注": {
+    "ja": "備考",
+    "en": "Notes"
+  },
+  "合并目标": {
+    "ja": "マージ先",
+    "en": "Merge target"
+  },
+  "关联 MR": {
+    "ja": "関連 MR",
+    "en": "Linked MR"
+  },
+  "暂不关联 MR": {
+    "ja": "MR 未指定",
+    "en": "No MR linked"
+  },
+  "可搜索实际分支和 Tag；不会创建 Git 引用。": {
+    "ja": "実在するブランチと Tag を検索できます。Git の参照は作成しません。",
+    "en": "Search existing branches and tags. No Git references are created."
+  },
+  "尚无 Tag，请同步仓库或先保存草稿。": {
+    "ja": "Tag がありません。同期するか、下書きを保存してください。",
+    "en": "No tags yet. Synchronize the repository or save a draft."
+  },
+  "保存草稿": {
+    "ja": "下書きを保存",
+    "en": "Save draft"
+  },
+  "返回发布管理": {
+    "ja": "リリース管理に戻る",
+    "en": "Back to release management"
+  },
+  "启动计划并锁定版本": {
+    "ja": "バージョンを固定して計画を開始",
+    "en": "Start plan and lock versions"
+  },
+  "取消计划": {
+    "ja": "計画をキャンセル",
+    "en": "Cancel plan"
+  },
+  "确认上线会更新本番；MR 合并只补齐计划状态，不覆盖后续上线版本。": {
+    "ja": "稼働確認で本番バージョンを更新します。MR のマージは計画状態のみを更新し、後の本番バージョンを上書きしません。",
+    "en": "Confirming deployment updates production. MR merges only update plan progress and never overwrite later deployments."
+  },
+  "Tag 待定": {
+    "ja": "Tag 未定",
+    "en": "Tag undecided"
+  },
+  "已确认上线": {
+    "ja": "本番稼働確認済み",
+    "en": "Deployment confirmed"
+  },
+  "待上线": {
+    "ja": "本番稼働待ち",
+    "en": "Awaiting deployment"
+  },
+  "已确认合入": {
+    "ja": "マージ確認済み",
+    "en": "Merge confirmed"
+  },
+  "待合入主干": {
+    "ja": "メインブランチへのマージ待ち",
+    "en": "Awaiting merge into main"
+  },
+  "Tag 已移动或删除；本计划仍保留原版本。": {
+    "ja": "Tag が移動または削除されました。計画には元のバージョンを保持しています。",
+    "en": "The tag moved or was deleted. This plan retains its original version."
+  },
+  "版本详情与操作": {
+    "ja": "バージョン詳細と操作",
+    "en": "Version details and actions"
+  },
+  "关闭": {
+    "ja": "閉じる",
+    "en": "Close"
+  },
+  "合入时间": {
+    "ja": "マージ日時",
+    "en": "Merged at"
+  },
+  "本番历史与 MR 来源": {
+    "ja": "本番履歴と MR 情報源",
+    "en": "Production history and MR source"
+  },
+  "合入依据": {
+    "ja": "マージの根拠",
+    "en": "Merge evidence"
+  },
+  "人工确认": {
+    "ja": "手動確認",
+    "en": "Manual confirmation"
+  },
+  "MR 同步失败，请检查平台连接。": {
+    "ja": "MR 同期に失敗しました。接続を確認してください。",
+    "en": "MR synchronization failed. Check the platform connection."
+  },
+  "自动完成需要同仓库、同分支、同目标及相同发布提交的 MR。无法核实时可填写依据人工确认。": {
+    "ja": "自動確認には同じリポジトリ、ブランチ、マージ先、リリースコミットの MR が必要です。検証できない場合は根拠を記入して手動確認できます。",
+    "en": "Automatic confirmation requires an MR with the same repository, branch, target and release commit. If verification is unavailable, record evidence for manual confirmation."
+  },
+  "确认实际上线": {
+    "ja": "実際の本番稼働を確認",
+    "en": "Confirm actual deployment"
+  },
+  "实际上线时间（日本时间，留空为现在）": {
+    "ja": "実際の稼働日時（日本時間、空欄は現在）",
+    "en": "Actual deployment time (Japan time; blank means now)"
+  },
+  "我确认此固定版本已在本番运行。": {
+    "ja": "この固定バージョンが本番で稼働していることを確認しました。",
+    "en": "I confirm this fixed version is running in production."
+  },
+  "保存 MR 关联": {
+    "ja": "MR の関連付けを保存",
+    "en": "Save MR link"
+  },
+  "人工确认合入主干": {
+    "ja": "メインブランチへのマージを手動確認",
+    "en": "Manually confirm merge into main"
+  },
+  "合入依据（必填）": {
+    "ja": "マージの根拠（必須）",
+    "en": "Merge evidence (required)"
+  },
+  "操作记录": {
+    "ja": "操作履歴",
+    "en": "Activity log"
+  },
+  "设置本番版本": {
+    "ja": "本番バージョンを登録",
+    "en": "Record production version"
+  },
+  "备注（必填）": {
+    "ja": "備考（必須）",
+    "en": "Notes (required)"
+  },
+  "本番历史": {
+    "ja": "本番履歴",
+    "en": "Production history"
+  },
+  "最近 100 条记录；回滚会新增上线记录，保留原始历史。": {
+    "ja": "最新 100 件を表示します。ロールバックは新たな稼働記録として追加され、元の履歴は保持されます。",
+    "en": "Showing the latest 100 records. A rollback appends a deployment record and preserves the original history."
+  },
+  "回滚": {
+    "ja": "ロールバック",
+    "en": "Rollback"
+  },
+  "记录时间": {
+    "ja": "記録日時",
+    "en": "Recorded at"
+  },
+  "回滚依据（必填）": {
+    "ja": "ロールバックの根拠（必須）",
+    "en": "Rollback evidence (required)"
+  },
+  "记录已完成的回滚": {
+    "ja": "実施済みロールバックを記録",
+    "en": "Record a completed rollback"
+  },
+  "MR 信息来源": {
+    "ja": "MR 情報源",
+    "en": "MR information source"
+  },
+  "未绑定平台": {
+    "ja": "プラットフォーム未連携",
+    "en": "No platform linked"
+  },
+  "绑定只读取 MR 信息；代码继续从本地目录读取。此设置对使用该仓库的所有项目生效。": {
+    "ja": "連携では MR 情報のみを読み取ります。コードは引き続きローカルから読み取ります。この設定は当該リポジトリを使う全プロジェクトに適用されます。",
+    "en": "The link reads MR metadata only; code still comes from the local directory. This setting applies to every project using this repository."
+  },
+  "平台连接": {
+    "ja": "プラットフォーム接続",
+    "en": "Platform connections"
+  },
+  "平台仓库 ID": {
+    "ja": "プラットフォームのリポジトリ ID",
+    "en": "Platform repository ID"
+  },
+  "填写 GitLab 项目数字 ID 或 GitHub 仓库数字 ID。": {
+    "ja": "GitLab プロジェクトまたは GitHub リポジトリの数値 ID を入力してください。",
+    "en": "Enter the numeric GitLab project ID or GitHub repository ID."
+  },
+  "验证并绑定": {
+    "ja": "検証して連携",
+    "en": "Verify and link"
+  },
+  "解除绑定": {
+    "ja": "連携を解除",
+    "en": "Unlink"
+  },
+  "同步与仓库设置": {
+    "ja": "同期とリポジトリ設定",
+    "en": "Synchronization and repository settings"
+  },
+  "发布数据无效，请刷新后重试。": {
+    "ja": "リリースデータが無効です。再読み込みしてください。",
+    "en": "Invalid release data. Refresh and try again."
+  },
+  "记录已更新，请刷新后重试。": {
+    "ja": "記録が更新されました。再読み込みしてください。",
+    "en": "The record has changed. Refresh and try again."
+  },
+  "分支已删除或尚未同步。": {
+    "ja": "ブランチが削除されたか未同期です。",
+    "en": "The branch was deleted or has not been synchronized."
+  },
+  "Tag 已删除或尚未同步。": {
+    "ja": "Tag が削除されたか未同期です。",
+    "en": "The tag was deleted or has not been synchronized."
+  },
+  "Tag 已变化，请刷新后重新选择。": {
+    "ja": "Tag が変更されました。再読み込みして選び直してください。",
+    "en": "The tag changed. Refresh and select it again."
+  },
+  "只有草稿可以修改版本。": {
+    "ja": "バージョンを変更できるのは下書きのみです。",
+    "en": "Versions can only be changed in drafts."
+  },
+  "发布分支和合并目标必须不同。": {
+    "ja": "リリースブランチとマージ先は別にしてください。",
+    "en": "The release branch and merge target must differ."
+  },
+  "MR 与发布仓库或分支不匹配。": {
+    "ja": "MR がリリースのリポジトリまたはブランチと一致しません。",
+    "en": "The MR does not match the release repository or branches."
+  },
+  "发布前请为每个仓库选择 Tag。": {
+    "ja": "開始前に各リポジトリの Tag を選択してください。",
+    "en": "Select a tag for every repository before starting the plan."
+  },
+  "上线时间不能晚于当前时间。": {
+    "ja": "稼働日時に未来は指定できません。",
+    "en": "Deployment time cannot be in the future."
+  },
+  "部分目录未扫描：达到扫描上限或目录、Git 元数据不可读取。可导入已找到的仓库，或返回选择更小的目录继续扫描。": {
+    "ja": "未検索のディレクトリがあります。検索上限、アクセス権、または Git メタデータが原因です。検出済みのリポジトリを登録するか、戻って範囲を狭めて検索してください。",
+    "en": "Some directories were not scanned because a limit was reached or directories or Git metadata were unreadable. Import the repositories found, or go back and choose a smaller directory to continue scanning."
+  },
+  "本地 Git 同步": {
+    "ja": "ローカル Git の同期",
+    "en": "Local Git synchronization"
+  },
+  "重新读取本地分支与提交，更新分析快照。": {
+    "ja": "ローカルのブランチとコミットを読み直し、解析スナップショットを更新します。",
+    "en": "Reread local branches and commits to update the analysis snapshot."
+  },
+  "同步本地仓库": {
+    "ja": "ローカルリポジトリを同期",
+    "en": "Synchronize local repository"
+  },
+  "本地目录已暂停，请由管理员检查目录映射和权限。": {
+    "ja": "ローカルディレクトリの同期は停止中です。管理者がマウントとアクセス権を確認してください。",
+    "en": "The local directory is paused. An administrator needs to check the mount and permissions."
+  },
+  "添加仓库来源": {
+    "ja": "リポジトリの取得元を追加",
+    "en": "Add repository source"
+  },
+  "添加远程连接或本地目录": {
+    "ja": "リモート接続またはローカルディレクトリを追加",
+    "en": "Add a remote connection or local directory"
+  },
+  "仓库来源": {
+    "ja": "リポジトリの取得元",
+    "en": "Repository source"
+  },
+  "本地 Git 目录": {
+    "ja": "ローカル Git ディレクトリ",
+    "en": "Local Git directory"
+  },
+  "本地目录": {
+    "ja": "ローカルディレクトリ",
+    "en": "Local directory"
+  },
+  "选择目录…": {
+    "ja": "ディレクトリを選択…",
+    "en": "Choose directory…"
+  },
+  "选择本地目录": {
+    "ja": "ローカルディレクトリを選択",
+    "en": "Choose local directory"
+  },
+  "选择已挂载目录中的子目录，递归扫描其中的 Git 仓库。无需令牌，不访问 remote，不修改工作区。": {
+    "ja": "マウント済みディレクトリの子ディレクトリを選ぶと、配下の Git リポジトリを再帰的に検索します。トークンは不要で、リモートに接続せず作業ツリーも変更しません。",
+    "en": "Choose a subdirectory of the mounted root to scan recursively for Git repositories. No token is needed; remote servers are not contacted and working trees are not changed."
+  },
+  "可访问根目录：{path}": {
+    "ja": "アクセス可能なルート：{path}",
+    "en": "Accessible root: {path}"
+  },
+  "服务器映射目录：{path}": {
+    "ja": "サーバー側のマウント元：{path}",
+    "en": "Mounted server directory: {path}"
+  },
+  "Docker 中的目录来自服务器只读映射；其他目录请先设置 GEV_LOCAL_GIT_DIRECTORY 并重新部署。": {
+    "ja": "Docker 内のディレクトリはサーバーから読み取り専用でマウントされています。他のディレクトリを使う場合は、GEV_LOCAL_GIT_DIRECTORY を設定して再デプロイしてください。",
+    "en": "Docker directories are mounted read-only from the server. To use another directory, set GEV_LOCAL_GIT_DIRECTORY and redeploy first."
+  },
+  "保存目录并扫描仓库": {
+    "ja": "保存してリポジトリを検索",
+    "en": "Save directory and scan repositories"
+  },
+  "远程来源先保存并检查连接；本地来源保存目录后即可批量选择仓库。": {
+    "ja": "リモート接続は保存後に接続確認が必要です。ローカルの場合はディレクトリを保存するとリポジトリをまとめて選択できます。",
+    "en": "Save and check remote connections first. Local sources allow batch repository selection after saving the directory."
+  },
+  "检查目录可访问性": {
+    "ja": "ディレクトリへのアクセスを確認",
+    "en": "Check directory access"
+  },
+  "本地目录可读取；不访问远程平台。": {
+    "ja": "ローカルディレクトリを読み取れます。リモートには接続しません。",
+    "en": "The local directory is readable; remote platforms are not contacted."
+  },
+  "本地目录检查失败，请检查只读映射和目录权限。": {
+    "ja": "ディレクトリの確認に失敗しました。読み取り専用マウントとアクセス権を確認してください。",
+    "en": "Directory check failed. Check the read-only mount and directory permissions."
+  },
+  "本地仓库扫描失败，请检查目录权限或 Git 元数据，或选择更小的目录。": {
+    "ja": "ローカルリポジトリの検索に失敗しました。アクセス権や Git メタデータを確認するか、検索範囲を狭めてください。",
+    "en": "Local repository scan failed. Check permissions and Git metadata, or choose a smaller directory."
+  },
+  "正在读取目录…": {
+    "ja": "ディレクトリを読み込み中…",
+    "en": "Loading directories…"
+  },
+  "目录不可读取或超出已挂载范围，请选择可用的本地目录。": {
+    "ja": "ディレクトリを読み取れないか、マウント範囲外です。アクセス可能なローカルディレクトリを選択してください。",
+    "en": "This directory is unreadable or outside the mounted root. Choose an accessible local directory."
+  },
+  "没有可选择的子目录。": {
+    "ja": "選択できる子ディレクトリがありません。",
+    "en": "No subdirectories to choose from."
+  },
+  "Git 仓库": {
+    "ja": "Git リポジトリ",
+    "en": "Git repository"
+  },
+  "上一级": {
+    "ja": "親ディレクトリ",
+    "en": "Parent directory"
+  },
+  "使用此目录": {
+    "ja": "このディレクトリを使用",
+    "en": "Use this directory"
+  },
+  "每次最多 50 个。提交时重新检查本地 Git 目录；已导入仓库会复用分析副本。": {
+    "ja": "一度に最大 50 件です。送信時にローカル Git ディレクトリを再確認し、インポート済みリポジトリの解析用コピーは再利用します。",
+    "en": "Select up to 50 repositories at a time. Local Git directories are rechecked on submission; existing analysis copies are reused."
+  },
+  "只分析本地分支和已提交历史；未提交的工作区变更不包含在快照中。": {
+    "ja": "ローカルブランチとコミット済み履歴を解析します。未コミットの作業ツリー変更は含まれません。",
+    "en": "Only local branches and committed history are analyzed. Uncommitted working tree changes are excluded from snapshots."
+  },
+  "相对目录": {
+    "ja": "相対ディレクトリ",
+    "en": "Relative directory"
+  },
+  "本地 Git 目录：平台 API 与 PR/MR 记录不适用。只读取本地已提交历史。": {
+    "ja": "ローカル Git ディレクトリ：プラットフォーム API と PR/MR は対象外です。ローカルのコミット済み履歴のみ読み取ります。",
+    "en": "Local Git directory: platform API and PR/MR records are not applicable. Only locally committed history is read."
+  },
+  "不适用": {
+    "ja": "対象外",
+    "en": "Not applicable"
+  },
+  "返回仓库概览": {
+    "ja": "リポジトリ概要に戻る",
+    "en": "Back to repository overview"
+  },
+  "只读快照": {
+    "ja": "読み取り専用",
+    "en": "Read-only snapshot"
+  },
+  "连接已暂停": {
+    "ja": "接続停止中",
+    "en": "Connection paused"
+  },
+  "仓库视图": {
+    "ja": "リポジトリのビュー",
+    "en": "Repository views"
+  },
+  "提交历史": {
+    "ja": "コミット履歴",
+    "en": "Log"
+  },
+  "正在显示缓存快照": {
+    "ja": "保存済みのスナップショットを表示中",
+    "en": "Viewing a cached snapshot"
+  },
+  "折叠分支分组": {
+    "ja": "ブランチのグループを折り畳む",
+    "en": "Collapse branch groups"
+  },
+  "搜索分支": {
+    "ja": "ブランチを検索",
+    "en": "Search branches"
+  },
+  "分支列表": {
+    "ja": "ブランチ一覧",
+    "en": "Branch list"
+  },
+  "全部分支": {
+    "ja": "すべてのブランチ",
+    "en": "All branches"
+  },
+  "图": {
+    "ja": "グラフ",
+    "en": "Graph"
+  },
+  "提交信息": {
+    "ja": "コミットメッセージ",
+    "en": "Commit message"
+  },
+  "作者": {
+    "ja": "作成者",
+    "en": "Author"
+  },
+  "日期": {
+    "ja": "日時",
+    "en": "Date"
+  },
+  "提交历史暂不可用": {
+    "ja": "コミット履歴を読み込めません",
+    "en": "Commit history unavailable"
+  },
+  "没有可显示的提交": {
+    "ja": "表示するコミットがありません",
+    "en": "No commits to display"
+  },
+  "选择其他分支或调整筛选条件。": {
+    "ja": "別のブランチを選ぶか、絞り込み条件を変更してください。",
+    "en": "Select another branch or adjust the filters."
+  },
+  "最多显示最近 {count} 个提交": {
+    "ja": "最新 {count} 件まで表示",
+    "en": "Up to {count} recent commits"
+  },
+  "按提交拓扑排序": {
+    "ja": "親子関係の順に表示",
+    "en": "Topological order"
+  },
+  "详情": {
+    "ja": "詳細",
+    "en": "Details"
+  },
+  "提交": {
+    "ja": "コミット",
+    "en": "Commit"
+  },
+  "分支关系": {
+    "ja": "ブランチの関係",
+    "en": "Branch relations"
+  },
+  "提交详情": {
+    "ja": "コミットの詳細",
+    "en": "Commit details"
+  },
+  "复制提交哈希": {
+    "ja": "コミットハッシュをコピー",
+    "en": "Copy commit hash"
+  },
+  "父提交": {
+    "ja": "親コミット",
+    "en": "Parents"
+  },
+  "变更文件": {
+    "ja": "変更ファイル",
+    "en": "Changed files"
+  },
+  "合并提交的文件变更与第一个父提交比较。": {
+    "ja": "マージコミットの変更は、最初の親コミットと比較しています。",
+    "en": "Merge changes are compared with the first parent."
+  },
+  "新增": {
+    "ja": "追加",
+    "en": "Added"
+  },
+  "修改": {
+    "ja": "変更",
+    "en": "Modified"
+  },
+  "删除": {
+    "ja": "削除",
+    "en": "Deleted"
+  },
+  "类型变更": {
+    "ja": "種類の変更",
+    "en": "Type changed"
+  },
+  "此提交没有文件变更。": {
+    "ja": "このコミットにはファイルの変更がありません。",
+    "en": "This commit has no file changes."
+  },
+  "显示前 {count} 个变更文件": {
+    "ja": "先頭 {count} 件の変更ファイルを表示",
+    "en": "Showing the first {count} changed files"
+  },
+  "选择一个提交，查看作者、哈希和变更文件。": {
+    "ja": "コミットを選ぶと、作成者・ハッシュ・変更ファイルが表示されます。",
+    "en": "Select a commit to see its author, hash and changed files."
+  },
+  "选择一个分支，查看比较对象、来源和 PR / MR 证据。": {
+    "ja": "ブランチを選ぶと、比較対象・派生元・PR / MR の証拠が表示されます。",
+    "en": "Select a branch to see comparison targets, origins and PR / MR evidence."
+  },
+  "打开完整分支证据": {
+    "ja": "ブランチの証拠を詳しく見る",
+    "en": "Open full branch evidence"
+  },
+  "落后": {
+    "ja": "遅れ",
+    "en": "Behind"
+  },
+  "仓库正在同步，提交历史暂不可读取。请稍后刷新。": {
+    "ja": "リポジトリの同期中です。しばらく待ってから履歴を再読み込みしてください。",
+    "en": "The repository is synchronizing. Refresh the log shortly."
+  },
+  "本地提交历史暂不可读取，已缓存的分支关系仍可查看。": {
+    "ja": "ローカルのコミット履歴を読み込めません。保存済みのブランチの関係は引き続き確認できます。",
+    "en": "Local commit history is unavailable. Cached branch relations are still available."
+  },
+  "变更文件暂不可读取，请稍后重试。": {
+    "ja": "変更ファイルを読み込めません。しばらく待って再試行してください。",
+    "en": "Changed files are unavailable. Try again shortly."
+  },
+  "正在读取本地提交历史…": {
+    "ja": "ローカルのコミット履歴を読み込み中…",
+    "en": "Loading local commit history…"
+  },
+  "提交历史加载失败。请刷新或重试。": {
+    "ja": "コミット履歴を読み込めません。再読み込みするか、再試行してください。",
+    "en": "Could not load the commit history. Refresh or retry."
+  },
+  "选择分支筛选历史，选择提交查看详情。": {
+    "ja": "ブランチを選んで履歴を絞り込み、コミットを選んで詳細を確認。",
+    "en": "Select a branch to filter the log; select a commit to view details."
+  },
+  "已复制提交哈希。": {
+    "ja": "コミットハッシュをコピーしました。",
+    "en": "Commit hash copied."
+  },
+  "无法复制，请手动复制提交哈希。": {
+    "ja": "コピーできません。コミットハッシュを手動でコピーしてください。",
+    "en": "Copy unavailable. Please copy the commit hash manually."
+  },
+  "/ 仓库导入": {
+    "ja": "/ リポジトリのインポート",
+    "en": "/ Import repositories"
+  },
+  "/ 仓库配置": {
+    "ja": "/ リポジトリ設定",
+    "en": "/ Repository settings"
+  },
+  "/ 分支证据": {
+    "ja": "/ ブランチの証拠",
+    "en": "/ Branch evidence"
+  },
+  "/ 分支配置": {
+    "ja": "/ ブランチ設定",
+    "en": "/ Branch settings"
+  },
+  "/ 平台记录": {
+    "ja": "/ プラットフォームの記録",
+    "en": "/ Platform records"
+  },
+  "/ 平台证据": {
+    "ja": "/ プラットフォームの証拠",
+    "en": "/ Platform evidence"
+  },
+  "/ 平台连接": {
+    "ja": "/ プラットフォーム接続",
+    "en": "/ Platform connections"
+  },
+  "/ 用户": {
+    "ja": "/ ユーザー",
+    "en": "/ Users"
+  },
+  "/ 项目权限": {
+    "ja": "/ プロジェクトの権限",
+    "en": "/ Project access"
+  },
+  "ADMINISTRATION": {
+    "zh-CN": "管理",
+    "ja": "管理",
+    "en": "ADMINISTRATION"
+  },
+  "API 同步": {
+    "ja": "API 同期",
+    "en": "API sync"
+  },
+  "API 同步失败，平台记录保留到 {date}，可能已过期。": {
+    "ja": "API 同期に失敗しました。プラットフォームの記録は {date} 時点のもので、古い可能性があります。",
+    "en": "API sync failed. Platform records are retained as of {date} and may be stale."
+  },
+  "API 数据已过期：最后成功同步 {date}，平台记录可能未包含近期变化。": {
+    "ja": "API データが古くなっています。最終同期成功日時は {date} です。最近の変更が記録に反映されていない可能性があります。",
+    "en": "API data is stale: last successful sync {date}. Platform records may omit recent changes."
+  },
+  "Bad Request": {
+    "zh-CN": "请求无效",
+    "ja": "リクエストが無効です",
+    "en": "Bad request"
+  },
+  "CA 文件须挂载到 Web 与 Worker 容器。TLS 验证始终启用；凭据变更后须检查连接才能恢复同步。": {
+    "ja": "CA ファイルを Web と Worker のコンテナーにマウントしてください。TLS 検証は常に有効です。認証情報の変更後は、接続を確認してから同期を再開してください。",
+    "en": "Mount the CA file in both Web and Worker containers. TLS verification is always enabled. Check the connection after changing credentials to resume synchronization."
+  },
+  "Forbidden": {
+    "zh-CN": "无权访问",
+    "ja": "アクセスが拒否されました",
+    "en": "Access denied"
+  },
+  "Git 不记录永久父分支。共同祖先说明历史关系，不能证明创建来源。": {
+    "ja": "Git は派生元ブランチを永続的に記録しません。共通祖先は履歴上の関係を示しますが、作成元を証明するものではありません。",
+    "en": "Git does not record a permanent parent branch. Common ancestors indicate a historical relationship, but do not prove where a branch was created."
+  },
+  "Git 同步": {
+    "ja": "Git 同期",
+    "en": "Git sync"
+  },
+  "Git 同步失败": {
+    "ja": "Git 同期に失敗しました",
+    "en": "Git sync failed"
+  },
+  "Git 提交历史与平台记录独立展示 · 所有时间为 UTC": {
+    "ja": "Git のコミット履歴とプラットフォームの記録は個別に表示します · 時刻はすべて UTC",
+    "en": "Git commit history and platform records are shown separately · All times are UTC"
+  },
+  "Git 数据已过期：最后成功同步 {date}，当前展示历史快照。": {
+    "ja": "Git データが古くなっています。最終同期成功日時は {date} です。以前のスナップショットを表示しています。",
+    "en": "Git data is stale: last successful sync {date}. A historical snapshot is displayed."
+  },
+  "Git 数据：{git} · API 数据：{api}。": {
+    "ja": "Git データ：{git} · API データ：{api}。",
+    "en": "Git data: {git} · API data: {api}."
+  },
+  "GitLab / 自建 GitLab": {
+    "ja": "GitLab / セルフホストの GitLab",
+    "en": "GitLab / Self-managed GitLab"
+  },
+  "HTTPS 实例地址": {
+    "ja": "HTTPS インスタンス URL",
+    "en": "HTTPS instance URL"
+  },
+  "Invalid CSRF token": {
+    "zh-CN": "安全令牌无效，请刷新页面后重试。",
+    "ja": "セキュリティトークンが無効です。ページを再読み込みしてください。",
+    "en": "Invalid security token. Reload the page and try again."
+  },
+  "Method Not Allowed": {
+    "zh-CN": "不支持此请求方式",
+    "ja": "このリクエスト方法は利用できません",
+    "en": "This request method is not allowed"
+  },
+  "Not Found": {
+    "zh-CN": "未找到",
+    "ja": "見つかりません",
+    "en": "Not found"
+  },
+  "PR / MR 平台记录 →": {
+    "ja": "PR / MR のプラットフォーム記録 →",
+    "en": "PR / MR platform records →"
+  },
+  "PR / MR 平台记录与历史": {
+    "ja": "PR / MR のプラットフォーム記録と履歴",
+    "en": "PR / MR platform records and history"
+  },
+  "PR / MR 记录": {
+    "ja": "PR / MR の記録",
+    "en": "PR / MR records"
+  },
+  "PROJECT / 项目": {
+    "ja": "プロジェクト",
+    "en": "PROJECT"
+  },
+  "REPOSITORY / 仓库": {
+    "ja": "リポジトリ",
+    "en": "REPOSITORY"
+  },
+  "Unprocessable Entity": {
+    "zh-CN": "请检查请求内容",
+    "ja": "リクエストの内容を確認してください",
+    "en": "Check the request contents"
+  },
+  "WORKSPACE": {
+    "zh-CN": "工作空间",
+    "ja": "ワークスペース",
+    "en": "WORKSPACE"
+  },
+  "https://github.com 或 https://gitlab.example.com": {
+    "ja": "https://github.com または https://gitlab.example.com",
+    "en": "https://github.com or https://gitlab.example.com"
+  },
+  "{count} 个仓库需关注": {
+    "ja": "{count} 件のリポジトリに確認が必要です",
+    "en": "Repositories requiring attention: {count}"
+  },
+  "{name}：请填写有效内容（最多 {maximum} 字符）。": {
+    "ja": "{name}：有効な内容を入力してください（最大 {maximum} 文字）。",
+    "en": "{name}: enter a valid value (up to {maximum} characters)."
+  },
+  "· 目标当前不存在": {
+    "ja": "· 対象は現在存在しません",
+    "en": "· Target no longer exists"
+  },
+  "· 落后": {
+    "ja": "· 遅れ",
+    "en": "· Behind"
+  },
+  "· 跨仓库目标，仅展示平台证据": {
+    "ja": "· 別リポジトリの対象：プラットフォームの証拠のみ表示",
+    "en": "· Cross-repository target: platform evidence only"
+  },
+  "· 默认分支": {
+    "ja": "· デフォルトブランチ",
+    "en": "· Default branch"
+  },
+  "← 上一页": {
+    "ja": "← 前のページ",
+    "en": "← Previous"
+  },
+  "◈ 项目概览": {
+    "ja": "◈ プロジェクト一覧",
+    "en": "◈ Project overview"
+  },
+  "⚙ 管理工作台": {
+    "ja": "⚙ 管理画面",
+    "en": "⚙ Administration"
+  },
+  "。未找到记录不代表从未合并。": {
+    "ja": "。記録がないことは、一度もマージされていない証拠にはなりません。",
+    "en": ". Missing records do not prove that a branch was never merged."
+  },
+  "。管理员可在恢复连接后重试。": {
+    "ja": "。管理者は接続を復旧してから再試行してください。",
+    "en": ". Administrators can retry after restoring the connection."
+  },
+  "上一页": {
+    "ja": "前のページ",
+    "en": "Previous"
+  },
+  "下一页": {
+    "ja": "次のページ",
+    "en": "Next"
+  },
+  "下一页 →": {
+    "ja": "次のページ →",
+    "en": "Next →"
+  },
+  "不能停用当前管理员或移除自己的管理权限，请由另一管理员处理。": {
+    "ja": "現在の管理者の無効化や自分の管理権限の削除はできません。別の管理者に依頼してください。",
+    "en": "You cannot disable the current administrator or remove your own admin access. Ask another administrator."
+  },
+  "个仓库": {
+    "ja": "リポジトリ",
+    "en": "repositories"
+  },
+  "主导航": {
+    "ja": "メインナビゲーション",
+    "en": "Main navigation"
+  },
+  "主干": {
+    "ja": "メイン",
+    "en": "Main"
+  },
+  "主要比较对象": {
+    "ja": "主な比較対象",
+    "en": "Primary comparison target"
+  },
+  "也可以先创建项目并导入仓库。": {
+    "ja": "プロジェクトを作成し、リポジトリをインポートすることもできます。",
+    "en": "You can also create a project and import repositories."
+  },
+  "人工指定": {
+    "ja": "手動指定",
+    "en": "Manually specified"
+  },
+  "人工指定来源": {
+    "ja": "派生元を手動指定",
+    "en": "Manually specified source"
+  },
+  "人工指定比较对象": {
+    "ja": "手動指定の比較対象",
+    "en": "Manually specified comparison target"
+  },
+  "人工计划目标": {
+    "ja": "マージ予定先を手動指定",
+    "en": "Manually planned targets"
+  },
+  "人工配置记录：{actor} · {date}": {
+    "ja": "手動設定の記録：{actor} · {date}",
+    "en": "Manual configuration: {actor} · {date}"
+  },
+  "仅分析已有 Git 副本，由后台计算。": {
+    "ja": "既存の Git コピーのみをバックグラウンドで解析します。",
+    "en": "Only the existing Git copy is analyzed, in the background."
+  },
+  "从项目进入，集中查看仓库与分支的当前状态。": {
+    "ja": "プロジェクトを開いて、リポジトリとブランチの現在の状態を確認できます。",
+    "en": "Open a project to view the current state of its repositories and branches."
+  },
+  "仓库": {
+    "ja": "リポジトリ",
+    "en": "Repositories"
+  },
+  "仓库分页": {
+    "ja": "リポジトリのページ切り替え",
+    "en": "Repository pagination"
+  },
+  "仓库正在同步，请稍后重试独有提交读取。": {
+    "ja": "リポジトリを同期中です。固有コミットの読み込みは後で再試行してください。",
+    "en": "The repository is synchronizing. Retry loading unique commits shortly."
+  },
+  "仓库身份或地址重新验证失败，请返回列表重试。": {
+    "ja": "リポジトリの識別情報または URL の再検証に失敗しました。一覧に戻って再試行してください。",
+    "en": "Repository identity or URL verification failed. Return to the list and try again."
+  },
+  "仓库配置": {
+    "ja": "リポジトリ設定",
+    "en": "Repository settings"
+  },
+  "任务": {
+    "ja": "ジョブ",
+    "en": "Job"
+  },
+  "任务已结束，请刷新或联系管理员查看失败记录。": {
+    "ja": "ジョブが終了しました。再読み込みするか、管理者に失敗記録の確認を依頼してください。",
+    "en": "The job has finished. Refresh or ask an administrator to review the failure record."
+  },
+  "任务状态暂不可用，请刷新后重试。": {
+    "ja": "ジョブの状態を取得できません。再読み込みして再試行してください。",
+    "en": "Job status is temporarily unavailable. Refresh and try again."
+  },
+  "保存分支配置": {
+    "ja": "ブランチ設定を保存",
+    "en": "Save branch settings"
+  },
+  "保存并安排分析": {
+    "ja": "保存して解析を予約",
+    "en": "Save and schedule analysis"
+  },
+  "保存用户": {
+    "ja": "ユーザーを保存",
+    "en": "Save user"
+  },
+  "保存连接": {
+    "ja": "接続を保存",
+    "en": "Save connection"
+  },
+  "保存项目": {
+    "ja": "プロジェクトを保存",
+    "en": "Save project"
+  },
+  "候选分支独有 {ahead} · 当前分支独有 {behind}": {
+    "ja": "候補ブランチの固有コミット {ahead} · 現在のブランチの固有コミット {behind}",
+    "en": "Candidate-only commits: {ahead} · Current-branch-only commits: {behind}"
+  },
+  "停用": {
+    "ja": "無効",
+    "en": "Disabled"
+  },
+  "先保存连接，再检查身份、选择仓库。": {
+    "ja": "接続を保存してから、接続先の確認とリポジトリの選択を行ってください。",
+    "en": "Save the connection first, then check its identity and select repositories."
+  },
+  "先添加连接，再选择仓库导入项目。": {
+    "ja": "接続を追加してから、プロジェクトにインポートするリポジトリを選択してください。",
+    "en": "Add a connection, then select repositories to import into a project."
+  },
+  "全部公共祖先": {
+    "ja": "すべての共通祖先",
+    "en": "All common ancestors"
+  },
+  "全部关系": {
+    "ja": "すべての関係",
+    "en": "All relationships"
+  },
+  "全部开放记录 + {date} 以来更新的关闭／合并记录": {
+    "ja": "すべてのオープン記録 + {date} 以降に更新されたクローズ／マージ記録",
+    "en": "All open records + closed/merged records updated since {date}"
+  },
+  "全部角色": {
+    "ja": "すべての役割",
+    "en": "All roles"
+  },
+  "公司 CA 文件路径（可选）": {
+    "ja": "社内 CA ファイルのパス（任意）",
+    "en": "Company CA file path (optional)"
+  },
+  "关联到项目": {
+    "ja": "プロジェクトに関連付け",
+    "en": "Link to project"
+  },
+  "其他": {
+    "ja": "その他",
+    "en": "Other"
+  },
+  "凭据失效": {
+    "ja": "認証情報が無効",
+    "en": "Credentials invalid"
+  },
+  "凭据待恢复": {
+    "ja": "認証情報の復旧待ち",
+    "en": "Credentials need attention"
+  },
+  "分支": {
+    "ja": "ブランチ",
+    "en": "branches"
+  },
+  "分支 / 角色": {
+    "ja": "ブランチ / 役割",
+    "en": "Branch / Role"
+  },
+  "分支与提交关系": {
+    "ja": "ブランチとコミットの関係",
+    "en": "Branches and commit relationships"
+  },
+  "分支分页": {
+    "ja": "ブランチのページ切り替え",
+    "en": "Branch pagination"
+  },
+  "分支列表 ↗": {
+    "ja": "ブランチ一覧 ↗",
+    "en": "Branch list ↗"
+  },
+  "分支加载失败。权限可能已变更，或服务暂不可用。": {
+    "ja": "ブランチの読み込みに失敗しました。権限が変更されたか、サービスを一時的に利用できない可能性があります。",
+    "en": "Failed to load branches. Permissions may have changed or the service may be temporarily unavailable."
+  },
+  "分支名称": {
+    "ja": "ブランチ名",
+    "en": "Branch name"
+  },
+  "分支当前不存在": {
+    "ja": "ブランチは現在存在しません",
+    "en": "Branch no longer exists"
+  },
+  "分支当前不存在 · 历史记录": {
+    "ja": "ブランチは現在存在しません · 過去の記録",
+    "en": "Branch no longer exists · Historical record"
+  },
+  "分支角色": {
+    "ja": "ブランチの役割",
+    "en": "Branch role"
+  },
+  "分析已完成，正在刷新…": {
+    "ja": "解析が完了しました。更新しています…",
+    "en": "Analysis complete. Refreshing…"
+  },
+  "切换语言": {
+    "ja": "変更",
+    "en": "Apply"
+  },
+  "创建用户": {
+    "ja": "ユーザーを作成",
+    "en": "Create user"
+  },
+  "创建项目": {
+    "ja": "プロジェクトを作成",
+    "en": "Create project"
+  },
+  "刷新缓存视图 ↻": {
+    "ja": "キャッシュ表示を更新 ↻",
+    "en": "Refresh cached view ↻"
+  },
+  "前缀仅决定角色，不决定创建来源。保存后重新分析来源候选。": {
+    "ja": "接頭辞は役割のみに使われ、派生元を決定しません。保存後に派生元候補を再解析します。",
+    "en": "Prefixes determine roles, not where branches were created. Source candidates are analyzed again after saving."
+  },
+  "功能": {
+    "ja": "機能",
+    "en": "Feature"
+  },
+  "功能分支前缀（逗号分隔）": {
+    "ja": "機能ブランチの接頭辞（カンマ区切り）",
+    "en": "Feature branch prefixes (comma-separated)"
+  },
+  "历史已合并": {
+    "ja": "過去にマージ済み",
+    "en": "Historically merged"
+  },
+  "历史记录独立于当前分支的提交关系。分支删除、重建或新增提交后，不自动代表当前分支内容。": {
+    "ja": "過去の記録と現在のコミット関係は独立しています。ブランチの削除・再作成・コミット追加後は、その記録が現在の内容を表すとは限りません。",
+    "en": "Historical records are independent of current commit relationships. After deletion, recreation, or new commits, they do not automatically represent the current branch contents."
+  },
+  "历史记录：{reason}，不能认定为当前分支的合并结果。": {
+    "ja": "過去の記録：{reason}。現在のブランチのマージ結果とは判断できません。",
+    "en": "Historical record: {reason}. This cannot be treated as the merge result of the current branch."
+  },
+  "历史起始日期须为今天或以前的有效日期。": {
+    "ja": "履歴の開始日は、今日以前の有効な日付を指定してください。",
+    "en": "The history start date must be a valid date on or before today."
+  },
+  "历史起始日期（可选）": {
+    "ja": "履歴の開始日（任意）",
+    "en": "History start date (optional)"
+  },
+  "发布": {
+    "ja": "リリース",
+    "en": "Release"
+  },
+  "发布分支前缀（逗号分隔）": {
+    "ja": "リリースブランチの接頭辞（カンマ区切り）",
+    "en": "Release branch prefixes (comma-separated)"
+  },
+  "另 {count} 个候选 · 详情查看": {
+    "ja": "ほか {count} 件の候補 · 詳細を表示",
+    "en": "Other candidates: {count} · See details"
+  },
+  "只有发布角色的分支可以设为活跃 release": {
+    "ja": "アクティブなリリースに設定できるのは、リリースの役割のブランチだけです",
+    "en": "Only release branches can be marked as active releases"
+  },
+  "可用": {
+    "ja": "利用可能",
+    "en": "Available"
+  },
+  "可选能力：": {
+    "ja": "利用可能な機能：",
+    "en": "Optional capabilities: "
+  },
+  "合并提交": {
+    "ja": "マージコミット",
+    "en": "Merge commit"
+  },
+  "合并时间": {
+    "ja": "マージ日時",
+    "en": "Merged at"
+  },
+  "同步": {
+    "ja": "同期",
+    "en": "Sync"
+  },
+  "同步与角色规则": {
+    "ja": "同期と役割のルール",
+    "en": "Synchronization and role rules"
+  },
+  "同步异常 {count}": {
+    "ja": "同期エラー {count}",
+    "en": "Sync errors: {count}"
+  },
+  "同步正常": {
+    "ja": "同期は正常です",
+    "en": "Synchronization healthy"
+  },
+  "同步间隔须为 30–604800 秒。": {
+    "ja": "同期間隔は 30～604800 秒の範囲で指定してください。",
+    "en": "The sync interval must be 30–604800 seconds."
+  },
+  "同步间隔（秒）": {
+    "ja": "同期間隔（秒）",
+    "en": "Sync interval (seconds)"
+  },
+  "同步需关注": {
+    "ja": "同期の確認が必要",
+    "en": "Sync needs attention"
+  },
+  "名称": {
+    "ja": "名前",
+    "en": "Name"
+  },
+  "名称或标识已存在，请修改后重试。": {
+    "ja": "名前または識別子が既に存在します。変更して再試行してください。",
+    "en": "The name or identifier already exists. Change it and try again."
+  },
+  "后台分析中…": {
+    "ja": "バックグラウンドで解析中…",
+    "en": "Analyzing in the background…"
+  },
+  "启用账号": {
+    "ja": "アカウントを有効化",
+    "en": "Enable account"
+  },
+  "唯一计划目标": {
+    "ja": "唯一の予定先",
+    "en": "Only planned target"
+  },
+  "团队分支工作台": {
+    "ja": "チームのブランチ管理",
+    "en": "Team branch dashboard"
+  },
+  "团队概览": {
+    "ja": "チーム概要",
+    "en": "Team overview"
+  },
+  "外部仓库 #": {
+    "ja": "外部リポジトリ #",
+    "en": "External repository #"
+  },
+  "失败": {
+    "ja": "失敗",
+    "en": "Failed"
+  },
+  "如 platform-team": {
+    "ja": "例：platform-team",
+    "en": "e.g. platform-team"
+  },
+  "密码": {
+    "ja": "パスワード",
+    "en": "Password"
+  },
+  "密码至少 12 个字符。": {
+    "ja": "パスワードは 12 文字以上にしてください。",
+    "en": "Use a password of at least 12 characters."
+  },
+  "密码长度须为 12–1024 个字符。": {
+    "ja": "パスワードは 12～1024 文字にしてください。",
+    "en": "Passwords must contain 12–1024 characters."
+  },
+  "导入到项目": {
+    "ja": "インポート先のプロジェクト",
+    "en": "Import into project"
+  },
+  "导入选中仓库": {
+    "ja": "選択したリポジトリをインポート",
+    "en": "Import selected repositories"
+  },
+  "尚未分析。": {
+    "ja": "まだ解析されていません。",
+    "en": "Not analyzed yet."
+  },
+  "尚未同步": {
+    "ja": "未同期",
+    "en": "Not synchronized yet"
+  },
+  "尚未添加平台连接": {
+    "ja": "プラットフォーム接続はまだありません",
+    "en": "No platform connections yet"
+  },
+  "尚未确认": {
+    "ja": "未確認",
+    "en": "Not confirmed yet"
+  },
+  "展开 {repository} 的分支": {
+    "ja": "{repository} のブランチを展開",
+    "en": "Expand branches in {repository}"
+  },
+  "已关闭": {
+    "ja": "クローズ済み",
+    "en": "Closed"
+  },
+  "已排队": {
+    "ja": "キュー登録済み",
+    "en": "Queued"
+  },
+  "已有仓库的连接不能更换平台或实例地址；请为另一实例创建新连接。": {
+    "ja": "リポジトリがある接続では、プラットフォームやインスタンス URL を変更できません。別のインスタンスには新しい接続を作成してください。",
+    "en": "A connection with repositories cannot change platform or instance URL. Create a new connection for another instance."
+  },
+  "已被新请求取代": {
+    "ja": "新しいリクエストで置き換え済み",
+    "en": "Superseded"
+  },
+  "已过期": {
+    "ja": "古いデータ",
+    "en": "Stale"
+  },
+  "平台": {
+    "ja": "プラットフォーム",
+    "en": "Platform"
+  },
+  "平台 ID": {
+    "ja": "プラットフォーム ID",
+    "en": "Platform ID"
+  },
+  "平台仓库读取失败，请检查连接或稍后重试。": {
+    "ja": "プラットフォームのリポジトリを取得できませんでした。接続を確認するか、後で再試行してください。",
+    "en": "Failed to read platform repositories. Check the connection or try again later."
+  },
+  "平台原始记录 ↗": {
+    "ja": "プラットフォーム上の記録 ↗",
+    "en": "Original platform record ↗"
+  },
+  "平台地址须为无账号、查询参数的 HTTPS 实例地址。": {
+    "ja": "プラットフォームの URL は、アカウント情報やクエリを含まない HTTPS インスタンス URL にしてください。",
+    "en": "Use an HTTPS instance URL without account information or query parameters."
+  },
+  "平台来源 OID 与当前头提交不同": {
+    "ja": "プラットフォームの派生元 OID が現在の先頭コミットと異なります",
+    "en": "Platform source OID differs from the current head"
+  },
+  "平台来源 OID 未知": {
+    "ja": "プラットフォームの派生元 OID は不明です",
+    "en": "Platform source OID is unknown"
+  },
+  "平台来源仓库 ID / 分支": {
+    "ja": "プラットフォームのソースリポジトリ ID / ブランチ",
+    "en": "Platform source repository ID / Branch"
+  },
+  "平台来源仓库 ID：": {
+    "ja": "プラットフォームのソースリポジトリ ID：",
+    "en": "Platform source repository ID: "
+  },
+  "平台版本：": {
+    "ja": "プラットフォームのバージョン：",
+    "en": "Platform version: "
+  },
+  "平台目标仓库 ID / 分支": {
+    "ja": "プラットフォームの対象リポジトリ ID / ブランチ",
+    "en": "Platform target repository ID / Branch"
+  },
+  "平台目标仓库 ID：": {
+    "ja": "プラットフォームの対象リポジトリ ID：",
+    "en": "Platform target repository ID: "
+  },
+  "平台覆盖：": {
+    "ja": "プラットフォームの取得範囲：",
+    "en": "Platform coverage: "
+  },
+  "应用筛选": {
+    "ja": "絞り込み",
+    "en": "Apply filters"
+  },
+  "开放": {
+    "ja": "オープン",
+    "en": "Open"
+  },
+  "开放 PR/MR": {
+    "ja": "オープンな PR/MR",
+    "en": "Open PR/MR"
+  },
+  "开放 PR/MR 提供的计划": {
+    "ja": "オープンな PR/MR に基づく予定",
+    "en": "Plan from an open PR/MR"
+  },
+  "异常": {
+    "ja": "エラー",
+    "en": "Error"
+  },
+  "当前不存在": {
+    "ja": "現在存在しません",
+    "en": "No longer exists"
+  },
+  "当前分支固定 OID": {
+    "ja": "現在のブランチの固定 OID",
+    "en": "Current branch fixed OID"
+  },
+  "当前分支独有提交": {
+    "ja": "現在のブランチ固有のコミット",
+    "en": "Commits unique to the current branch"
+  },
+  "当前已获取数据中没有记录，是否曾合并未确认。": {
+    "ja": "取得済みのデータに記録がありません。過去にマージされたかは未確認です。",
+    "en": "No records in the fetched data. Whether this branch was ever merged is unconfirmed."
+  },
+  "当前提交关系": {
+    "ja": "現在のコミット関係",
+    "en": "Current commit relationship"
+  },
+  "当前覆盖范围内没有已获取的记录，是否曾合并未确认。": {
+    "ja": "現在の取得範囲に記録がありません。過去にマージされたかは未確認です。",
+    "en": "No fetched records within the current coverage window. Whether a merge ever occurred is unconfirmed."
+  },
+  "待发布更新 {count}": {
+    "ja": "更新の反映待ち {count}",
+    "en": "Updates awaiting publication: {count}"
+  },
+  "待恢复连接后分析：本地配置可以继续保存。": {
+    "ja": "接続の復旧後に解析します。ローカル設定は引き続き保存できます。",
+    "en": "Analysis will resume after the connection is restored. Local settings can still be saved."
+  },
+  "待排队": {
+    "ja": "キュー登録待ち",
+    "en": "Pending"
+  },
+  "待更新": {
+    "ja": "更新待ち",
+    "en": "Awaiting update"
+  },
+  "待检查 / 凭据已暂停": {
+    "ja": "確認待ち / 認証情報を停止中",
+    "en": "Awaiting check / Credentials paused"
+  },
+  "成功": {
+    "ja": "成功",
+    "en": "Succeeded"
+  },
+  "成员": {
+    "ja": "メンバー",
+    "en": "Member"
+  },
+  "成员授权": {
+    "ja": "メンバーの権限",
+    "en": "Member access"
+  },
+  "我的项目": {
+    "ja": "自分のプロジェクト",
+    "en": "My projects"
+  },
+  "所属项目": {
+    "ja": "所属プロジェクト",
+    "en": "Linked projects"
+  },
+  "所有相关目标比较": {
+    "ja": "関連するすべての対象との比較",
+    "en": "Comparisons with all related targets"
+  },
+  "手动同步与历史补充": {
+    "ja": "手動同期と過去の記録の取得",
+    "en": "Manual sync and historical backfill"
+  },
+  "打开分支列表": {
+    "ja": "ブランチ一覧を開く",
+    "en": "Open branch list"
+  },
+  "执行中": {
+    "ja": "実行中",
+    "en": "Running"
+  },
+  "执行失败，请检查连接或重试。": {
+    "ja": "実行に失敗しました。接続を確認するか、再試行してください。",
+    "en": "Execution failed. Check the connection or retry."
+  },
+  "按默认分支与前缀规则": {
+    "ja": "デフォルトブランチと接頭辞のルールに従う",
+    "en": "Use default branch and prefix rules"
+  },
+  "授予查看权限": {
+    "ja": "閲覧権限を付与",
+    "en": "Grant view access"
+  },
+  "推测": {
+    "ja": "推定",
+    "en": "Inferred"
+  },
+  "描述": {
+    "ja": "説明",
+    "en": "Description"
+  },
+  "提交可达性不代表内容或功能等价。Squash、rebase、cherry-pick 或 revert 后，平台合并记录可能与提交包含关系不同。": {
+    "ja": "コミットの到達可能性は、内容や機能の同等性を意味しません。Squash、rebase、cherry-pick、revert 後は、プラットフォームのマージ記録とコミットの包含関係が異なる場合があります。",
+    "en": "Commit reachability does not imply equivalent content or functionality. After squash, rebase, cherry-pick, or revert, platform merge records may differ from commit containment."
+  },
+  "提交已包含": {
+    "ja": "コミットを包含",
+    "en": "Commits contained"
+  },
+  "搜索分支，如 feature/login": {
+    "ja": "ブランチを検索（例：feature/login）",
+    "en": "Search branches, e.g. feature/login"
+  },
+  "撤销后下一次请求立即生效。管理员始终可查看全部项目。": {
+    "ja": "権限の取り消しは次のリクエストから有効になります。管理者は常にすべてのプロジェクトを閲覧できます。",
+    "en": "Revocations take effect on the next request. Administrators always have access to all projects."
+  },
+  "撤销授权": {
+    "ja": "権限を取り消す",
+    "en": "Revoke access"
+  },
+  "数据过期 {count}": {
+    "ja": "古いデータ {count}",
+    "en": "Stale data: {count}"
+  },
+  "新密码（留空保留原密码）": {
+    "ja": "新しいパスワード（空欄なら現在のものを維持）",
+    "en": "New password (leave blank to keep the current password)"
+  },
+  "新项目名称": {
+    "ja": "新しいプロジェクト名",
+    "en": "New project name"
+  },
+  "无人工指定": {
+    "ja": "手動指定なし",
+    "en": "No manual selection"
+  },
+  "无共同历史": {
+    "ja": "共通の履歴なし",
+    "en": "No shared history"
+  },
+  "无共同历史。": {
+    "ja": "共通の履歴はありません。",
+    "en": "No shared history."
+  },
+  "无法判断": {
+    "ja": "判断できません",
+    "en": "Cannot determine"
+  },
+  "无法判断，暂无来源证据。": {
+    "ja": "判断できません。派生元の証拠はありません。",
+    "en": "Cannot determine: no source evidence yet."
+  },
+  "无独有提交。": {
+    "ja": "固有のコミットはありません。",
+    "en": "No unique commits."
+  },
+  "无计划目标": {
+    "ja": "予定先なし",
+    "en": "No planned target"
+  },
+  "暂无仓库，尚无同步数据": {
+    "ja": "リポジトリがないため、同期データはありません",
+    "en": "No repositories or synchronization data yet"
+  },
+  "暂无任务": {
+    "ja": "ジョブはありません",
+    "en": "No jobs yet"
+  },
+  "暂无可查看的项目": {
+    "ja": "閲覧できるプロジェクトはありません",
+    "en": "No projects available"
+  },
+  "暂无成员": {
+    "ja": "メンバーはまだいません",
+    "en": "No members yet"
+  },
+  "暂无项目授权": {
+    "ja": "プロジェクトの権限がありません",
+    "en": "No project access yet"
+  },
+  "最多显示 50 条": {
+    "ja": "最大 50 件表示",
+    "en": "Up to 50 entries"
+  },
+  "最多选择 100 个目标": {
+    "ja": "対象は最大 100 件まで選択できます",
+    "en": "Select up to 100 targets"
+  },
+  "最近 30 个后台任务": {
+    "ja": "最近のバックグラウンドジョブ 30 件",
+    "en": "Last 30 background jobs"
+  },
+  "最近提交": {
+    "ja": "最新コミット",
+    "en": "Latest commit"
+  },
+  "最近更新": {
+    "ja": "最終更新",
+    "en": "Last updated"
+  },
+  "最近检查：": {
+    "ja": "最終確認：",
+    "en": "Last checked: "
+  },
+  "有新的分析请求尚未发布，仍显示上次快照（{date}）。": {
+    "ja": "新しい解析リクエストはまだ反映されていません。前回のスナップショット（{date}）を表示しています。",
+    "en": "New analysis requests have not been published yet. The previous snapshot ({date}) is still displayed."
+  },
+  "未全部包含": {
+    "ja": "すべてのコミットは含まれていません",
+    "en": "Not fully contained"
+  },
+  "未分析": {
+    "ja": "未解析",
+    "en": "Not analyzed"
+  },
+  "未分析，暂不展示提交列表。": {
+    "ja": "未解析のため、コミット一覧は表示できません。",
+    "en": "Not analyzed: the commit list is not available yet."
+  },
+  "未知": {
+    "ja": "不明",
+    "en": "Unknown"
+  },
+  "未知操作者": {
+    "ja": "操作者不明",
+    "en": "Unknown operator"
+  },
+  "未知（平台未提供）": {
+    "ja": "不明（プラットフォームからの情報なし）",
+    "en": "Unknown (not provided by the platform)"
+  },
+  "未确认": {
+    "ja": "未確認",
+    "en": "Unconfirmed"
+  },
+  "本地提交暂不可读取，请稍后重试。已缓存比较结果仍可查看。": {
+    "ja": "ローカルコミットを現在読み込めません。後で再試行してください。キャッシュ済みの比較結果は引き続き閲覧できます。",
+    "en": "Local commits cannot be read right now. Try again later. Cached comparison results are still available."
+  },
+  "本地比较": {
+    "ja": "ローカル比較",
+    "en": "Local comparison"
+  },
+  "本次选择的比较对象": {
+    "ja": "今回選択した比較対象",
+    "en": "Comparison target selected for this view"
+  },
+  "来源": {
+    "ja": "派生元",
+    "en": "Source"
+  },
+  "来源分支当前不存在": {
+    "ja": "派生元ブランチは現在存在しません",
+    "en": "Source branch no longer exists"
+  },
+  "来源和目标必须是同仓库的其他分支": {
+    "ja": "派生元と対象は、同じリポジトリ内の別のブランチを選択してください",
+    "en": "Source and target must be other branches in the same repository"
+  },
+  "来源提交": {
+    "ja": "ソースコミット",
+    "en": "Source commit"
+  },
+  "来源未知": {
+    "ja": "派生元不明",
+    "en": "Unknown source"
+  },
+  "来源证据": {
+    "ja": "派生元の証拠",
+    "en": "Source evidence"
+  },
+  "查看仓库": {
+    "ja": "リポジトリを表示",
+    "en": "View repository"
+  },
+  "查看仓库、分支与关系证据": {
+    "ja": "リポジトリ・ブランチ・関係の証拠を表示",
+    "en": "View repositories, branches, and relationship evidence"
+  },
+  "查看缓存比较": {
+    "ja": "キャッシュ済みの比較を表示",
+    "en": "View cached comparison"
+  },
+  "检查并导入": {
+    "ja": "確認とインポート",
+    "en": "Check and import"
+  },
+  "检查成功后会重新安排关联仓库同步。": {
+    "ja": "確認に成功すると、関連するリポジトリの同期を再予約します。",
+    "en": "A successful check reschedules synchronization for linked repositories."
+  },
+  "检查身份与平台能力": {
+    "ja": "接続先とプラットフォームの機能を確認",
+    "en": "Check identity and platform capabilities"
+  },
+  "正在加载分支…": {
+    "ja": "ブランチを読み込み中…",
+    "en": "Loading branches…"
+  },
+  "正在导入": {
+    "ja": "インポート中",
+    "en": "Importing"
+  },
+  "正在导入，尚无分支快照。": {
+    "ja": "インポート中です。ブランチのスナップショットはまだありません。",
+    "en": "Importing: no branch snapshot yet."
+  },
+  "正在导入：等待首次 Git 快照，分支数量与差异尚未知。": {
+    "ja": "インポート中：初回の Git スナップショットを待っています。ブランチ数と差分はまだ不明です。",
+    "en": "Importing: waiting for the first Git snapshot. Branch counts and differences are not known yet."
+  },
+  "正常": {
+    "ja": "正常",
+    "en": "Healthy"
+  },
+  "每次最多 50 个。提交时重新向平台确认仓库身份与地址；已导入仓库会复用分析副本。": {
+    "ja": "一度に最大 50 件まで選択できます。送信時にプラットフォームへ識別情報と URL を再確認します。既にインポート済みのリポジトリでは解析用コピーを再利用します。",
+    "en": "Select up to 50 at a time. Repository identities and URLs are rechecked with the platform on submission. Already imported repositories reuse their analysis copies."
+  },
+  "每种角色最多设置 50 个前缀。": {
+    "ja": "各役割に設定できる接頭辞は最大 50 件です。",
+    "en": "Configure up to 50 prefixes for each role."
+  },
+  "每页 50 个 · 展开后加载分支": {
+    "ja": "1 ページ 50 件 · 展開するとブランチを読み込みます",
+    "en": "50 per page · Expand to load branches"
+  },
+  "比较对象": {
+    "ja": "比較対象",
+    "en": "Comparison target"
+  },
+  "比较对象 / 当前提交关系": {
+    "ja": "比較対象 / 現在のコミット関係",
+    "en": "Comparison target / Current commit relationship"
+  },
+  "比较对象固定 OID": {
+    "ja": "比較対象の固定 OID",
+    "en": "Comparison target fixed OID"
+  },
+  "比较对象始终明确显示。": {
+    "ja": "比較対象は常に明示します。",
+    "en": "The comparison target is always shown explicitly."
+  },
+  "比较对象必须是当前分支": {
+    "ja": "比較対象は現在存在するブランチを選択してください",
+    "en": "The comparison target must be a current branch"
+  },
+  "比较对象未知": {
+    "ja": "比較対象不明",
+    "en": "Unknown comparison target"
+  },
+  "比较对象：": {
+    "ja": "比較対象：",
+    "en": "Comparison target: "
+  },
+  "没有匹配的仓库": {
+    "ja": "一致するリポジトリがありません",
+    "en": "No matching repositories"
+  },
+  "没有可导入的仓库。": {
+    "ja": "インポートできるリポジトリはありません。",
+    "en": "No repositories available to import."
+  },
+  "没有符合筛选条件的分支。": {
+    "ja": "条件に一致するブランチがありません。",
+    "en": "No branches match the filters."
+  },
+  "活跃 release（仅发布角色）": {
+    "ja": "アクティブなリリース（リリースの役割のみ）",
+    "en": "Active release (release role only)"
+  },
+  "活跃发布": {
+    "ja": "アクティブなリリース",
+    "en": "Active release"
+  },
+  "添加关联": {
+    "ja": "関連付けを追加",
+    "en": "Add link"
+  },
+  "添加平台连接": {
+    "ja": "プラットフォーム接続を追加",
+    "en": "Add platform connection"
+  },
+  "添加成员": {
+    "ja": "メンバーを追加",
+    "en": "Add member"
+  },
+  "状态": {
+    "ja": "状態",
+    "en": "Status"
+  },
+  "用户名": {
+    "ja": "ユーザー名",
+    "en": "Username"
+  },
+  "用户名或密码不正确，请重试。": {
+    "ja": "ユーザー名またはパスワードが正しくありません。再試行してください。",
+    "en": "Incorrect username or password. Please try again."
+  },
+  "用户账号": {
+    "ja": "ユーザーアカウント",
+    "en": "User accounts"
+  },
+  "登录 · Git Easy View": {
+    "ja": "ログイン · Git Easy View",
+    "en": "Sign in · Git Easy View"
+  },
+  "登录团队工作台，查看项目、提交关系与合并证据。": {
+    "ja": "チームの管理画面にログインし、プロジェクト・コミットの関係・マージの証拠を確認できます。",
+    "en": "Sign in to your team dashboard to view projects, commit relationships, and merge evidence."
+  },
+  "登录工作台 →": {
+    "ja": "ログイン →",
+    "en": "Sign in →"
+  },
+  "目标不可用，未拉取": {
+    "ja": "対象を利用できません（未取得）",
+    "en": "Target unavailable, not fetched"
+  },
+  "目标固定 OID": {
+    "ja": "対象の固定 OID",
+    "en": "Target fixed OID"
+  },
+  "目标当前不存在": {
+    "ja": "対象は現在存在しません",
+    "en": "Target no longer exists"
+  },
+  "目标当前不存在、跨仓库或未知，无法比较": {
+    "ja": "対象が存在しない、別リポジトリにある、または不明なため比較できません",
+    "en": "Cannot compare: the target is missing, cross-repository, or unknown"
+  },
+  "目标未知": {
+    "ja": "対象不明",
+    "en": "Unknown target"
+  },
+  "相同": {
+    "ja": "同一",
+    "en": "Identical"
+  },
+  "看清每条分支的进展": {
+    "ja": "各ブランチの進捗を把握",
+    "en": "See the progress of every branch"
+  },
+  "秒": {
+    "ja": "秒",
+    "en": "seconds"
+  },
+  "移除关联": {
+    "ja": "関連付けを解除",
+    "en": "Remove link"
+  },
+  "空仓库：当前没有分支。": {
+    "ja": "空のリポジトリです。ブランチはありません。",
+    "en": "Empty repository: there are no branches."
+  },
+  "立即同步 / 补充历史": {
+    "ja": "今すぐ同期 / 過去の記録を取得",
+    "en": "Sync now / Backfill history"
+  },
+  "符合筛选": {
+    "ja": "条件に一致",
+    "en": "Matching filters"
+  },
+  "第 {page} 页 · {total} 个仓库": {
+    "ja": "{page} ページ · リポジトリ {total} 件",
+    "en": "Page {page} · Repositories: {total}"
+  },
+  "第 {page} 页 · {total} 个分支": {
+    "ja": "{page} ページ · ブランチ {total} 件",
+    "en": "Page {page} · Branches: {total}"
+  },
+  "第 {page} 页 · {total} 条记录": {
+    "ja": "{page} ページ · 記録 {total} 件",
+    "en": "Page {page} · Records: {total}"
+  },
+  "等待重试": {
+    "ja": "再試行待ち",
+    "en": "Awaiting retry"
+  },
+  "等待首次同步 {count}": {
+    "ja": "初回同期待ち {count}",
+    "en": "Awaiting first sync: {count}"
+  },
+  "管理": {
+    "ja": "管理",
+    "en": "Administration"
+  },
+  "管理与导入 ↗": {
+    "ja": "管理とインポート ↗",
+    "en": "Administration and import ↗"
+  },
+  "管理员": {
+    "ja": "管理者",
+    "en": "Administrator"
+  },
+  "管理工作台": {
+    "ja": "管理画面",
+    "en": "Administration"
+  },
+  "类型": {
+    "ja": "種類",
+    "en": "Type"
+  },
+  "系统管理员": {
+    "ja": "システム管理者",
+    "en": "System administrator"
+  },
+  "编辑分支配置": {
+    "ja": "ブランチ設定を編集",
+    "en": "Edit branch settings"
+  },
+  "编辑用户": {
+    "ja": "ユーザーを編集",
+    "en": "Edit user"
+  },
+  "自动：唯一计划目标，否则默认主干": {
+    "ja": "自動：唯一の予定先、なければデフォルトのメインブランチ",
+    "en": "Automatic: the only planned target, otherwise the default main branch"
+  },
+  "获取全部开放记录，以及起始日期以来更新的关闭／合并记录。留空使用当前覆盖窗口。": {
+    "ja": "すべてのオープン記録と、開始日以降に更新されたクローズ／マージ記録を取得します。空欄なら現在の取得範囲を使います。",
+    "en": "Fetch all open records and closed/merged records updated since the start date. Leave blank to use the current coverage window."
+  },
+  "获取时间": {
+    "ja": "取得日時",
+    "en": "Fetched at"
+  },
+  "落后（对象分支独有）": {
+    "ja": "遅れ（比較対象のみのコミット）",
+    "en": "Behind (unique to the target branch)"
+  },
+  "角色覆盖": {
+    "ja": "役割を上書き",
+    "en": "Role override"
+  },
+  "计划依据 ↗": {
+    "ja": "予定の根拠 ↗",
+    "en": "Plan evidence ↗"
+  },
+  "计划合入目标": {
+    "ja": "マージ予定先",
+    "en": "Planned merge targets"
+  },
+  "计划目标与提交包含关系分别判断。": {
+    "ja": "マージ予定先とコミットの包含関係は個別に判断します。",
+    "en": "Planned targets and commit containment are assessed separately."
+  },
+  "记录 / 状态": {
+    "ja": "記録 / 状態",
+    "en": "Record / Status"
+  },
+  "访问令牌（留空使用匿名访问）": {
+    "ja": "アクセストークン（空欄なら匿名アクセス）",
+    "en": "Access token (leave blank for anonymous access)"
+  },
+  "访问令牌": {
+    "ja": "アクセストークン",
+    "en": "Access token"
+  },
+  "访问令牌（留空保留已保存令牌）": {
+    "ja": "アクセストークン（空欄なら保存済みのものを維持）",
+    "en": "Access token (leave blank to keep the saved token)"
+  },
+  "语言": {
+    "ja": "言語",
+    "en": "Language"
+  },
+  "说明": {
+    "ja": "説明",
+    "en": "Details"
+  },
+  "请一次选择 1–50 个仓库。": {
+    "ja": "一度に 1～50 件のリポジトリを選択してください。",
+    "en": "Select 1–50 repositories at a time."
+  },
+  "请先创建项目。": {
+    "ja": "先にプロジェクトを作成してください。",
+    "en": "Create a project first."
+  },
+  "请先恢复平台连接，再启动同步。": {
+    "ja": "プラットフォーム接続を復旧してから同期を開始してください。",
+    "en": "Restore the platform connection before starting synchronization."
+  },
+  "请先检查平台连接。": {
+    "ja": "先にプラットフォーム接続を確認してください。",
+    "en": "Check the platform connection first."
+  },
+  "请先检查连接，确认凭据有效。": {
+    "ja": "先に接続を確認し、認証情報が有効か確かめてください。",
+    "en": "Check the connection first to confirm that credentials are valid."
+  },
+  "请检查表单 · Git Easy View": {
+    "ja": "フォームを確認 · Git Easy View",
+    "en": "Check the form · Git Easy View"
+  },
+  "请检查表单内容": {
+    "ja": "入力内容を確認してください",
+    "en": "Check the form contents"
+  },
+  "请求参数无效，请检查后重试。": {
+    "ja": "リクエストのパラメーターが無効です。確認して再試行してください。",
+    "en": "Invalid request parameters. Check them and try again."
+  },
+  "请求已保存，等待队列恢复。": {
+    "ja": "リクエストを保存しました。キューの復旧を待っています。",
+    "en": "Request saved. Waiting for the queue to recover."
+  },
+  "请求时间": {
+    "ja": "リクエスト日時",
+    "en": "Requested at"
+  },
+  "请求本地分析": {
+    "ja": "ローカル解析をリクエスト",
+    "en": "Request local analysis"
+  },
+  "请由管理员从平台连接选择并导入仓库。": {
+    "ja": "管理者に、プラットフォーム接続からリポジトリを選択してインポートしてもらってください。",
+    "en": "Ask an administrator to select and import repositories from a platform connection."
+  },
+  "请联系管理员分配项目权限。": {
+    "ja": "プロジェクトの閲覧権限について管理者にお問い合わせください。",
+    "en": "Contact an administrator for project access."
+  },
+  "请选择关联或移除": {
+    "ja": "関連付けの追加または解除を選択してください",
+    "en": "Choose whether to link or remove"
+  },
+  "请选择同仓库中仍存在的分支": {
+    "ja": "同じリポジトリ内で現在存在するブランチを選択してください",
+    "en": "Select an existing branch in the same repository"
+  },
+  "请选择授予或撤销权限": {
+    "ja": "権限の付与または取り消しを選択してください",
+    "en": "Choose whether to grant or revoke access"
+  },
+  "请选择有效分支角色": {
+    "ja": "有効なブランチの役割を選択してください",
+    "en": "Select a valid branch role"
+  },
+  "请选择有效平台类型并检查令牌格式。": {
+    "ja": "有効なプラットフォームを選択し、トークンの形式を確認してください。",
+    "en": "Select a valid platform type and check the token format."
+  },
+  "调整分支筛选条件后重试。": {
+    "ja": "ブランチの絞り込み条件を変更して再試行してください。",
+    "en": "Adjust the branch filters and try again."
+  },
+  "账号与项目权限由团队管理员分配。": {
+    "ja": "アカウントとプロジェクトの権限はチーム管理者が割り当てます。",
+    "en": "Accounts and project access are assigned by your team administrator."
+  },
+  "跨仓库目标": {
+    "ja": "別リポジトリの対象",
+    "en": "Cross-repository target"
+  },
+  "身份：": {
+    "ja": "接続先のユーザー：",
+    "en": "Identity: "
+  },
+  "过期阈值：{seconds} 秒（同步间隔的 2 倍，最少 60 秒），按各自最后成功同步时间独立判断。": {
+    "ja": "古いデータと判定するまでの時間：{seconds} 秒（同期間隔の 2 倍、最小 60 秒）。各データの最終同期成功日時から個別に判断します。",
+    "en": "Staleness threshold: {seconds} seconds (twice the sync interval, at least 60 seconds), assessed independently from each last successful sync."
+  },
+  "返回上一页修正后重新提交。密码和令牌不会回显。": {
+    "ja": "前のページに戻り、修正して再送信してください。パスワードとトークンは再表示されません。",
+    "en": "Return to the previous page, correct the form, and resubmit. Passwords and tokens are not displayed again."
+  },
+  "返回管理工作台": {
+    "ja": "管理画面に戻る",
+    "en": "Return to administration"
+  },
+  "这些配置保存在本工具中，并在该仓库所属项目间共享。人工来源不代表 Git 能证明真实创建过程。": {
+    "ja": "設定はこのツールに保存され、リポジトリが属するプロジェクト間で共有されます。手動指定の派生元は、Git が実際の作成過程を証明できることを意味しません。",
+    "en": "These settings are stored in this tool and shared across the repository's projects. A manually specified source does not mean Git can prove how the branch was created."
+  },
+  "进入项目 →": {
+    "ja": "プロジェクトを開く →",
+    "en": "Open project →"
+  },
+  "连接凭据待恢复：自动同步已暂停，需管理员检查连接。本地已缓存证据仍可查看。": {
+    "ja": "認証情報の復旧待ち：自動同期を停止しています。管理者による接続確認が必要です。ローカルにキャッシュ済みの証拠は引き続き閲覧できます。",
+    "en": "Credentials need attention: automatic synchronization is paused. An administrator must check the connection. Locally cached evidence remains available."
+  },
+  "连接名称": {
+    "ja": "接続名",
+    "en": "Connection name"
+  },
+  "连接在请求期间已变更，请重新检查或重新选择仓库。": {
+    "ja": "リクエスト中に接続が変更されました。再確認するか、リポジトリを選択し直してください。",
+    "en": "The connection changed during the request. Check it again or reselect repositories."
+  },
+  "连接已变更，请检查连接以恢复同步。": {
+    "ja": "接続が変更されました。同期を再開するには接続を確認してください。",
+    "en": "The connection changed. Check it to resume synchronization."
+  },
+  "连接已启用": {
+    "ja": "接続は有効です",
+    "en": "Connection enabled"
+  },
+  "连接已暂停 {count}": {
+    "ja": "接続停止中 {count}",
+    "en": "Paused connections: {count}"
+  },
+  "连接平台、集中导入仓库，并为团队分配项目权限。": {
+    "ja": "プラットフォームに接続し、リポジトリをまとめてインポートして、チームにプロジェクトの権限を割り当てます。",
+    "en": "Connect platforms, import repositories centrally, and assign project access to your team."
+  },
+  "连接检查失败，请检查凭据、地址、网络与 CA。": {
+    "ja": "接続確認に失敗しました。認証情報、URL、ネットワーク、CA を確認してください。",
+    "en": "Connection check failed. Review credentials, URL, network, and CA configuration."
+  },
+  "连接检查成功；已安排关联仓库重新分析。": {
+    "ja": "接続確認に成功しました。関連リポジトリの再解析を予約しました。",
+    "en": "Connection check succeeded; analysis of linked repositories has been scheduled."
+  },
+  "连接检查结果": {
+    "ja": "接続確認の結果",
+    "en": "Connection check results"
+  },
+  "退出登录 ↗": {
+    "ja": "ログアウト ↗",
+    "en": "Sign out ↗"
+  },
+  "选择仓库": {
+    "ja": "リポジトリを選択",
+    "en": "Select repositories"
+  },
+  "选择仓库并导入 →": {
+    "ja": "リポジトリを選択してインポート →",
+    "en": "Select and import repositories →"
+  },
+  "选择其他比较对象": {
+    "ja": "別の比較対象を選択",
+    "en": "Select another comparison target"
+  },
+  "配置将保存，待恢复连接后分析。": {
+    "ja": "設定を保存します。接続の復旧後に解析します。",
+    "en": "Settings will be saved; analysis will run after the connection is restored."
+  },
+  "重置": {
+    "ja": "リセット",
+    "en": "Reset"
+  },
+  "重试": {
+    "ja": "再試行",
+    "en": "Retry"
+  },
+  "队列不可用，请求已持久保存，调度器会自动补排。": {
+    "ja": "キューを利用できません。リクエストは永続保存されており、スケジューラーが自動で再登録します。",
+    "en": "The queue is unavailable. The request is saved durably and the scheduler will enqueue it automatically."
+  },
+  "集中查看仓库同步状态与分支关系": {
+    "ja": "リポジトリの同期状態とブランチの関係をまとめて表示",
+    "en": "View repository synchronization status and branch relationships together"
+  },
+  "项目与成员": {
+    "ja": "プロジェクトとメンバー",
+    "en": "Projects and members"
+  },
+  "项目仓库": {
+    "ja": "プロジェクトのリポジトリ",
+    "en": "Project repositories"
+  },
+  "项目信息": {
+    "ja": "プロジェクト情報",
+    "en": "Project information"
+  },
+  "项目成员": {
+    "ja": "プロジェクトメンバー",
+    "en": "Project member"
+  },
+  "项目标识": {
+    "ja": "プロジェクト識別子",
+    "en": "Project identifier"
+  },
+  "项目标识已存在": {
+    "ja": "プロジェクト識別子が既に存在します",
+    "en": "Project identifier already exists"
+  },
+  "项目概览": {
+    "ja": "プロジェクト一覧",
+    "en": "Project overview"
+  },
+  "项目还没有仓库": {
+    "ja": "このプロジェクトにはまだリポジトリがありません",
+    "en": "This project has no repositories yet"
+  },
+  "领先": {
+    "ja": "先行",
+    "en": "Ahead"
+  },
+  "领先 / 落后": {
+    "ja": "先行 / 遅れ",
+    "en": "Ahead / Behind"
+  },
+  "领先（当前分支独有）": {
+    "ja": "先行（現在のブランチのみのコミット）",
+    "en": "Ahead (unique to the current branch)"
+  },
+  "默认与主干比较不会自动生成计划目标。": {
+    "ja": "デフォルトでメインブランチと比較しても、予定先は自動作成されません。",
+    "en": "Comparing with the main branch by default does not create a planned target."
+  },
+  "默认主干比较（不代表计划合入）": {
+    "ja": "デフォルトのメインブランチとの比較（マージ予定を意味しません）",
+    "en": "Default main-branch comparison (does not imply a planned merge)"
+  },
+  "默认分支": {
+    "ja": "デフォルトブランチ",
+    "en": "Default branch"
+  },
+  "默认分支未知": {
+    "ja": "デフォルトブランチ不明",
+    "en": "Unknown default branch"
+  },
+  "（停用）": {
+    "ja": "（無効）",
+    "en": " (disabled)"
+  },
+  "（当前不存在）": {
+    "ja": "（現在存在しません）",
+    "en": " (no longer exists)"
+  },
+  "，保留上次快照（{date}）": {
+    "ja": "。前回のスナップショット（{date}）を保持しています",
+    "en": ". The previous snapshot ({date}) is retained"
+  },
+  "，首次导入尚未完成": {
+    "ja": "。初回のインポートはまだ完了していません",
+    "en": ". The first import has not completed yet"
+  },
+  "分支总览": {
+    "ja": "ブランチ一覧",
+    "en": "Branch overview"
+  },
+  "仓库分支总览": {
+    "ja": "リポジトリのブランチ一覧",
+    "en": "Repository branch overview"
+  },
+  "默认主干": {
+    "ja": "デフォルトブランチ",
+    "en": "Default branch"
+  },
+  "默认主干不可用": {
+    "ja": "デフォルトブランチを利用できません",
+    "en": "Default branch unavailable"
+  },
+  "默认": {
+    "ja": "既定",
+    "en": "Default"
+  },
+  "全部发布分支": {
+    "ja": "すべてのリリース",
+    "en": "All release branches"
+  },
+  "最新功能分支": {
+    "ja": "最新の機能ブランチ",
+    "en": "Latest feature branch"
+  },
+  "最近提交优先": {
+    "ja": "最新コミット順",
+    "en": "Latest commit first"
+  },
+  "提交时间 UTC · 状态相对默认主干": {
+    "ja": "コミット日時 UTC · 既定ブランチとの差分",
+    "en": "Commit time UTC · Status relative to default branch"
+  },
+  "{count} 分支": {
+    "ja": "{count} ブランチ",
+    "en": "{count} branches"
+  },
+  "打开 {repository} 的 Git 工作台": {
+    "ja": "{repository} の Git ワークスペースを開く",
+    "en": "Open the Git workspace for {repository}"
+  },
+  "缓存需关注": {
+    "ja": "キャッシュ要確認",
+    "en": "Check cache"
+  },
+  "同步异常，请查看仓库详情": {
+    "ja": "同期エラー。リポジトリ詳細を確認してください",
+    "en": "Sync error. See repository details"
+  },
+  "已包含": {
+    "ja": "包含済み",
+    "en": "Contained"
+  },
+  "有独有提交": {
+    "ja": "独自コミット",
+    "en": "Unique commits"
+  },
+  "相对 {branch} 的提交关系": {
+    "ja": "{branch} とのコミット関係",
+    "en": "Commit relationship to {branch}"
+  },
+  "无提交": {
+    "ja": "コミットなし",
+    "en": "No commit"
+  },
+  "无提交标题": {
+    "ja": "タイトルなし",
+    "en": "Untitled commit"
+  },
+  "提交时间未知": {
+    "ja": "コミット日時不明",
+    "en": "Commit time unknown"
+  },
+  "提交摘要尚不可用": {
+    "ja": "コミット概要をまだ利用できません",
+    "en": "Commit summary not yet available"
+  },
+  "正在同步，提交摘要稍后可用": {
+    "ja": "同期中。コミット概要は後ほど表示できます",
+    "en": "Syncing; commit summary available shortly"
+  },
+  "本地提交摘要暂不可读取": {
+    "ja": "ローカルのコミット概要を現在読み込めません",
+    "en": "Local commit summary unavailable"
+  },
+  "没有匹配的发布分支": {
+    "ja": "一致するリリースブランチなし",
+    "en": "No matching release branches"
+  },
+  "没有匹配的功能分支": {
+    "ja": "一致する機能ブランチなし",
+    "en": "No matching feature branches"
+  },
+  "暂无发布分支": {
+    "ja": "リリースブランチなし",
+    "en": "No release branches"
+  },
+  "暂无功能分支": {
+    "ja": "機能ブランチなし",
+    "en": "No feature branches"
+  },
+  "查看全部 {count} 个发布分支": {
+    "ja": "全 {count} リリースブランチを表示",
+    "en": "View all {count} release branches"
+  },
+  "最近 {count} 个": {
+    "ja": "最新 {count} 件",
+    "en": "Latest {count}"
+  },
+  "共 {count} 个": {
+    "ja": "全 {count} 件",
+    "en": "{count} total"
+  },
+  "查看全部功能分支 ↗": {
+    "ja": "すべての機能ブランチ ↗",
+    "en": "All feature branches ↗"
+  },
+  "领先主干": {
+    "ja": "既定より先行",
+    "en": "Ahead of default"
+  },
+  "落后主干": {
+    "ja": "既定より遅れ",
+    "en": "Behind default"
+  },
+  "领先 {ahead} · 落后 {behind}（相对 {branch}）": {
+    "ja": "先行 {ahead} · 遅れ {behind}（{branch} 比）",
+    "en": "Ahead {ahead} · Behind {behind} (relative to {branch})"
+  },
+  "点击 hash 查看提交 · 点击分支查看关系": {
+    "ja": "ハッシュでコミット、ブランチ名で関係を表示",
+    "en": "Click a hash for the commit · Click a branch for its relations"
+  },
+  "项目": {
+    "ja": "プロジェクト",
+    "en": "Projects"
+  },
+  "匿名访问": {
+    "ja": "ゲスト閲覧",
+    "en": "Guest access"
+  },
+  "管理员登录 ↗": {
+    "ja": "管理者ログイン ↗",
+    "en": "Admin sign in ↗"
+  },
+  "匿名浏览项目 →": {
+    "ja": "ログインせずに閲覧 →",
+    "en": "Browse projects →"
+  },
+  "项目和分支可匿名查看。管理连接与配置时，请使用管理员账号登录。": {
+    "ja": "プロジェクトとブランチはログイン不要で閲覧できます。接続や設定の管理には管理者アカウントでログインしてください。",
+    "en": "Browse projects and branches without signing in. Use an admin account to manage connections and settings."
+  },
+  "请由管理员创建项目并导入仓库。": {
+    "ja": "管理者がプロジェクトを作成し、リポジトリをインポートしてください。",
+    "en": "An admin can create a project and import repositories."
+  },
+  "项目分支地图": {
+    "ja": "プロジェクトのブランチマップ",
+    "en": "Project branch map"
+  },
+  "仓库快速定位": {
+    "ja": "リポジトリへ移動",
+    "en": "Jump to repository"
+  },
+  "全部分支 · 最近提交优先 · 提交时间 UTC": {
+    "ja": "全ブランチ · 最新コミット順 · 日時は UTC",
+    "en": "All branches · Latest commit first · Commit time UTC"
+  },
+  "Git 工作台": {
+    "ja": "Git ワークスペース",
+    "en": "Git workspace"
+  },
+  "其他主干": {
+    "ja": "その他のメインブランチ",
+    "en": "Other main branches"
+  },
+  "发布分支": {
+    "ja": "リリースブランチ",
+    "en": "Release branches"
+  },
+  "功能分支": {
+    "ja": "機能ブランチ",
+    "en": "Feature branches"
+  },
+  "其他分支": {
+    "ja": "その他のブランチ",
+    "en": "Other branches"
+  },
+  "暂无其他分支": {
+    "ja": "その他のブランチなし",
+    "en": "No other branches"
+  },
+  "以默认主干为基准，展示当前提交包含关系。": {
+    "ja": "既定ブランチを基準に、現在のコミットの包含関係を表示します。",
+    "en": "Current commit containment relative to the default branch."
+  },
+  "详细关系表": {
+    "ja": "関係の詳細表",
+    "en": "Detailed relations"
+  },
+  "分支关系概览": {
+    "ja": "ブランチ関係の概要",
+    "en": "Branch relationship overview"
+  },
+  "显示 {visible} / {total} 分支": {
+    "ja": "{total} ブランチ中 {visible} を表示",
+    "en": "Showing {visible} / {total} branches"
+  },
+  "{repository} 的全部分支": {
+    "ja": "{repository} の全ブランチ",
+    "en": "All branches in {repository}"
+  },
+  "显示方式": {
+    "ja": "表示方法",
+    "en": "Display mode"
+  },
+  "全部展开": {
+    "ja": "すべて展開",
+    "en": "Expand all"
+  },
+  "紧凑视图": {
+    "ja": "コンパクト",
+    "en": "Compact view"
+  },
+  "移除成员": {
+    "ja": "メンバーを削除",
+    "en": "Remove member"
+  },
+  "项目已开放匿名只读访问，查看权限不依赖成员名单。配置修改仅限管理员。": {
+    "ja": "プロジェクトはログイン不要で閲覧できます。メンバー登録は不要です。設定の変更は管理者のみ行えます。",
+    "en": "Projects allow public read-only access without membership. Only admins can change settings."
+  },
+  "主干作为比较上下文保留": {
+    "ja": "比較の基準としてデフォルトブランチを表示",
+    "en": "Default branch retained for comparison"
+  },
+  "仅看同步需关注": {
+    "ja": "同期の要確認項目のみ",
+    "en": "Only syncs needing attention"
+  },
+  "仓库同步设置": {
+    "ja": "リポジトリの同期設定",
+    "en": "Repository sync settings"
+  },
+  "仓库名称": {
+    "ja": "リポジトリ名",
+    "en": "Repository name"
+  },
+  "仓库摘要": {
+    "ja": "リポジトリ概要",
+    "en": "Repository summary"
+  },
+  "任务状态暂不可用，请重试。同步仍会在后台继续。": {
+    "ja": "タスクの状態を取得できません。再試行してください。同期はバックグラウンドで続行します。",
+    "en": "Job status is unavailable. Please retry. Synchronization continues in the background."
+  },
+  "全部 {count} 条": {
+    "ja": "全 {count} 件",
+    "en": "All {count}"
+  },
+  "全部分支 · 当前发布优先 · 最近提交排序": {
+    "ja": "全ブランチ · アクティブなリリース優先 · 最新コミット順",
+    "en": "All branches · Active releases first · Latest commit first"
+  },
+  "全部收起": {
+    "ja": "すべて折り畳む",
+    "en": "Collapse all"
+  },
+  "关闭详情": {
+    "ja": "詳細を閉じる",
+    "en": "Close details"
+  },
+  "凭据失效，请由管理员恢复平台连接。": {
+    "ja": "認証情報が無効です。管理者がプラットフォーム接続を復旧してください。",
+    "en": "Credentials are invalid. Ask an admin to restore the platform connection."
+  },
+  "分支与提交详情": {
+    "ja": "ブランチとコミットの詳細",
+    "en": "Branch and commit details"
+  },
+  "刷新状态": {
+    "ja": "状態を更新",
+    "en": "Refresh status"
+  },
+  "匹配 {visible} / 全部 {total} 分支": {
+    "ja": "全 {total} ブランチ中 {visible} 件が一致",
+    "en": "{visible} matching / {total} total branches"
+  },
+  "同步仍在后台进行。已暂停自动检查，请刷新状态。": {
+    "ja": "同期はバックグラウンドで続いています。自動確認を停止したため、状態を更新してください。",
+    "en": "Synchronization is still running in the background. Automatic checks have paused; refresh the status."
+  },
+  "同步失败，请由管理员检查连接或重试。": {
+    "ja": "同期に失敗しました。管理者が接続を確認するか、再試行してください。",
+    "en": "Synchronization failed. Ask an admin to check the connection or retry."
+  },
+  "同步已完成。": {
+    "ja": "同期が完了しました。",
+    "en": "Synchronization completed."
+  },
+  "同步异常": {
+    "ja": "同期エラー",
+    "en": "Sync error"
+  },
+  "同步期间继续显示上次快照。": {
+    "ja": "同期中も前回のスナップショットを表示します。",
+    "en": "The previous snapshot remains visible during synchronization."
+  },
+  "同步状态": {
+    "ja": "同期状態",
+    "en": "Sync status"
+  },
+  "同步结果已更新，正在刷新快照…": {
+    "ja": "同期結果を更新しました。スナップショットを再読み込み中…",
+    "en": "Sync results updated. Refreshing snapshots…"
+  },
+  "已保留非敏感内容。密码和令牌请重新填写。": {
+    "ja": "機密情報以外の入力を保持しています。パスワードとトークンは再入力してください。",
+    "en": "Nonsecret inputs have been retained. Enter passwords and tokens again."
+  },
+  "当前发布": {
+    "ja": "アクティブなリリース",
+    "en": "Active release"
+  },
+  "当前发布优先 · 最近提交排序": {
+    "ja": "アクティブなリリース優先 · 最新コミット順",
+    "en": "Active releases first · Latest commit first"
+  },
+  "待发布更新": {
+    "ja": "スナップショット更新待ち",
+    "en": "Snapshot update pending"
+  },
+  "恢复平台连接": {
+    "ja": "プラットフォーム接続を復旧",
+    "en": "Restore platform connection"
+  },
+  "打开 Git 工作区": {
+    "ja": "Git ワークスペースを開く",
+    "en": "Open Git workspace"
+  },
+  "搜索仓库或命名空间": {
+    "ja": "リポジトリまたは名前空間を検索",
+    "en": "Search repositories or namespaces"
+  },
+  "数据过期": {
+    "ja": "データが古くなっています",
+    "en": "Data out of date"
+  },
+  "本次同步进度": {
+    "ja": "今回の同期の進捗",
+    "en": "Current sync progress"
+  },
+  "本次请求已被新请求取代，请查看最新同步状态。": {
+    "ja": "このリクエストは新しいリクエストに置き換えられました。最新の同期状態を確認してください。",
+    "en": "A newer request superseded this one. Check the latest sync status."
+  },
+  "查看原因": {
+    "ja": "原因を確認",
+    "en": "View reason"
+  },
+  "检查连接": {
+    "ja": "接続を確認",
+    "en": "Check connection"
+  },
+  "正在加载详情…": {
+    "ja": "詳細を読み込み中…",
+    "en": "Loading details…"
+  },
+  "正在同步；继续显示上次快照。": {
+    "ja": "同期中です。前回のスナップショットを表示しています。",
+    "en": "Synchronizing; showing the previous snapshot."
+  },
+  "正在等待首次同步，分支和提交将在同步完成后显示。": {
+    "ja": "初回の同期待ちです。同期が完了するとブランチとコミットが表示されます。",
+    "en": "Waiting for the first sync. Branches and commits will appear when it completes."
+  },
+  "此操作需要管理员权限或有效的安全令牌。请返回页面重试，或使用管理员账号登录。": {
+    "ja": "この操作には管理者権限または有効なセキュリティトークンが必要です。元のページで再試行するか、管理者アカウントでログインしてください。",
+    "en": "This action requires admin access or a valid security token. Return to the page and retry, or sign in with an admin account."
+  },
+  "点击分支或 hash 就地查看详情": {
+    "ja": "ブランチ名やハッシュをクリックして詳細を表示",
+    "en": "Click a branch or hash to view details here"
+  },
+  "相对 {branch}": {
+    "ja": "{branch} との比較",
+    "en": "Relative to {branch}"
+  },
+  "等待首次同步": {
+    "ja": "初回同期待ち",
+    "en": "Waiting for first sync"
+  },
+  "详情加载失败，原有概览未改变。": {
+    "ja": "詳細の読み込みに失敗しました。元の概要はそのまま表示しています。",
+    "en": "Details could not be loaded. The overview is unchanged."
+  },
+  "请指定 1–50 个有效任务。": {
+    "ja": "有効なタスクを 1～50 件指定してください。",
+    "en": "Specify 1–50 valid jobs."
+  },
+  "请求已保存，等待后台同步。": {
+    "ja": "リクエストを保存しました。バックグラウンド同期を待っています。",
+    "en": "Request saved. Waiting for background synchronization."
+  },
+  "返回项目": {
+    "ja": "プロジェクトに戻る",
+    "en": "Back to project"
+  },
+  "返回项目概览": {
+    "ja": "プロジェクト概要に戻る",
+    "en": "Back to project overview"
+  },
+  "配置连接并导入仓库": {
+    "ja": "接続を設定してリポジトリをインポート",
+    "en": "Configure a connection and import repositories"
+  },
+  "重新加载已缓存的数据，不触发远程同步。": {
+    "ja": "保存済みのデータを再読み込みします。リモート同期は開始しません。",
+    "en": "Reload cached data without starting a remote sync."
+  },
+  "页面或记录不存在，可能已被移除。请从项目概览重新选择。": {
+    "ja": "ページまたはレコードが見つかりません。削除された可能性があります。プロジェクト概要から選び直してください。",
+    "en": "This page or record does not exist and may have been removed. Select it again from the project overview."
+  },
+  "首次同步失败，尚无可用快照。": {
+    "ja": "初回の同期に失敗したため、利用できるスナップショットがありません。",
+    "en": "The first sync failed. No snapshot is available yet."
+  },
+  "摘要显示完整仓库，分支列表遵循筛选。": {
+    "ja": "概要にはリポジトリ全体を表示し、ブランチ一覧には絞り込み条件を適用します。",
+    "en": "The summary covers the whole repository; the branch list follows your filters."
+  },
+  "从连接中选择仓库并导入项目": {
+    "ja": "接続先からリポジトリを選んでプロジェクトにインポート",
+    "en": "Select repositories from a connection and import them into a project"
+  },
+  "取消本页选择": {
+    "ja": "このページの選択を解除",
+    "en": "Deselect this page"
+  },
+  "已导入": {
+    "ja": "インポート済み",
+    "en": "Imported"
+  },
+  "已选择 {count} / 50 个仓库": {
+    "ja": "{count} / 50 リポジトリを選択済み",
+    "en": "{count} / 50 repositories selected"
+  },
+  "开始使用": {
+    "ja": "利用を開始",
+    "en": "Get started"
+  },
+  "搜索": {
+    "ja": "検索",
+    "en": "Search"
+  },
+  "查看首次同步进度，完成后浏览分支": {
+    "ja": "初回同期の進捗を確認し、完了後にブランチを閲覧",
+    "en": "Track the first sync, then browse branches when it completes"
+  },
+  "移除选择": {
+    "ja": "選択を解除",
+    "en": "Remove selection"
+  },
+  "返回仓库列表": {
+    "ja": "リポジトリ一覧に戻る",
+    "en": "Back to repository list"
+  },
+  "选择会保留到其他页。完成导入后才会清空。": {
+    "ja": "ページを移動しても選択を保持します。インポートが完了すると選択を解除します。",
+    "en": "Selections are retained across pages and cleared only after import completes."
+  },
+  "选择本页": {
+    "ja": "このページを選択",
+    "en": "Select this page"
+  },
+  "配置并检查平台连接": {
+    "ja": "プラットフォーム接続を設定して確認",
+    "en": "Configure and check a platform connection"
+  },
+  "项目快照可匿名查看；管理员负责连接、导入与同步。": {
+    "ja": "プロジェクトのスナップショットはログイン不要で閲覧できます。接続、インポート、同期は管理者が行います。",
+    "en": "Project snapshots are available without signing in. Admins manage connections, imports, and synchronization."
+  },
+  "项目成员（可选）": {
+    "ja": "プロジェクトメンバー（任意）",
+    "en": "Project members (optional)"
+  },
+  "{count} 个提交尚未合回 {base}": {
+    "ja": "{count} 件のコミットが {base} に未反映",
+    "en": "{count} commits not merged back into {base}"
+  },
+  "{count} 个提交未上线": {
+    "ja": "{count} 件のコミットが未リリース",
+    "en": "{count} commits not in production"
+  },
+  "{count} 项需要处理": {
+    "ja": "要対応 {count} 件",
+    "en": "{count} items need action"
+  },
+  "{days} 天没有新提交，仍有 {count} 个提交未合入 {base}": {
+    "ja": "{days} 日間コミットなし、{count} 件のコミットが {base} に未マージ",
+    "en": "No commits for {days} days; {count} commits still not merged into {base}"
+  },
+  "三步完成配置": {
+    "ja": "3 ステップで設定完了",
+    "en": "Set up in three steps"
+  },
+  "两次输入的密码不一致。": {
+    "ja": "入力した 2 つのパスワードが一致しません。",
+    "en": "The two passwords do not match."
+  },
+  "主干已全部上线": {
+    "ja": "メインはすべてリリース済み",
+    "en": "Everything on main is in production"
+  },
+  "仅显示前 {shown} 项，共 {total} 项。": {
+    "ja": "全 {total} 件のうち先頭 {shown} 件を表示しています。",
+    "en": "Showing the first {shown} of {total} items."
+  },
+  "仅显示最近 {shown} 个提交，共 {total} 个。": {
+    "ja": "全 {total} 件のうち最新 {shown} 件のコミットを表示しています。",
+    "en": "Showing the latest {shown} of {total} commits."
+  },
+  "从仓库来源中勾选仓库并放进项目，首次同步会自动开始。": {
+    "ja": "リポジトリソースからリポジトリを選んでプロジェクトに追加します。初回同期は自動で始まります。",
+    "en": "Pick repositories from a source and add them to a project. The first sync starts automatically."
+  },
+  "仓库正在同步，请稍后刷新。": {
+    "ja": "リポジトリを同期中です。しばらくしてから再読み込みしてください。",
+    "en": "The repository is synchronizing. Refresh in a moment."
+  },
+  "保存访问设置": {
+    "ja": "アクセス設定を保存",
+    "en": "Save access setting"
+  },
+  "先完成上面的步骤。": {
+    "ja": "先に上のステップを完了してください。",
+    "en": "Finish the steps above first."
+  },
+  "关闭时，能打开此地址的任何人都可以只读查看项目、分支和提交信息。开启后，所有页面都需要先登录。": {
+    "ja": "オフの場合、この URL を開ける人は誰でもプロジェクト、ブランチ、コミット情報を閲覧できます。オンにすると、すべてのページでログインが必要になります。",
+    "en": "When off, anyone who can open this address can view projects, branches and commit information read-only. When on, every page requires signing in."
+  },
+  "再次输入密码": {
+    "ja": "パスワード（確認）",
+    "en": "Repeat password"
+  },
+  "创建管理员并开始 →": {
+    "ja": "管理者を作成して開始 →",
+    "en": "Create administrator and start →"
+  },
+  "初始设置 · Git Easy View": {
+    "ja": "初期設定 · Git Easy View",
+    "en": "First-run setup · Git Easy View"
+  },
+  "发布分支有提交未合回主干": {
+    "ja": "メインに未反映のコミットがあるリリースブランチ",
+    "en": "Release branches with commits not merged back to main"
+  },
+  "只读成员": {
+    "ja": "閲覧メンバー",
+    "en": "Read-only member"
+  },
+  "同步失败的仓库": {
+    "ja": "同期に失敗したリポジトリ",
+    "en": "Repositories failing to synchronize"
+  },
+  "在服务器上运行 ./gev -p setup-code 查看，用来确认你是部署者。": {
+    "ja": "サーバーで ./gev -p setup-code を実行して確認します。デプロイ担当者本人であることの確認に使います。",
+    "en": "Run ./gev -p setup-code on the server to see it. It confirms you are the person who deployed this instance."
+  },
+  "密码（至少 12 个字符）": {
+    "ja": "パスワード（12 文字以上）",
+    "en": "Password (at least 12 characters)"
+  },
+  "对比每个仓库已登记的线上版本与默认主干：主干上哪些提交和已合并的 PR/MR 还没有上线。": {
+    "ja": "各リポジトリの登録済み本番バージョンとデフォルトのメインを比較し、メインにあってまだ本番に出ていないコミットとマージ済み PR/MR を表示します。",
+    "en": "Compares each repository's recorded production version with its default main branch: which commits and merged PRs/MRs on main are not in production yet."
+  },
+  "导入仓库": {
+    "ja": "リポジトリをインポート",
+    "en": "Import repositories"
+  },
+  "已合入、可以清理的分支": {
+    "ja": "マージ済みで削除できるブランチ",
+    "en": "Merged branches that can be cleaned up"
+  },
+  "已合并、尚未上线的 PR/MR": {
+    "ja": "マージ済みで未リリースの PR/MR",
+    "en": "Merged PRs/MRs not yet in production"
+  },
+  "已完成": {
+    "ja": "完了",
+    "en": "Done"
+  },
+  "已登记线上版本": {
+    "ja": "本番バージョン登録済み",
+    "en": "with a recorded production version"
+  },
+  "已超期的发布计划": {
+    "ja": "期限を過ぎたリリース計画",
+    "en": "Overdue release plans"
+  },
+  "已过计划日期，但仍有仓库未确认上线或合入。": {
+    "ja": "予定日を過ぎていますが、本番反映またはマージが未確認のリポジトリがあります。",
+    "en": "The planned date has passed, but some repositories are not confirmed deployed or merged."
+  },
+  "开始配置 →": {
+    "ja": "設定を始める →",
+    "en": "Start setup →"
+  },
+  "提交已全部包含在 {base} 中，可以删除": {
+    "ja": "コミットはすべて {base} に含まれており、削除できます",
+    "en": "All commits are contained in {base}; safe to delete"
+  },
+  "暂时无法比较": {
+    "ja": "現在は比較できません",
+    "en": "Cannot compare right now"
+  },
+  "最近一次同步失败": {
+    "ja": "直近の同期に失敗しました",
+    "en": "The latest synchronization failed"
+  },
+  "有未上线变更": {
+    "ja": "未リリースの変更あり",
+    "en": "with unreleased changes"
+  },
+  "未上线变更": {
+    "ja": "未リリースの変更",
+    "en": "Unreleased changes"
+  },
+  "未上线的提交": {
+    "ja": "未リリースのコミット",
+    "en": "Commits not in production"
+  },
+  "本地缓存中找不到本番提交或主干提交，请等待下一次同步。": {
+    "ja": "ローカルキャッシュに本番コミットまたはメインのコミットが見つかりません。次回の同期をお待ちください。",
+    "en": "The production commit or the main commit is missing from the local cache. Wait for the next synchronization."
+  },
+  "根据最近一次同步的快照得出，不会访问远端。清理分支、合并等操作请在代码平台完成。": {
+    "ja": "直近の同期スナップショットに基づく結果で、リモートにはアクセスしません。ブランチの削除やマージはコードプラットフォームで行ってください。",
+    "en": "Derived from the latest synchronized snapshot without contacting the remote. Delete branches and merge on your code platform."
+  },
+  "欢迎，先创建管理员": {
+    "ja": "ようこそ。まず管理者を作成します",
+    "en": "Welcome. Create the administrator first"
+  },
+  "没有同步失败、超期计划、未合回的发布分支或可清理的分支。": {
+    "ja": "同期失敗、期限超過の計画、未反映のリリースブランチ、削除できるブランチはありません。",
+    "en": "No failed syncs, overdue plans, unmerged release branches or branches to clean up."
+  },
+  "登录后才能查看": {
+    "ja": "閲覧にログインを必須にする",
+    "en": "Require sign-in to view"
+  },
+  "登记线上正在运行的版本后，才能看出主干多了什么。": {
+    "ja": "本番で稼働中のバージョンを登録すると、メインとの差分を確認できます。",
+    "en": "Record the version running in production to see what main has added since."
+  },
+  "目前没有需要处理的事项": {
+    "ja": "現在、対応が必要な項目はありません",
+    "en": "Nothing needs action right now"
+  },
+  "线上版本有 {count} 个提交不在主干中（例如发布分支上的修复），下次发布前请确认已合回。": {
+    "ja": "本番バージョンにはメインに含まれないコミットが {count} 件あります（リリースブランチ上の修正など）。次回リリース前にメインへ反映済みか確認してください。",
+    "en": "Production has {count} commits that are not on main (for example fixes on a release branch). Confirm they are merged back before the next release."
+  },
+  "计划日期 {date}，已完成 {done} / {total} 个仓库": {
+    "ja": "予定日 {date}、{done} / {total} リポジトリ完了",
+    "en": "Planned for {date}; {done} / {total} repositories complete"
+  },
+  "设置码": {
+    "ja": "セットアップコード",
+    "en": "Setup code"
+  },
+  "设置码不正确。请在服务器上运行 ./gev -p setup-code 查看。": {
+    "ja": "セットアップコードが正しくありません。サーバーで ./gev -p setup-code を実行して確認してください。",
+    "en": "The setup code is incorrect. Run ./gev -p setup-code on the server to see it."
+  },
+  "访问控制": {
+    "ja": "アクセス制御",
+    "en": "Access control"
+  },
+  "请填写用户名（最多 150 个字符）。": {
+    "ja": "ユーザー名を入力してください（最大 150 文字）。",
+    "en": "Enter a username (up to 150 characters)."
+  },
+  "超过 {days} 天没有新提交，且仍有未合入的修改。请确认是继续还是放弃。": {
+    "ja": "{days} 日以上コミットがなく、未マージの変更が残っています。継続するか破棄するか確認してください。",
+    "en": "No commits for more than {days} days, with changes still unmerged. Decide whether to continue or abandon them."
+  },
+  "还没有项目。连接仓库并创建第一个项目，大约需要三步。": {
+    "ja": "まだプロジェクトがありません。リポジトリを接続して最初のプロジェクトを作成します（3 ステップ程度）。",
+    "en": "There are no projects yet. Connect repositories and create the first project in about three steps."
+  },
+  "这个项目还没有仓库。": {
+    "ja": "このプロジェクトにはまだリポジトリがありません。",
+    "en": "This project has no repositories yet."
+  },
+  "这些仓库的数据可能已经过时，下面的结论对它们不可靠。": {
+    "ja": "これらのリポジトリのデータは古い可能性があり、以下の結果は信頼できません。",
+    "en": "Data for these repositories may be out of date, so the conclusions below are unreliable for them."
+  },
+  "这些分支的提交已全部在主干中，删除不会丢失任何内容。": {
+    "ja": "これらのブランチのコミットはすべてメインに含まれており、削除しても何も失われません。",
+    "en": "Every commit on these branches is already on main; deleting them loses nothing."
+  },
+  "这是一个全新的实例。创建第一个管理员后，会带你连接仓库并建立第一个项目。": {
+    "ja": "新しいインスタンスです。最初の管理者を作成すると、リポジトリの接続と最初のプロジェクト作成へ案内します。",
+    "en": "This is a new instance. After you create the first administrator, you will be guided to connect repositories and create the first project."
+  },
+  "连接 GitHub、GitLab，或选择服务器上的本地 Git 目录。": {
+    "ja": "GitHub、GitLab に接続するか、サーバー上のローカル Git ディレクトリを選択します。",
+    "en": "Connect GitHub or GitLab, or choose a local Git directory on the server."
+  },
+  "连接已暂停，需要管理员重新检查凭据": {
+    "ja": "接続が一時停止中です。管理者による認証情報の再確認が必要です",
+    "en": "Connection paused; an administrator must re-check the credentials"
+  },
+  "通常是发布分支上的修复。不合回主干，下次发布会丢失这些修改。": {
+    "ja": "多くはリリースブランチ上の修正です。メインに反映しないと、次回リリースでこれらの変更が失われます。",
+    "en": "Usually fixes made on a release branch. Unless merged back to main, the next release loses them."
+  },
+  "长期没有进展的分支": {
+    "ja": "長期間進展のないブランチ",
+    "en": "Branches with no recent progress"
+  },
+  "需要处理": {
+    "ja": "要対応",
+    "en": "Needs action"
+  },
+  "非管理员账号只能查看；只有开启“登录后才能查看”时才需要创建。": {
+    "ja": "管理者以外のアカウントは閲覧のみです。「閲覧にログインを必須にする」をオンにした場合にのみ作成が必要です。",
+    "en": "Non-administrator accounts can only view. Create them only when “Require sign-in to view” is on."
+  },
+  "项目是一组仓库的看板，例如一个团队或一条产品线。": {
+    "ja": "プロジェクトは、チームや製品ラインなど、リポジトリのまとまりを表示するダッシュボードです。",
+    "en": "A project is a dashboard for a group of repositories, such as a team or a product line."
+  },
+  "/ 系统状态": {
+    "ja": "/ システム状態",
+    "en": "/ System Status"
+  },
+  "1. 是否已进主干": {
+    "ja": "1. メインブランチへの反映",
+    "en": "1. In main branch"
+  },
+  "2. 是否已进发布分支": {
+    "ja": "2. リリースブランチへの反映",
+    "en": "2. In release branch"
+  },
+  "3. 属于哪个发布计划": {
+    "ja": "3. 対象リリース計画",
+    "en": "3. Release plan"
+  },
+  "4. 是否已上线": {
+    "ja": "4. 本番反映状況",
+    "en": "4. Production status"
+  },
+  "CI 上线写入令牌": {
+    "ja": "CI デプロイ書き込みトークン",
+    "en": "CI deployment write token"
+  },
+  "CI 上线写入令牌（只写 POST /api/deployments）": {
+    "ja": "CI デプロイ書き込みトークン（POST /api/deployments 専用）",
+    "en": "CI deployment write token (write-only POST /api/deployments)"
+  },
+  "CI 自动回写": {
+    "ja": "CI 自動記録",
+    "en": "Recorded by CI"
+  },
+  "Tag 规则 ({pattern})": {
+    "ja": "タグルール ({pattern})",
+    "en": "Tag rule ({pattern})"
+  },
+  "Tag 通配符规则（例如 v*）": {
+    "ja": "タグのワイルドカードルール（例: v*）",
+    "en": "Tag glob pattern (e.g. v*)"
+  },
+  "Webhook 地址": {
+    "ja": "Webhook URL",
+    "en": "Webhook URL"
+  },
+  "Webhook 地址须为有效的 HTTPS 地址。": {
+    "ja": "Webhook URL は有効な HTTPS アドレスである必要があります。",
+    "en": "Webhook URL must be a valid HTTPS URL."
+  },
+  "{branch} 与 {target} 尚未完成比较。": {
+    "ja": "{branch} と {target} の比較はまだ完了していません。",
+    "en": "{branch} has not been compared with {target} yet."
+  },
+  "{branch} 与 {target} 没有共同历史，还没上线。": {
+    "ja": "{branch} と {target} に共通履歴はなく、まだ本番反映されていません。",
+    "en": "{branch} shares no history with {target} and is not in production yet."
+  },
+  "{branch} 已上线（{version}），但与 {target} 没有共同历史。": {
+    "ja": "{branch} は本番反映済み（{version}）ですが、{target} と共通履歴がありません。",
+    "en": "{branch} is in production ({version}), but shares no history with {target}."
+  },
+  "{branch} 已上线（{version}），但有 {count} 个提交还没合回 {target}。": {
+    "ja": "{branch} は本番反映済み（{version}）ですが、{count} 件のコミットがまだ {target} に戻されていません。",
+    "en": "{branch} is in production ({version}), but {count} commits are not merged back into {target} yet."
+  },
+  "{branch} 已从仓库删除，以下为历史快照记录。": {
+    "ja": "{branch} はリポジトリから削除されており、以下は過去のスナップショット記録です。",
+    "en": "{branch} was deleted from the repository; showing the historical snapshot."
+  },
+  "{branch} 是默认主干分支。": {
+    "ja": "{branch} はデフォルトのメインブランチです。",
+    "en": "{branch} is the default main branch."
+  },
+  "{branch} 是默认主干分支，当前最新提交已上线（{version}）。": {
+    "ja": "{branch} はデフォルトのメインブランチで、最新コミットは本番反映済み（{version}）です。",
+    "en": "{branch} is the default main branch, and its latest commit is in production ({version})."
+  },
+  "{branch} 有 {count} 个提交还没进 {target}（曾合并 PR {pr}），还没上线。": {
+    "ja": "{branch} にはまだ {target} に入っていないコミットが {count} 件あり（PR {pr} マージ履歴あり）、まだ本番反映されていません。",
+    "en": "{branch} has {count} commits not in {target} yet (previously merged PR {pr}), and is not in production yet."
+  },
+  "{branch} 有 {count} 个提交还没进 {target}，PR {pr} 等待合并，还没上线。": {
+    "ja": "{branch} にはまだ {target} に入っていないコミットが {count} 件あり、PR {pr} はマージ待ちで、まだ本番反映されていません。",
+    "en": "{branch} has {count} commits not in {target} yet, PR {pr} is waiting to merge, and it is not in production yet."
+  },
+  "{branch} 有 {count} 个提交还没进 {target}，还没上线。": {
+    "ja": "{branch} にはまだ {target} に入っていないコミットが {count} 件あり、まだ本番反映されていません。",
+    "en": "{branch} has {count} commits not in {target} yet, and is not in production yet."
+  },
+  "{branch} 的提交已全部进入 {target}，还没上线。": {
+    "ja": "{branch} のコミットはすべて {target} に入っていますが、まだ本番反映されていません。",
+    "en": "All commits in {branch} are in {target}, and it is not in production yet."
+  },
+  "{branch} 的提交已进入 {target}，PR {pr} 已合并，还没上线。": {
+    "ja": "{branch} のコミットは {target} に入っており、PR {pr} はマージ済みですが、まだ本番反映されていません。",
+    "en": "Commits in {branch} are in {target}, PR {pr} is merged, and it is not in production yet."
+  },
+  "{branch} 的提交已进入 {target}，已上线（{version}）。": {
+    "ja": "{branch} のコミットは {target} に入っており、本番反映済み（{version}）です。",
+    "en": "Commits in {branch} are in {target} and deployed to production ({version})."
+  },
+  "{count} 个仓库镜像": {
+    "ja": "{count} 個のリポジトリミラー",
+    "en": "{count} repository mirrors"
+  },
+  "{count} 分钟前更新": {
+    "ja": "{count} 分前に更新",
+    "en": "Updated {count}m ago"
+  },
+  "上线历史": {
+    "ja": "本番履歴",
+    "en": "Production History"
+  },
+  "上线历史与 MR 来源": {
+    "ja": "本番履歴と MR ソース",
+    "en": "Production history and MR source"
+  },
+  "上线自动化与主动通知": {
+    "ja": "本番記録の自動化と通知",
+    "en": "Deployment Automation & Notifications"
+  },
+  "上线进展链": {
+    "ja": "リリース進行チェーン",
+    "en": "Delivery progress chain"
+  },
+  "为选中仓库创建发布计划": {
+    "ja": "選択したリポジトリのリリース計画を作成",
+    "en": "Create release plan for selected repositories"
+  },
+  "主动通知 Webhook（兼容 Slack / Teams / 飞书）": {
+    "ja": "通知 Webhook（Slack / Teams / Feishu 対応）",
+    "en": "Notification Webhook (Slack / Teams / Feishu compatible)"
+  },
+  "仓库不存在。": {
+    "ja": "リポジトリが存在しません。",
+    "en": "Repository not found."
+  },
+  "仓库与分支": {
+    "ja": "リポジトリとブランチ",
+    "en": "Repositories & Branches"
+  },
+  "仓库尚未关联任何项目。": {
+    "ja": "リポジトリはどのプロジェクトにも関連付けられていません。",
+    "en": "Repository is not linked to any project."
+  },
+  "例如粘贴提交短哈希、feature/login 或 #12。": {
+    "ja": "コミットの短縮ハッシュ、feature/login、または #12 を貼り付けてください。",
+    "en": "Try pasting a commit short hash, feature/login, or #12."
+  },
+  "保存 Tag 规则": {
+    "ja": "タグルールを保存",
+    "en": "Save Tag rule"
+  },
+  "保存 Webhook": {
+    "ja": "Webhook を保存",
+    "en": "Save Webhook"
+  },
+  "保存上线自动化设置": {
+    "ja": "自動化設定を保存",
+    "en": "Save automation settings"
+  },
+  "保存全局默认值": {
+    "ja": "全体デフォルト値を保存",
+    "en": "Save global defaults"
+  },
+  "保存时区": {
+    "ja": "タイムゾーンを保存",
+    "en": "Save timezone"
+  },
+  "保存线上版本": {
+    "ja": "本番バージョンを保存",
+    "en": "Save production version"
+  },
+  "先登记当前线上版本": {
+    "ja": "まず現在の本番バージョンを登録",
+    "en": "Record current production version first"
+  },
+  "全局搜索：它上线了吗": {
+    "ja": "全体検索: 本番反映状況を確認",
+    "en": "Global Search: Is it in production?"
+  },
+  "全局线上版本 Tag 规则（可选，如 v*）": {
+    "ja": "全体の本番タグルール（任意、例: v*）",
+    "en": "Global production Tag pattern (optional, e.g. v*)"
+  },
+  "创建发布计划": {
+    "ja": "リリース計画を作成",
+    "en": "Create Release Plan"
+  },
+  "发布完成": {
+    "ja": "リリース完了",
+    "en": "Release Complete"
+  },
+  "合入目标": {
+    "ja": "マージ先ターゲット",
+    "en": "Merge Target"
+  },
+  "后台任务进程（Worker）": {
+    "ja": "バックグラウンドワーカー（Worker）",
+    "en": "Background Worker"
+  },
+  "失败 {count}": {
+    "ja": "失敗 {count}",
+    "en": "Failed {count}"
+  },
+  "失败的任务": {
+    "ja": "失敗したジョブ",
+    "en": "Failed Jobs"
+  },
+  "它上线了吗": {
+    "ja": "本番反映状況",
+    "en": "Is it in production?"
+  },
+  "实例时区": {
+    "ja": "インスタンスのタイムゾーン",
+    "en": "Instance Timezone"
+  },
+  "实际上线时间（留空为现在）": {
+    "ja": "実際の本番反映日時（空欄で現在時刻）",
+    "en": "Actual deployment time (leave blank for now)"
+  },
+  "尚未上线": {
+    "ja": "未反映",
+    "en": "Not in production yet"
+  },
+  "尚未上线，已纳入发布计划「{title}」（{date}）": {
+    "ja": "未反映、リリース計画「{title}」（{date}）に含まれています",
+    "en": "Not in production yet; included in release plan \"{title}\" ({date})"
+  },
+  "尚未合入主干 {branch}，尚未上线": {
+    "ja": "メインブランチ {branch} に未マージ、本番未反映",
+    "en": "Not merged into main branch {branch} yet; not in production"
+  },
+  "尚未记录心跳": {
+    "ja": "ハートビート未記録",
+    "en": "No heartbeat recorded yet"
+  },
+  "尚未记录线上版本": {
+    "ja": "本番未記録",
+    "en": "No production version recorded"
+  },
+  "尚未进主干（PR #{pr} 待合并）": {
+    "ja": "メイン未反映（PR #{pr} マージ待ち）",
+    "en": "Not in main yet (PR #{pr} pending)"
+  },
+  "尚未进主干（{branch}）": {
+    "ja": "メイン未反映（{branch}）",
+    "en": "Not in main yet ({branch})"
+  },
+  "尚未进发布分支": {
+    "ja": "リリースブランチ未反映",
+    "en": "Not in a release branch yet"
+  },
+  "展开分支列表": {
+    "ja": "ブランチ一覧を展開",
+    "en": "Expand branch list"
+  },
+  "已上线（{version} · {date}）": {
+    "ja": "本番反映済み（{version} · {date}）",
+    "en": "In production ({version} · {date})"
+  },
+  "已上线（{version}）": {
+    "ja": "本番反映済み（{version}）",
+    "en": "In production ({version})"
+  },
+  "已上线：{version}": {
+    "ja": "本番反映済み: {version}",
+    "en": "In production: {version}"
+  },
+  "已上线：{version}（{date}）": {
+    "ja": "本番反映済み: {version}（{date}）",
+    "en": "In production: {version} ({date})"
+  },
+  "已合入主干 {branch}，尚未上线": {
+    "ja": "メインブランチ {branch} にマージ済み、本番未反映",
+    "en": "Merged into main branch {branch}; not in production yet"
+  },
+  "已生成新部署写入令牌（仅显示一次）：": {
+    "ja": "新しいデプロイ書き込みトークンを生成しました（一度のみ表示）:",
+    "en": "Generated new deployment write token (shown once):"
+  },
+  "已记录上线，线上版本已更新。": {
+    "ja": "本番反映を記録し、本番バージョンを更新しました。",
+    "en": "Deployment recorded and production version updated."
+  },
+  "已进主干（{branch}）": {
+    "ja": "メイン反映済み（{branch}）",
+    "en": "In main ({branch})"
+  },
+  "已进入发布分支 {branch}，尚未上线": {
+    "ja": "リリースブランチ {branch} に反映済み、本番未反映",
+    "en": "In release branch {branch}; not in production yet"
+  },
+  "已进发布分支（{branch}）": {
+    "ja": "リリースブランチ反映済み（{branch}）",
+    "en": "In release branch ({branch})"
+  },
+  "已配置（留空不变）": {
+    "ja": "設定済み（空欄で変更なし）",
+    "en": "Configured (leave blank to keep)"
+  },
+  "异常 / 未上报": {
+    "ja": "異常 / 未報告",
+    "en": "Offline / Unreported"
+  },
+  "我确认此固定版本已在线上运行。": {
+    "ja": "この固定バージョンが本番で稼働していることを確認しました。",
+    "en": "I confirm this pinned version is running in production."
+  },
+  "执行失败": {
+    "ja": "実行失敗",
+    "en": "Execution failed"
+  },
+  "按 Tag 规则自动推断线上版本": {
+    "ja": "タグルールによる本番バージョンの自動推定",
+    "en": "Infer production version from Tag rule"
+  },
+  "按一条链展示提交、分支或 PR 的当前位置：是否已进主干 → 是否已进发布分支 → 属于哪个发布计划 → 是否已上线。": {
+    "ja": "コミット・ブランチ・PR の現在位置を一本のチェーンで表示します: メイン反映 → リリースブランチ反映 → リリース計画 → 本番反映。",
+    "en": "Track any commit, branch, or PR along one chain: in main → in release branch → release plan → in production."
+  },
+  "搜索仓库或分支": {
+    "ja": "リポジトリまたはブランチを検索",
+    "en": "Search repositories or branches"
+  },
+  "搜索仓库或分支，如 feature/login": {
+    "ja": "リポジトリまたはブランチを検索（例: feature/login）",
+    "en": "Search repositories or branches, e.g. feature/login"
+  },
+  "搜索目标分支": {
+    "ja": "ターゲットブランチを検索",
+    "en": "Search target branch"
+  },
+  "数据较旧": {
+    "ja": "データが古い",
+    "en": "Stale"
+  },
+  "数据较旧 {count}": {
+    "ja": "データが古い {count}",
+    "en": "Stale {count}"
+  },
+  "无独立发布分支": {
+    "ja": "個別リリースブランチなし",
+    "en": "No separate release branch"
+  },
+  "无连接令牌错误。": {
+    "ja": "接続トークンのエラーはありません。",
+    "en": "No connection token errors."
+  },
+  "时间": {
+    "ja": "日時",
+    "en": "Time"
+  },
+  "暂无失败任务": {
+    "ja": "失敗したジョブはありません",
+    "en": "No failed jobs"
+  },
+  "暂未纳入发布计划": {
+    "ja": "リリース計画未登録",
+    "en": "Not in a release plan yet"
+  },
+  "更新线上版本": {
+    "ja": "本番バージョンを更新",
+    "en": "Update Production Version"
+  },
+  "最近一次心跳：": {
+    "ja": "最終ハートビート: ",
+    "en": "Last heartbeat: "
+  },
+  "本地缓存中找不到线上提交或主干提交，请等待下一次同步。": {
+    "ja": "ローカルキャッシュに本番コミットまたはメインコミットが見つかりません。次の同期をお待ちください。",
+    "en": "Production or main commit is missing from local cache; wait for the next sync."
+  },
+  "来源分支与主要比较对象由系统自动推断。": {
+    "ja": "派生元ブランチと主比較対象はシステムが自動推定します。",
+    "en": "Source branch and primary comparison target are inferred automatically."
+  },
+  "查看技术证据与详细比较": {
+    "ja": "技術的根拠と詳細比較を表示",
+    "en": "View technical evidence & detailed comparisons"
+  },
+  "没有找到匹配的提交、分支或 PR": {
+    "ja": "一致するコミット、ブランチ、または PR が見つかりません",
+    "en": "No matching commit, branch, or PR found"
+  },
+  "生成随机令牌": {
+    "ja": "ランダムトークンを生成",
+    "en": "Generate random token"
+  },
+  "登记线上版本": {
+    "ja": "本番バージョンを登録",
+    "en": "Record Production Version"
+  },
+  "目录：{path} · 可用空间：{free}": {
+    "ja": "ディレクトリ: {path} · 空き容量: {free}",
+    "en": "Directory: {path} · Free space: {free}"
+  },
+  "确认上线并更新线上版本": {
+    "ja": "本番反映を確認して本番バージョンを更新",
+    "en": "Confirm deployment & update production version"
+  },
+  "粘贴提交哈希、分支名或 PR 编号（如 #12），查看它上线了吗": {
+    "ja": "コミットハッシュ、ブランチ名、または PR 番号（例: #12）を貼り付けて本番反映状況を確認",
+    "en": "Paste a commit hash, branch name, or PR number (e.g. #12) to check if it is in production"
+  },
+  "系统状态": {
+    "ja": "システム状態",
+    "en": "System Status"
+  },
+  "线上 Tag 规则": {
+    "ja": "本番タグルール",
+    "en": "Production Tag Rule"
+  },
+  "线上版本": {
+    "ja": "本番バージョン",
+    "en": "Production Version"
+  },
+  "线上版本 Tag 规则已保存。": {
+    "ja": "本番タグルールを保存しました。",
+    "en": "Production Tag rule saved."
+  },
+  "线上版本已记录。": {
+    "ja": "本番バージョンを記録しました。",
+    "en": "Production version recorded."
+  },
+  "线上版本概览": {
+    "ja": "本番一覧",
+    "en": "Production Overview"
+  },
+  "缓存目录磁盘空间": {
+    "ja": "キャッシュディレクトリのディスク使用量",
+    "en": "Cache Directory Disk Usage"
+  },
+  "缺少部署写入令牌。": {
+    "ja": "デプロイ書き込みトークンがありません。",
+    "en": "Missing deployment write token."
+  },
+  "自动推断（默认主干或开放 PR 目标）": {
+    "ja": "自動推定（デフォルトブランチまたはオープン PR のターゲット）",
+    "en": "Auto-infer (default main branch or open PR target)"
+  },
+  "自动推送每天早上的待处理摘要、发布当天的提醒与同步连续失败告警。": {
+    "ja": "毎朝の要対応サマリー、リリース当日のリマインダー、同期連続失敗アラートを自動送信します。",
+    "en": "Automatically pushes daily morning action digests, release-day reminders, and consecutive sync failure alerts."
+  },
+  "至少 12 位随机令牌": {
+    "ja": "12 文字以上のランダムトークン",
+    "en": "At least 12 characters"
+  },
+  "若匹配的 Tag 比已登记的线上版本更新，将自动视为当前线上版本。也可通过 POST /api/deployments 由 CI 自动回写。": {
+    "ja": "一致するタグが登録済み本番バージョンより新しい場合、自動的に現在の本番バージョンとみなします。CI から POST /api/deployments で自動記録することも可能です。",
+    "en": "If a matching Tag is newer than the recorded production deployment, it is automatically treated as current production. CI can also push via POST /api/deployments."
+  },
+  "计划日期": {
+    "ja": "予定日",
+    "en": "Scheduled Date"
+  },
+  "访问控制与时区": {
+    "ja": "アクセス制御とタイムゾーン",
+    "en": "Access Control & Timezone"
+  },
+  "请指定仓库。": {
+    "ja": "リポジトリを指定してください。",
+    "en": "Please specify a repository."
+  },
+  "请提供有效的提交哈希或已同步的分支 / Tag。": {
+    "ja": "有効なコミットハッシュまたは同期済みのブランチ / タグを指定してください。",
+    "en": "Please provide a valid commit hash or a synced branch / Tag."
+  },
+  "请确认名称或哈希是否正确，或等待下一次仓库同步。": {
+    "ja": "名前やハッシュが正しいか確認するか、次のリポジトリ同期をお待ちください。",
+    "en": "Verify the name or hash, or wait for the next repository sync."
+  },
+  "请选择或填写有效的 IANA 时区。": {
+    "ja": "有効な IANA タイムゾーンを選択または入力してください。",
+    "en": "Please select or enter a valid IANA timezone."
+  },
+  "输入分支名筛选": {
+    "ja": "ブランチ名で絞り込み",
+    "en": "Filter by branch name"
+  },
+  "输入提交哈希、分支名或 PR 编号": {
+    "ja": "コミットハッシュ、ブランチ名、または PR 番号を入力",
+    "en": "Enter a commit hash, branch name, or PR number"
+  },
+  "返回线上版本概览": {
+    "ja": "本番一覧に戻る",
+    "en": "Back to Production Overview"
+  },
+  "还没有登记线上版本": {
+    "ja": "本番バージョンがまだ登録されていません",
+    "en": "No production version recorded yet"
+  },
+  "连接令牌错误": {
+    "ja": "接続トークンエラー",
+    "en": "Connection Token Errors"
+  },
+  "部署写入令牌无效。": {
+    "ja": "デプロイ書き込みトークンが無効です。",
+    "en": "Invalid deployment write token."
+  },
+  "部署写入令牌长度须至少 12 位。": {
+    "ja": "デプロイ書き込みトークンは 12 文字以上である必要があります。",
+    "en": "Deployment write token must be at least 12 characters."
+  },
+  "错误摘要": {
+    "ja": "エラー概要",
+    "en": "Error Summary"
+  },
+  "项目不存在或未关联该仓库。": {
+    "ja": "プロジェクトが存在しないか、このリポジトリに関連付けられていません。",
+    "en": "Project not found or not linked to this repository."
+  },
+  "高级": {
+    "ja": "詳細設定",
+    "en": "Advanced"
+  },
+  "高级：全局默认同步与角色前缀": {
+    "ja": "詳細設定: 全体のデフォルト同期とロール接頭辞",
+    "en": "Advanced: Global default sync & role prefixes"
+  },
+  "默认使用全局设置（{seconds} 秒，发布前缀 {release}，功能前缀 {feature}）。仅需单独覆盖此仓库时展开修改。": {
+    "ja": "デフォルトで全体設定（{seconds} 秒、リリース接頭辞 {release}、機能接頭辞 {feature}）を使用します。このリポジトリのみ上書きする場合に展開してください。",
+    "en": "Uses global defaults ({seconds}s, release prefixes {release}, feature prefixes {feature}). Expand only to override for this repository."
+  },
+  "默认功能分支前缀（逗号分隔）": {
+    "ja": "デフォルト機能ブランチ接頭辞（カンマ区切り）",
+    "en": "Default feature branch prefixes (comma-separated)"
+  },
+  "默认发布分支前缀（逗号分隔）": {
+    "ja": "デフォルトリリースブランチ接頭辞（カンマ区切り）",
+    "en": "Default release branch prefixes (comma-separated)"
+  },
+  "默认同步间隔（秒）": {
+    "ja": "デフォルト同期間隔（秒）",
+    "en": "Default sync interval (seconds)"
+  },
+  "- {project}：{total} 项需要处理（{details}）": {
+    "ja": "- {project}: 要対応 {total} 件（{details}）",
+    "en": "- {project}: {total} items need action ({details})"
+  },
+  "[Git Easy View] 发布当天提醒：{title}（计划日期 {date}，已完成 {done} / {total} 个仓库）": {
+    "ja": "[Git Easy View] リリース当日リマインダー: {title}（予定日 {date}、完了 {done} / {total} リポジトリ）",
+    "en": "[Git Easy View] Release-day reminder: {title} (scheduled {date}, completed {done} / {total} repositories)"
+  },
+  "[Git Easy View] 同步连续失败：{repo}（尝试 {attempts} 次，状态：{status}）": {
+    "ja": "[Git Easy View] 同期の連続失敗: {repo}（試行 {attempts} 回、状態: {status}）",
+    "en": "[Git Easy View] Consecutive sync failures: {repo} (attempts: {attempts}, status: {status})"
+  },
+  "[Git Easy View] 每日待处理摘要（{today}）": {
+    "ja": "[Git Easy View] 日次要対応サマリー（{today}）",
+    "en": "[Git Easy View] Daily action digest ({today})"
+  },
+  "清除令牌": {
+    "ja": "トークンを削除",
+    "en": "Clear token"
+  },
+  "有新的分析请求尚未完成，仍显示上次快照（{date}）。": {
+    "ja": "新しい解析リクエストがまだ完了していないため、前回のスナップショット（{date}）を表示しています。",
+    "en": "A newer analysis request is still pending; showing the previous snapshot ({date})."
+  },
+  "{title}（{date}）": {
+    "ja": "{title}（{date}）",
+    "en": "{title} ({date})"
+  }
 }

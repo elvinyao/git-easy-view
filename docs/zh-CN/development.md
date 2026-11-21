@@ -4,9 +4,9 @@
 
 ## 发布管理实现
 
-`app/releases.py` 负责本番摘要和 MR 证据核验，`app/routes/releases.py` 提供公开 GET 与管理员/CSRF 保护的 POST。迁移 `0003` 新增 `git_tags`、`release_sources`、`release_plans`、`release_items`、`deployments`。上线历史只追加；当前本番取每个项目/仓库最新记录 ID。计划版本号防止重复/过期写入；项目写锁串行化本番记录。
+`app/releases.py` 负责线上版本摘要、Tag 规则推断和 MR 证据核验，`app/routes/releases.py` 提供公开 GET、管理员/CSRF 保护的 POST 以及只写令牌鉴权的 `POST /api/deployments`。迁移 `0003` 新增 `git_tags`、`release_sources`、`release_plans`、`release_items`、`deployments`。上线历史只追加；当前线上版本取每个项目/仓库最新记录（或更新的匹配 Tag）。计划版本号防止重复/过期写入；项目写锁串行化线上记录。
 
-Git 同步原子发布 branch/tag 快照，失败保留旧快照。可选本地 MR 来源独立获取平台记录，绑定或凭据变化使在途结果失效。仅新鲜、完整且与固定 SHA/具体 MR 匹配的证据确认合并，不根据分支名称猜测。完成状态由上线和合入两项计算；MR 核验不写本番历史。测试位于 `tests/test_releases.py`、`tests/test_release_tags.py`、`tests/test_releases_browser.py`。
+Git 同步原子发布 branch/tag 快照，失败保留旧快照。可选本地 MR 来源独立获取平台记录，绑定或凭据变化使在途结果失效。仅新鲜、完整且与固定 SHA/具体 MR 匹配的证据确认合并，不根据分支名称猜测。完成状态由上线和合入两项计算；MR 核验不写上线历史。测试位于 `tests/test_releases.py`、`tests/test_release_tags.py`、`tests/test_releases_browser.py` 与 `tests/test_subtractions_and_additions.py`。
 
 ## 1. 技术栈与目录
 
