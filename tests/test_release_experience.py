@@ -10,11 +10,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import (AuditEvent, Branch, BranchConfig, Deployment, GitTag, PlatformConnection,
-                        ProjectRepository, ReleaseItem, ReleasePlan, ReleaseSource, Repository, User,
+                        ProjectRepository, ReleaseItem, ReleasePlan, Repository, User,
                         utc_now)
 from app.providers import Repo, get_provider
 from test_pages import ProviderFixture, admin_pages, pages, post_form
-from test_providers import gh_repo, gl_repo
 from test_releases import activate, create_plan, plan_values, release_data
 
 
@@ -245,13 +244,8 @@ def test_success_redirects_report_safe_action_codes(client, app, release_data):
         current_id = session.scalar(select(Deployment.id).order_by(Deployment.id.desc()))
     response = post_form(client, production_path, current_id=str(current_id), rollback_id=str(first_id), notes="Reverted")
     assert response.headers["location"] == production_path + "?saved=rollback"
-    make_local(app, ids)
-    app.state.provider_factory = ProviderFixture
-    response = post_form(client, production_path + "/source", action="bind",
-                         connection_id=str(ids["connection"]), external_id="1")
-    assert response.headers["location"] == production_path + "?saved=source"
-    response = post_form(client, production_path + "/source", action="unbind")
-    assert response.headers["location"] == production_path + "?saved=unbound"
+    response = post_form(client, production_path + "/environment-rule", production_environment_pattern="prod-*")
+    assert response.headers["location"] == production_path + "?saved=environment_rule"
 
 
 def test_start_requires_tag_and_recovers_as_an_unsaved_form(client, app, release_data):
@@ -293,174 +287,3 @@ def test_production_failure_keeps_input_and_history_unchanged(client, app, relea
     assert response.context.get("form_values") == values
     with Session(app.state.engine) as session:
         assert session.scalar(select(Deployment)) is None
-
-
-def test_source_failure_recovers_selected_connection_and_manual_id(client, app, release_data):
-    ids = release_data
-    make_local(app, ids)
-    app.state.provider_factory = ProviderFixture
-    values = {"action": "bind", "connection_id": str(ids["connection"]), "external_id": "99999"}
-    response = post_form(client, f"/projects/{ids['project']}/production/{ids['repo']}/source", **values)
-    assert response.status_code == 400
-    assert response.context.get("form_kind") == "source"
-    assert response.context.get("form_values") == values
-    assert response.context.get("form_errors", {}).get("external_id")
-    with Session(app.state.engine) as session:
-        assert session.get(ReleaseSource, ids["repo"]) is None
-
-
-def test_remote_repository_lookup_is_explicit_and_bounded(client, app, release_data):
-    ids = release_data
-    make_local(app, ids)
-    fetched = []
-
-    class LargeProvider(ProviderFixture):
-        def repositories(self):
-            fetched.append(True)
-            for number in range(2005):
-                name = f"team/repo-{number}"
-                yield Repo(str(number), name, f"https://github.com/{name}",
-                           f"https://github.com/{name}.git", "main")
-
-    app.state.provider_factory = LargeProvider
-    base = f"/projects/{ids['project']}/production/{ids['repo']}"
-    assert client.get(base).status_code == 200
-    assert fetched == []
-    response = client.get(base + "/source/repositories", params={"connection_id": ids["connection"]})
-    assert response.status_code == 200
-    body = response.json()
-    assert len(body["repositories"]) == 2000 and body["incomplete"] is True
-    assert body["repositories"][0] == {"external_id": "0", "full_name": "team/repo-0", "default_branch": "main"}
-    assert fetched == [True]
-
-
-@pytest.mark.parametrize("kind,raw_repo", [("github", gh_repo), ("gitlab", gl_repo)])
-def test_source_lookup_stops_real_provider_pagination_after_result_limit(client, app, release_data, kind, raw_repo):
-    ids = release_data
-    make_local(app, ids)
-    with Session(app.state.engine) as session:
-        connection = session.get(PlatformConnection, ids["connection"])
-        connection.kind, connection.base_url = kind, f"https://{kind}.com"
-        session.commit()
-    requested_pages = []
-
-    def respond(request):
-        page = int(request.url.params.get("page", "1"))
-        requested_pages.append(page)
-        if page > 21:
-            return httpx.Response(503, text="DO-NOT-FETCH-AFTER-LIMIT")
-        rows = [raw_repo(number, f"team/repo-{number}")
-                for number in range((page - 1) * 100 + 1, page * 100 + 1)]
-        next_url = request.url.copy_set_param("page", str(page + 1))
-        headers = {"Link": f'<{next_url}>; rel="next"'} if kind == "github" else {"X-Next-Page": str(page + 1)}
-        return httpx.Response(200, headers=headers, json=rows)
-
-    @contextmanager
-    def factory(connection, token):
-        with httpx.Client(transport=httpx.MockTransport(respond)) as remote:
-            with get_provider(connection, token, client=remote) as provider:
-                yield provider
-
-    app.state.provider_factory = factory
-    response = client.get(f"/projects/{ids['project']}/production/{ids['repo']}/source/repositories",
-                          params={"connection_id": ids["connection"]})
-    assert response.status_code == 200, response.text
-    assert requested_pages == list(range(1, 22))
-    payload = response.json()
-    assert payload["incomplete"] is True and len(payload["repositories"]) == 2000
-    assert payload["repositories"][-1]["external_id"] == "2000"
-
-
-@pytest.mark.parametrize("kind,raw_repo", [("github", gh_repo), ("gitlab", gl_repo)])
-def test_lookup_failure_can_be_retried_without_mutating_source(client, app, release_data, kind, raw_repo):
-    ids = release_data
-    make_local(app, ids)
-    with Session(app.state.engine) as session:
-        connection = session.get(PlatformConnection, ids["connection"])
-        connection.kind, connection.base_url = kind, f"https://{kind}.com"
-        connection.encrypted_token = app.state.settings.encrypt_token("private-fixture-token")
-        session.add(ReleaseSource(repository_id=ids["repo"], connection_id=connection.id,
-                                  external_id="existing", full_name="team/existing", revision=3,
-                                  records=[{"id": "preserved"}]))
-        session.commit()
-    requests = []
-
-    def respond(request):
-        requests.append(request)
-        if len(requests) == 1:
-            return httpx.Response(503, text="private-fixture-token")
-        return httpx.Response(200, json=[raw_repo(1, "team/retry")])
-
-    @contextmanager
-    def factory(connection, token):
-        with httpx.Client(transport=httpx.MockTransport(respond)) as remote:
-            with get_provider(connection, token, client=remote) as provider:
-                yield provider
-
-    app.state.provider_factory = factory
-    path = f"/projects/{ids['project']}/production/{ids['repo']}/source/repositories"
-    failed = client.get(path, params={"connection_id": ids["connection"]}, headers={"Accept": "application/json"})
-    assert failed.status_code == 400
-    assert "private-fixture-token" not in failed.text
-    recovered = client.get(path, params={"connection_id": ids["connection"]})
-    assert recovered.status_code == 200 and recovered.json()["incomplete"] is False
-    assert recovered.json()["repositories"][0]["external_id"] == "1"
-    assert len(requests) == 2
-    with Session(app.state.engine) as session:
-        source = session.get(ReleaseSource, ids["repo"])
-        assert source.external_id == "existing" and source.revision == 3
-        assert source.records == [{"id": "preserved"}]
-        assert session.scalar(select(Deployment)) is None
-
-
-def test_source_lookup_rejects_disabled_connections_remote_repos_and_readers(client, app, release_data):
-    ids = release_data
-    app.state.provider_factory = ProviderFixture
-    path = f"/projects/{ids['project']}/production/{ids['repo']}/source/repositories"
-    assert client.get(path, params={"connection_id": ids["connection"]}).status_code == 400
-    make_local(app, ids)
-    with Session(app.state.engine) as session:
-        session.get(PlatformConnection, ids["connection"]).auth_disabled = True
-        session.commit()
-    assert client.get(path, params={"connection_id": ids["connection"]}).status_code == 400
-    with Session(app.state.engine) as session:
-        session.scalar(select(User).where(User.username == "alice")).is_admin = False
-        session.commit()
-    assert client.get(path, params={"connection_id": ids["connection"]}).status_code == 403
-
-
-@pytest.mark.parametrize("failure", ["exception", "url"])
-def test_lookup_reports_generic_localized_errors(client, app, release_data, failure):
-    ids = release_data
-    make_local(app, ids)
-
-    class BadProvider(ProviderFixture):
-        def repositories(self):
-            if failure == "exception":
-                raise RuntimeError("DO-NOT-EXPOSE-TOKEN")
-            return [Repo("1", "team/api", "https://evil.example/api", "https://evil.example/api.git", "main")]
-
-    app.state.provider_factory = BadProvider
-    response = client.get(f"/projects/{ids['project']}/production/{ids['repo']}/source/repositories",
-                          params={"connection_id": ids["connection"], "lang": "en"},
-                          headers={"Accept": "application/json"})
-    assert response.status_code == 400
-    assert response.json().get("detail")
-    assert "DO-NOT-EXPOSE" not in response.text and "evil.example" not in response.text
-
-
-def test_bind_revalidates_selected_external_identity(client, app, release_data):
-    ids = release_data
-    make_local(app, ids)
-
-    class ChangedIdentity(ProviderFixture):
-        def repository(self, external_id):
-            return Repo("different", "team/api", "https://github.com/team/api",
-                        "https://github.com/team/api.git", "main")
-
-    app.state.provider_factory = ChangedIdentity
-    response = post_form(client, f"/projects/{ids['project']}/production/{ids['repo']}/source",
-                         action="bind", connection_id=str(ids["connection"]), external_id="1")
-    assert response.status_code == 400
-    with Session(app.state.engine) as session:
-        assert session.get(ReleaseSource, ids["repo"]) is None

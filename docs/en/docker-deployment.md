@@ -126,9 +126,8 @@ Use the same command as your CI/CD deploy stage and treat nonzero exit as failur
 
 An administrator creates a project and connection, checks the connection, then imports repositories. The application performs remote reads only; limit the token's own permissions too:
 
-- GitHub fine-grained PAT: select repositories and grant Metadata read, Contents read, and Pull requests read. Discovery uses `/user/repos`; installation tokens are unsupported. Classic `repo` scope is broader than read-only. See [repository listing](https://docs.github.com/en/rest/repos/repos#list-repositories-for-the-authenticated-user), [PR API](https://docs.github.com/en/rest/pulls/pulls#list-pull-requests), and [PAT management](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens).
 - GitLab: `read_api` plus `read_repository`; token type and visibility depend on the instance's policies. See [official token scopes](https://docs.gitlab.com/security/tokens/access_token_scopes/).
-- GitHub Enterprise / self-managed GitLab: supply the HTTPS instance root; `/api/v3` / `/api/v4` forms are recognized. SSH Git and disabling TLS verification are unsupported.
+- Self-managed GitLab: supply the HTTPS instance root (`/api/v4` forms are recognized). SSH Git and disabling TLS verification are unsupported. Older servers without partial clone and CE/restricted scopes on Approvals/Pipelines/Environments degrade gracefully.
 
 Place a company CA at `runtime/ca/company-ca.pem` and configure `/etc/gev/ca/company-ca.pem` in the connection. Compose mounts this directory read-only. Restart the relevant services and recheck the connection after certificate changes.
 
@@ -156,17 +155,9 @@ Tokens are stored in the database with Fernet encryption. Preserve and back up `
 
 The worker checks queued jobs every second. Repository synchronization defaults to 300 seconds, configurable by administrators. Production accepts absolute SQLite file paths and still requires stable keys and Secure cookies.
 
-### 6.1 Mount local repositories
+### 6.1 GitLab Webhooks and reverse proxy
 
-Use an editor to add an existing host repository root to the relevant `runtime/local.env` (or `runtime/production.env`):
-
-```dotenv
-GEV_LOCAL_GIT_DIRECTORY=/Users/elvinyao/workspace
-```
-
-Apply it with `./gev up`; add `--no-build` for mapping-only changes after updating the image. Without this setting, an empty `runtime/local-repositories/` directory is used. The root is mounted read-only at `/data/local-git`, limiting the administrator's directory picker to that root. Docker Desktop must allow sharing the host directory; Linux permissions must allow directory traversal and reading Git files.
-
-The source directory is never used for cache writes or remote fetch/push. Synchronization copies local Git objects into `git-cache`. Do not point an existing source at another set of same-named repositories; preserve the directory structure during migration or create a new source.
+Generate a per-connection Webhook Secret on `/admin/connections/{id}`, then configure the public HTTPS URL `/api/webhooks/gitlab/{connection_id}` and Secret Token in GitLab Group or Project `Settings → Webhooks`. Ensure the reverse proxy forwards `X-Gitlab-Token` and `X-Gitlab-Event` headers with at least a 1 MiB body limit. With webhooks enabled, you can increase fallback polling intervals (e.g. 1800 seconds).
 
 ## 7. Daily operations and diagnosis
 

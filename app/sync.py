@@ -1,4 +1,4 @@
-"""Independent, generation-guarded Git and provider snapshots.
+"""Independent, generation-guarded GitLab API and blobless bare Git snapshots.
 
 No repository worktree is created. All history analysis uses captured immutable
 OIDs. Credentials live only in a worker's request context and askpass env.
@@ -13,12 +13,21 @@ from sqlalchemy import and_, or_, select, update
 from sqlalchemy.orm import Session
 
 from .db import make_engine
-from .git_service import GitService, ComparisonResult, clone_bare, fetch_bare, clone_local_bare, fetch_local_bare, _run
-from .jobs import TERMINAL, locked_repository, repository_lock
-from .models import Branch, BranchConfig, Comparison, PlatformConnection, PullRequest, Repository, SyncJob, utc_now
+from .git_service import GitService, ComparisonResult, clone_bare, fetch_bare, _run
+from .jobs import TERMINAL, locked_repository, normalize_scope, repository_lock
+from .models import (
+    Branch,
+    BranchConfig,
+    Comparison,
+    GitLabDeployment,
+    PlatformConnection,
+    PullRequest,
+    Repository,
+    SyncJob,
+    utc_now,
+)
 from .providers import AuthenticationError, RateLimitError, get_provider, validate_remote_url
 from .providers.base import Provider
-from .providers.local import LocalProvider
 from .relations import BranchRef, PullRequestRef, RULE_VERSION, infer_source_candidates, manual_source_claim, planned_targets
 
 
@@ -53,8 +62,7 @@ def credential_environment(connection, token):
         helper = Path(directory) / "askpass"
         helper.write_text('#!/bin/sh\ncase "$1" in\n*Username*) printf "%s\\n" "$GEV_GIT_USERNAME" ;;\n*) printf "%s\\n" "$GEV_GIT_TOKEN" ;;\nesac\n')
         helper.chmod(0o700)
-        env = {"GIT_ASKPASS": str(helper), "GEV_GIT_TOKEN": token or "",
-               "GEV_GIT_USERNAME": "x-access-token" if connection.kind == "github" else "oauth2"}
+        env = {"GIT_ASKPASS": str(helper), "GEV_GIT_TOKEN": token or "", "GEV_GIT_USERNAME": "oauth2"}
         if connection.ca_bundle_path:
             env["GIT_SSL_CAINFO"] = connection.ca_bundle_path
         yield env
@@ -97,59 +105,196 @@ def _connection_guard(session, captured):
     return current
 
 
-def _api_snapshot(engine, job, connection, token, provider_factory):
+def _apply_pipelines_to_db(session: Session, repo: Repository, pipelines: list) -> None:
+    if pipelines is None:
+        return
+    by_sha_ref: dict[tuple[str, str], object] = {}
+    by_sha: dict[str, object] = {}
+    for item in pipelines:
+        if item.sha and item.ref:
+            by_sha_ref.setdefault((item.sha, item.ref), item)
+        if item.sha:
+            by_sha.setdefault(item.sha, item)
+    live_branches = session.scalars(
+        select(Branch).where(Branch.repository_id == repo.id, Branch.deleted.is_(False))
+    ).all()
+    for branch in live_branches:
+        if not branch.head_oid:
+            continue
+        matched = by_sha_ref.get((branch.head_oid, branch.name)) or by_sha.get(branch.head_oid)
+        if matched is not None:
+            branch.pipeline_status = matched.status
+            branch.pipeline_url = matched.web_url
+            branch.pipeline_oid = branch.head_oid
+            branch.pipeline_updated_at = matched.updated_at
+        elif branch.pipeline_oid and branch.pipeline_oid != branch.head_oid:
+            branch.pipeline_status = None
+            branch.pipeline_url = None
+            branch.pipeline_oid = None
+            branch.pipeline_updated_at = None
+    open_prs = session.scalars(
+        select(PullRequest).where(
+            PullRequest.repository_id == repo.id,
+            PullRequest.state.in_(("open", "opened")),
+        )
+    ).all()
+    for pr in open_prs:
+        if not pr.source_oid:
+            continue
+        matched = by_sha.get(pr.source_oid)
+        if matched is not None:
+            pr.pipeline_status = matched.status
+            if matched.web_url:
+                pr.pipeline_url = matched.web_url
+
+
+def _generations_have_only_scopes(
+    session: Session,
+    repository_id: int,
+    after_generation: int,
+    up_to_generation: int,
+    allowed_scopes: tuple[str, ...],
+) -> bool:
+    if up_to_generation <= after_generation:
+        return True
+    rows = session.execute(
+        select(SyncJob.generation, SyncJob.parameters).where(
+            SyncJob.repository_id == repository_id,
+            SyncJob.kind == "sync",
+            SyncJob.generation > after_generation,
+            SyncJob.generation <= up_to_generation,
+        )
+    ).all()
+    if not rows:
+        return False
+    covered = set()
+    for generation, params in rows:
+        if normalize_scope((params or {}).get("scope")) not in allowed_scopes:
+            return False
+        covered.add(generation)
+    return len(covered) == (up_to_generation - after_generation)
+
+
+def _upsert_deployments(session: Session, repo: Repository, deployments: list, fetched_at) -> None:
+    if not deployments:
+        return
+    existing = {
+        row.external_id: row
+        for row in session.scalars(select(GitLabDeployment).where(GitLabDeployment.repository_id == repo.id))
+    }
+    for dep in deployments:
+        row = existing.get(dep.external_id)
+        if row is None:
+            row = GitLabDeployment(repository_id=repo.id, external_id=dep.external_id)
+            session.add(row)
+            existing[dep.external_id] = row
+        row.environment_name = dep.environment_name
+        row.environment_tier = dep.environment_tier
+        row.ref_name = dep.ref_name
+        row.is_tag = bool(dep.is_tag)
+        row.commit_oid = dep.commit_oid
+        row.deployed_at = dep.deployed_at
+        row.web_url = dep.web_url
+        row.triggered_by = dep.triggered_by
+        row.fetched_at = fetched_at
+
+
+def _api_snapshot(engine, job, connection, token, provider_factory, *, scope: str = "full"):
+    from .releases import production_environment_pattern
+
+    scope = normalize_scope(scope)
     with Session(engine) as session:
         repo = session.get(Repository, job.repository_id)
         started = utc_now()
         since = min(value for value in (started - timedelta(days=90), repo.api_synced_at, job.history_since) if value is not None)
-        external_id, kind = repo.external_id, connection.kind
+        external_id = repo.external_id
+        env_pattern = production_environment_pattern(session, repo.id)
+
+    metadata = None
+    records = None
+    pipelines = None
+    deployments = None
+
     with provider_factory(connection, token) as provider:
-        metadata = provider.repository(external_id)
-        if metadata.external_id != external_id:
-            raise ValueError("Provider repository identity changed")
-        if kind != "local":
+        if scope in ("full", "api"):
+            metadata = provider.repository(external_id)
+            if metadata.external_id != external_id:
+                raise ValueError("Provider repository identity changed")
             validate_remote_url(metadata.clone_url, provider.web_root)
             validate_remote_url(metadata.web_url, provider.web_root)
-        kwargs = {"full_name": metadata.full_name} if kind == "github" else {}
-        records = list(provider.pull_requests(external_id, since, **kwargs))
+            records = list(provider.pull_requests(external_id, since))
+        if scope in ("full", "api", "pipelines") and hasattr(provider, "pipelines"):
+            pipelines = list(provider.pipelines(external_id))
+        if scope in ("full", "api", "deployments") and hasattr(provider, "production_deployments"):
+            deployments = list(provider.production_deployments(external_id, env_pattern))
+
     # Full traversal completed. Publish all records and coverage together.
     with Session(engine) as session:
         repo = _guard(session, job)
         _connection_guard(session, connection)
-        repo.full_name, repo.name = metadata.full_name, metadata.full_name.rsplit("/", 1)[-1]
-        repo.web_url, repo.clone_url, repo.default_branch = metadata.web_url, metadata.clone_url, metadata.default_branch
-        repo_map = {r.external_id: r.id for r in session.scalars(select(Repository).where(Repository.connection_id == connection.id))}
-        seen = set()
-        for record in records:
-            row = session.scalar(select(PullRequest).where(PullRequest.connection_id == connection.id,
-                                                          PullRequest.external_id == record.external_id))
-            if row is None:
-                row = PullRequest(connection_id=connection.id, external_id=record.external_id, repository_id=repo.id)
-                session.add(row)
-            seen.add(record.external_id)
-            for attr in ("title", "web_url", "state", "source_branch", "source_oid", "target_branch", "merge_oid", "updated_at", "merged_at"):
-                setattr(row, attr, getattr(record, attr))
-            row.source_external_repo_id, row.target_external_repo_id = record.source_repo_id, record.target_repo_id
-            row.source_repository_id = repo_map.get(record.source_repo_id)
-            row.target_repository_id = repo_map.get(record.target_repo_id)
-            row.fetched_at, row.api_generation = started, job.generation
-        for old in session.scalars(select(PullRequest).where(PullRequest.repository_id == repo.id,
-                                     PullRequest.state.in_(("open", "opened")))):
-            if old.external_id not in seen:
-                old.state, old.fetched_at, old.api_generation = "unknown", started, job.generation
-        repo.api_synced_at, repo.api_generation, repo.api_error = (None if kind == "local" else started), job.generation, None
-        repo.api_coverage_since = None if kind == "local" else min(since, repo.api_coverage_since) if repo.api_coverage_since else since
+        if metadata is not None:
+            repo.full_name, repo.name = metadata.full_name, metadata.full_name.rsplit("/", 1)[-1]
+            repo.web_url, repo.clone_url, repo.default_branch = metadata.web_url, metadata.clone_url, metadata.default_branch
+        if records is not None:
+            repo_map = {r.external_id: r.id for r in session.scalars(select(Repository).where(Repository.connection_id == connection.id))}
+            seen = set()
+            for record in records:
+                row = session.scalar(select(PullRequest).where(PullRequest.connection_id == connection.id,
+                                                              PullRequest.external_id == record.external_id))
+                if row is None:
+                    row = PullRequest(connection_id=connection.id, external_id=record.external_id, repository_id=repo.id)
+                    session.add(row)
+                seen.add(record.external_id)
+                for attr in (
+                    "title", "web_url", "state", "source_branch", "source_oid",
+                    "target_branch", "merge_oid", "updated_at", "merged_at",
+                    "iid", "draft", "has_conflicts", "detailed_merge_status",
+                    "blocking_discussions_resolved", "author_username",
+                    "approved", "approvals_count", "approvals_required",
+                    "pipeline_status", "pipeline_url",
+                ):
+                    setattr(row, attr, getattr(record, attr))
+                row.reviewers = list(getattr(record, "reviewers", ()) or ())
+                row.source_external_repo_id, row.target_external_repo_id = record.source_repo_id, record.target_repo_id
+                row.source_repository_id = repo_map.get(record.source_repo_id)
+                row.target_repository_id = repo_map.get(record.target_repo_id)
+                row.fetched_at, row.api_generation = started, job.generation
+            for old in session.scalars(select(PullRequest).where(PullRequest.repository_id == repo.id,
+                                         PullRequest.state.in_(("open", "opened")))):
+                if old.external_id not in seen:
+                    old.state, old.fetched_at, old.api_generation = "unknown", started, job.generation
+            repo.api_coverage_since = min(since, repo.api_coverage_since) if repo.api_coverage_since else since
+        if pipelines is not None:
+            _apply_pipelines_to_db(session, repo, pipelines)
+        if deployments is not None:
+            _upsert_deployments(session, repo, deployments, started)
+        if scope in ("full", "api"):
+            repo.api_synced_at, repo.api_generation, repo.api_error = started, job.generation, None
+        elif (
+            repo.api_synced_at is not None
+            and not repo.api_error
+            and _generations_have_only_scopes(
+                session, repo.id, repo.api_generation, job.generation, ("pipelines", "deployments")
+            )
+        ):
+            repo.api_generation = job.generation
+        if (
+            scope != "full"
+            and repo.git_synced_at is not None
+            and not repo.sync_error
+            and _generations_have_only_scopes(
+                session, repo.id, repo.snapshot_generation, job.generation, ("api", "pipelines", "deployments")
+            )
+        ):
+            repo.snapshot_generation = job.generation
         session.commit()
+    return pipelines
 
 
 def _refresh_cache(settings, repo, connection, token, *, local_source=None, fetch=fetch_bare, clone=clone_bare):
     path = cache_path(settings, repo.id)
     path.parent.mkdir(parents=True, exist_ok=True)
-    local = connection.kind == "local"
-    if local:
-        source = LocalProvider(connection, settings.local_git_root).repository(repo.external_id).clone_url
-        clone, fetch = clone_local_bare, fetch_local_bare
-    elif local_source is None:
+    if local_source is None:
         with Provider(connection, token) as provider:
             source = validate_remote_url(repo.clone_url, provider.web_root)
     else:
@@ -158,13 +303,13 @@ def _refresh_cache(settings, repo, connection, token, *, local_source=None, fetc
         if not path.exists():
             with tempfile.TemporaryDirectory(prefix=f".{repo.id}-clone-", dir=path.parent) as directory:
                 staged = Path(directory) / "repository.git"
-                clone(source, staged, env=env, allow_file_transport=local or local_source is not None)
+                clone(source, staged, env=env, allow_file_transport=local_source is not None)
                 staged.rename(path)
         else:
             # Revalidate approved metadata every time, including renamed repos;
             # never trust an on-disk origin changed outside the application.
             _run(["-C", str(path), "config", "remote.origin.url", source])
-            fetch(path, env=env, allow_file_transport=local or local_source is not None)
+            fetch(path, env=env, allow_file_transport=local_source is not None)
     return GitService(path)
 
 
@@ -241,7 +386,7 @@ def _analyze(engine, job, git):
     return heads, evidence, calculated.values()
 
 
-def _publish_git(engine, job, connection, heads, evidence, comparisons, tags=None):
+def _publish_git(engine, job, connection, heads, evidence, comparisons, tags=None, pipelines=None):
     with Session(engine) as session:
         repo = _guard(session, job)
         _connection_guard(session, connection)
@@ -250,6 +395,7 @@ def _publish_git(engine, job, connection, heads, evidence, comparisons, tags=Non
         for name, row in branches.items():
             if name not in live:
                 row.deleted, row.head_oid, row.commit_time, row.source_candidates = True, None, None, []
+                row.pipeline_status, row.pipeline_url, row.pipeline_oid, row.pipeline_updated_at = None, None, None, None
                 row.snapshot_generation = job.generation
         for head in heads:
             row = branches.get(head.name)
@@ -257,6 +403,8 @@ def _publish_git(engine, job, connection, heads, evidence, comparisons, tags=Non
                 row = Branch(repository_id=repo.id, name=head.name)
                 session.add(row)
                 branches[head.name] = row
+            if row.head_oid != head.oid and row.pipeline_oid != head.oid:
+                row.pipeline_status, row.pipeline_url, row.pipeline_oid, row.pipeline_updated_at = None, None, None, None
             row.head_oid, row.commit_time, row.deleted = head.oid, head.commit_time, False
             row.source_candidates, row.snapshot_generation = evidence[head.name], job.generation
         session.flush()
@@ -278,6 +426,8 @@ def _publish_git(engine, job, connection, heads, evidence, comparisons, tags=Non
                     setattr(row, key, value)
                 row.deleted = False
                 session.add(row)
+        if pipelines is not None:
+            _apply_pipelines_to_db(session, repo, pipelines)
         session.commit()
 
 
@@ -319,10 +469,6 @@ def execute_job(job_id, *, settings, provider_factory=get_provider, local_source
             repository_id = job.repository_id
         with repository_lock(settings, repository_id):
             with Session(engine, expire_on_commit=False) as session:
-                # enqueue_sync merges backfill windows while holding this row
-                # lock. Read the job only after acquiring it, so a request
-                # merged just before we start cannot be lost to an identity-map
-                # copy loaded before the lock.
                 repo = locked_repository(session, repository_id)
                 job = session.get(SyncJob, job_id)
                 if job is None or job.status in TERMINAL or (job.retry_at and job.retry_at > utc_now()):
@@ -332,7 +478,7 @@ def execute_job(job_id, *, settings, provider_factory=get_provider, local_source
                     job.status, job.finished_at = "superseded", utc_now()
                     session.commit()
                     return
-                if job.kind == "sync" and connection.auth_disabled:
+                if job.kind == "sync" and (connection.auth_disabled or connection.kind != "gitlab"):
                     job.status, job.finished_at = "auth_failed", utc_now()
                     session.commit()
                     return
@@ -346,6 +492,7 @@ def execute_job(job_id, *, settings, provider_factory=get_provider, local_source
                 session.commit()
             errors = []
             superseded = False
+            scope = normalize_scope((job.parameters or {}).get("scope")) if job.kind == "sync" else "full"
             with heartbeat(engine, job.id, settings.heartbeat_interval_seconds):
                 if job.kind == "comparison":
                     try:
@@ -365,18 +512,24 @@ def execute_job(job_id, *, settings, provider_factory=get_provider, local_source
                     except Exception:
                         token = None
                         errors.append(AuthenticationError("Stored credential cannot be decrypted"))
-                    for field in ("api_error", "sync_error"):
+                    phases = ("api_error", "sync_error") if scope == "full" else ("api_error",)
+                    fetched_pipelines = None
+                    for field in phases:
                         try:
                             if errors and isinstance(errors[0], AuthenticationError) and connection.encrypted_token and token is None:
                                 raise errors[0]
                             if field == "api_error":
-                                factory = (lambda connection, token: LocalProvider(connection, settings.local_git_root)) if connection.kind == "local" else provider_factory
-                                _api_snapshot(engine, job, connection, token, factory)
+                                fetched_pipelines = _api_snapshot(
+                                    engine, job, connection, token, provider_factory, scope=scope
+                                )
                             else:
                                 with Session(engine) as session:
                                     repo = session.get(Repository, repository_id)
                                 git = _refresh_cache(settings, repo, connection, token, local_source=local_source, fetch=fetch, clone=clone)
-                                _publish_git(engine, job, connection, *_analyze(engine, job, git), tags=git.tags())
+                                _publish_git(
+                                    engine, job, connection, *_analyze(engine, job, git),
+                                    tags=git.tags(), pipelines=fetched_pipelines,
+                                )
                         except Superseded:
                             superseded = True
                             break

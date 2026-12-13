@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% from 'project_commit.html' import ci_pill with context %}
 {% block title %}{{ t('它上线了吗') }}{% if search_query %} · {{ search_query }}{% endif %}{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="/static/project.css">{% endblock %}
 {% block content %}
@@ -6,18 +7,18 @@
   <header class="page-heading">
     <div>
       <h1>{{ t('它上线了吗') }}</h1>
-      <p class="muted">{{ t('按一条链展示提交、分支或 PR 的当前位置：是否已进主干 → 是否已进发布分支 → 属于哪个发布计划 → 是否已上线。') }}</p>
+      <p class="muted">{{ t('按一条链展示提交、分支或 GitLab MR 的当前位置：是否已进主干 → 是否已进发布分支 → 属于哪个发布计划 → 是否已上线。') }}</p>
     </div>
   </header>
   {% if not search_query %}
     <section class="empty panel">
-      <h2>{{ t('输入提交哈希、分支名或 PR 编号') }}</h2>
-      <p>{{ t('例如粘贴提交短哈希、feature/login 或 #12。') }}</p>
+      <h2>{{ t('输入提交哈希、分支名或 MR 编号') }}</h2>
+      <p>{{ t('例如粘贴提交短哈希、feature/login 或 !12。') }}</p>
     </section>
   {% elif not results %}
     <section class="empty panel">
-      <h2>{{ t('没有找到匹配的提交、分支或 PR') }}</h2>
-      <p>{{ t('请确认名称或哈希是否正确，或等待下一次仓库同步。') }}</p>
+      <h2>{{ t('没有找到匹配的提交、分支或 MR') }}</h2>
+      <p>{{ t('请确认名称、MR 编号或哈希是否正确，或等待下一次仓库同步。') }}</p>
     </section>
   {% else %}
     <div class="search-results">
@@ -25,9 +26,17 @@
         <article class="panel search-result-card" data-search-result>
           <header class="search-result-header">
             <div>
-              <span class="eyebrow">{{ item.repository.full_name }}</span>
+              <span class="eyebrow">
+                {{ item.repository.full_name }}
+                {% if item.external_url %} · <a href="{{ item.external_url }}" target="_blank" rel="noopener noreferrer">GitLab ↗</a>{% endif %}
+              </span>
               <h2><a href="{{ item.href }}">{{ item.label }}</a></h2>
               {% if item.subtitle %}<p class="muted">{{ item.subtitle }}</p>{% endif %}
+              <div class="overview-branch-tags">
+                {{ ci_pill(item.pipeline_status, item.pipeline_url, item.repository.connection) }}
+                {% if item.draft %}<span class="mr-chip mr-draft">Draft</span>{% endif %}
+                {% if item.has_conflicts %}<span class="mr-chip mr-conflict">{{ t('冲突') }}</span>{% endif %}
+              </div>
             </div>
             <span class="badge {{ 'healthy' if item.deployed else 'attention' }}">{{ t(item.conclusion) }}</span>
           </header>

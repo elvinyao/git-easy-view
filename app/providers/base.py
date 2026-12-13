@@ -1,8 +1,9 @@
-"""Safe, bounded REST access and normalized provider data."""
+"""Safe, bounded GitLab REST API access and normalized provider data."""
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
+from fnmatch import fnmatchcase
 from typing import Any
 from urllib.parse import unquote, urlsplit
 
@@ -47,6 +48,55 @@ class PR:
     merge_oid: str | None
     updated_at: datetime | None
     merged_at: datetime | None
+    iid: int | None = None
+    draft: bool = False
+    has_conflicts: bool = False
+    detailed_merge_status: str | None = None
+    blocking_discussions_resolved: bool | None = None
+    author_username: str | None = None
+    reviewers: tuple[str, ...] = ()
+    approved: bool | None = None
+    approvals_count: int | None = None
+    approvals_required: int | None = None
+    pipeline_status: str | None = None
+    pipeline_url: str | None = None
+
+
+@dataclass(frozen=True)
+class Pipeline:
+    external_id: str
+    ref: str | None
+    sha: str | None
+    status: str
+    web_url: str | None
+    updated_at: datetime | None
+
+
+@dataclass(frozen=True)
+class EnvironmentDeployment:
+    external_id: str
+    environment_name: str
+    environment_tier: str | None
+    ref_name: str
+    is_tag: bool
+    commit_oid: str
+    deployed_at: datetime
+    web_url: str | None = None
+    triggered_by: str | None = None
+
+
+def is_production_environment(name: str, tier: str | None = None, pattern: str = "") -> bool:
+    """Match GitLab production environments via explicit glob pattern or built-in defaults."""
+    normalized = (name or "").strip().lower()
+    if not normalized:
+        return False
+    raw_pattern = (pattern or "").strip()
+    if raw_pattern:
+        patterns = [part.strip().lower() for part in raw_pattern.replace("\n", ",").split(",") if part.strip()]
+        return any(fnmatchcase(normalized, p) for p in patterns)
+    if (tier or "").strip().lower() == "production":
+        return True
+    return normalized in {"prod", "production"} or normalized.startswith(("prod-", "prod/", "prod_", "production-", "production/", "production_"))
 
 
 def identity(value: Any, label: str) -> str:
@@ -57,6 +107,14 @@ def identity(value: Any, label: str) -> str:
 
 def optional_identity(value: Any) -> str | None:
     return None if value is None else identity(value, "repository identity")
+
+
+def optional_int(value: Any) -> int | None:
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        return None
+    return value
 
 
 def required_string(value: Any, label: str) -> str:
@@ -133,24 +191,16 @@ class Provider:
         self.connection = connection
         self.token = token
         self.kind = connection.kind
-        origin, path, _ = _url_parts(connection.base_url)
-        if self.kind == "github":
-            if origin == "https://github.com" and not path:
-                self.web_root, self.api_root = origin, "https://api.github.com"
-            elif origin == "https://api.github.com" and not path:
-                self.web_root, self.api_root = "https://github.com", origin
-            else:
-                path = path.removesuffix("/api/v3")
-                self.web_root = origin + path
-                self.api_root = self.web_root + "/api/v3"
-        elif self.kind == "gitlab":
-            path = path.removesuffix("/api/v4")
-            self.web_root = origin + path
-            self.api_root = self.web_root + "/api/v4"
-        else:
+        if self.kind != "gitlab":
             raise ProviderError("Unsupported provider kind")
+        origin, path, _ = _url_parts(connection.base_url)
+        path = path.removesuffix("/api/v4")
+        self.web_root = origin + path
+        self.api_root = self.web_root + "/api/v4"
         self._owns_client = client is None
-        self.client = client if client is not None else httpx.Client(verify=connection.ca_bundle_path or True, timeout=self.timeout, follow_redirects=False)
+        self.client = client if client is not None else httpx.Client(
+            verify=connection.ca_bundle_path or True, timeout=self.timeout, follow_redirects=False
+        )
 
     def close(self) -> None:
         if self._owns_client:
@@ -182,12 +232,11 @@ class Provider:
             raise ProviderError("Provider pagination changed endpoint")
         return url
 
-    def _request(self, url: str, params: dict | None = None) -> httpx.Response:
+    def _request(self, url: str, params: dict | None = None, *, allow_optional_missing: bool = False) -> httpx.Response | None:
         self._validated_api_url(url)
         headers = {"Accept": "application/json"}
         if self.token:
-            headers["Authorization" if self.kind == "github" else "PRIVATE-TOKEN"] = (
-                f"Bearer {self.token}" if self.kind == "github" else self.token)
+            headers["PRIVATE-TOKEN"] = self.token
         try:
             response = self.client.get(url, params=params, headers=headers, timeout=self.timeout, follow_redirects=False)
         except httpx.HTTPError:
@@ -198,10 +247,7 @@ class Provider:
             raise ProviderError("Provider redirect rejected")
         if response.status_code == 401:
             raise AuthenticationError("Provider credential rejected")
-        secondary_limit = (response.status_code == 403 and self.kind == "github" and
-                           ("secondary rate limit" in response.content[:4096].decode("utf-8", "ignore").lower()
-                            or "abuse detection" in response.content[:4096].decode("utf-8", "ignore").lower()))
-        if response.status_code == 429 or secondary_limit or (response.status_code == 403 and (
+        if response.status_code == 429 or (response.status_code == 403 and (
                 response.headers.get("x-ratelimit-remaining") == "0" or "retry-after" in response.headers)):
             retry_after = response.headers.get("retry-after")
             retry_at = None
@@ -214,11 +260,12 @@ class Provider:
                         retry_at = parsedate_to_datetime(retry_after).astimezone(timezone.utc)
                     except (ValueError, TypeError, OverflowError):
                         pass
-            if response.headers.get("x-ratelimit-reset", "").isdecimal():
-                retry_at = datetime.fromtimestamp(int(response.headers["x-ratelimit-reset"]), timezone.utc)
-            if secondary_limit and seconds is None:
-                seconds = 60
+            reset = response.headers.get("ratelimit-reset") or response.headers.get("x-ratelimit-reset") or ""
+            if reset.isdecimal():
+                retry_at = datetime.fromtimestamp(int(reset), timezone.utc)
             raise RateLimitError(seconds, retry_at)
+        if allow_optional_missing and response.status_code in (403, 404):
+            return None
         if response.status_code == 403:
             raise AuthenticationError("Provider access forbidden")
         if not 200 <= response.status_code < 300:
@@ -258,18 +305,17 @@ class Provider:
         links = response.links
         if "next" in links:
             return links["next"]["url"]
-        if self.kind == "gitlab":
-            page = response.headers.get("x-next-page")
-            if page:
-                if not page.isdecimal() or int(page) < 1:
-                    raise ProviderError("Invalid provider next page")
-                return str(httpx.URL(current_url).copy_set_param("page", page))
-            current = response.headers.get("x-page")
-            total = response.headers.get("x-total-pages")
-            if current and total and current.isdecimal() and total.isdecimal() and int(current) < int(total):
-                raise ProviderError("Provider pagination headers are inconsistent")
-            if "x-next-page" in response.headers:
-                return None
+        page = response.headers.get("x-next-page")
+        if page:
+            if not page.isdecimal() or int(page) < 1:
+                raise ProviderError("Invalid provider next page")
+            return str(httpx.URL(current_url).copy_set_param("page", page))
+        current = response.headers.get("x-page")
+        total = response.headers.get("x-total-pages")
+        if current and total and current.isdecimal() and total.isdecimal() and int(current) < int(total):
+            raise ProviderError("Provider pagination headers are inconsistent")
+        if "x-next-page" in response.headers:
+            return None
         if page_size >= per_page:
             current_page = int(httpx.URL(current_url).params.get("page", "1"))
             return str(httpx.URL(current_url).copy_set_param("page", str(current_page + 1)))

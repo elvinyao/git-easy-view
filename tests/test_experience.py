@@ -7,18 +7,12 @@ import re
 import pytest
 from sqlalchemy.orm import Session
 
-from app.git_service import FileChange, GitService, LogCommit
 from app.models import Branch, BranchConfig, Comparison, PullRequest, Repository, utc_now
 from test_pages import pages
 
 
 @pytest.fixture
-def snapshot(client, app, pages, monkeypatch):
-    def history(self, heads, limit=100):
-        return [LogCommit(heads[0], "<script>author</script>", utc_now(), "Full <img src=x> subject", ())]
-
-    monkeypatch.setattr(GitService, "history", history)
-    monkeypatch.setattr(GitService, "changed_files", lambda self, entry: [FileChange("<file>.txt", "A")])
+def snapshot(client, app, pages):
     with Session(app.state.engine) as session:
         release = Branch(repository_id=pages["repo"], name="release/1", head_oid="d" * 40)
         session.add(release)
@@ -32,22 +26,21 @@ def snapshot(client, app, pages, monkeypatch):
         return dict(pages, release=release.id)
 
 
-@pytest.mark.parametrize("suffix", ["/log", "/branches/{feature}"])
+@pytest.mark.parametrize("suffix", ["/branches/{feature}"])
 def test_drilldown_uses_project_baseline_without_rewriting_plan(client, snapshot, suffix):
     response = client.get(f"/repositories/{snapshot['repo']}" + suffix.format(**snapshot), params={
-        "branch_id": snapshot["feature"], "target_id": snapshot["main"], "detail": "branch",
+        "target_id": snapshot["main"],
     })
     assert response.status_code == 200
     assert 'state-diverged' in response.text and "release/1" in response.text
     assert "本次选择的比较对象" in response.text
-    assert 'state-contained' not in response.text or suffix.startswith("/branches/{")
 
 
-@pytest.mark.parametrize("suffix", ["", "/log", "/branches/{feature}"])
+@pytest.mark.parametrize("suffix", ["", "/branches/{feature}"])
 def test_project_return_and_baseline_survive_navigation(client, snapshot, suffix):
     return_to = f"/projects/{snapshot['project']}?q=login&role=feature#repository-{snapshot['repo']}"
     response = client.get(f"/repositories/{snapshot['repo']}" + suffix.format(**snapshot), params={
-        "return_to": return_to, "target_id": snapshot["main"], "branch_id": snapshot["feature"], "detail": "branch",
+        "return_to": return_to, "target_id": snapshot["main"],
     })
     assert response.status_code == 200
     if suffix == "":
@@ -56,14 +49,6 @@ def test_project_return_and_baseline_survive_navigation(client, snapshot, suffix
         return
     assert f'href="{return_to.replace("&", "&amp;")}"' in response.text
     assert "返回项目" in response.text
-    if suffix == "/log":
-        links = [unescape(value) for value in re.findall(r'href="([^"]+)"', response.text)]
-        context_links = [link for link in links if "detail=" in link or f"/branches/{snapshot['feature']}?" in link]
-        assert context_links
-        for link in context_links:
-            params = parse_qs(urlsplit(link).query)
-            assert params["target_id"] == [str(snapshot["main"])]
-            assert params["return_to"] == [return_to]
 
 
 @pytest.mark.parametrize("unsafe", ["https://evil.example/projects/1", "//evil.example", "/projects/{private}",
@@ -75,7 +60,7 @@ def test_unsafe_or_unrelated_project_return_is_discarded(client, snapshot, unsaf
     assert "return_to=" not in response.text
 
 
-@pytest.mark.parametrize("suffix", ["/log", "/branches/{feature}"])
+@pytest.mark.parametrize("suffix", ["/branches/{feature}"])
 def test_foreign_and_deleted_baselines_are_rejected(client, app, snapshot, suffix):
     with Session(app.state.engine) as session:
         foreign = Repository(connection_id=snapshot["connection"], external_id="foreign", name="foreign",
@@ -92,7 +77,7 @@ def test_foreign_and_deleted_baselines_are_rejected(client, app, snapshot, suffi
         assert client.get(path, params={"branch_id": snapshot["feature"], "target_id": target}).status_code == expected
 
 
-@pytest.mark.parametrize("suffix", ["/log", "/branches/{feature}"])
+@pytest.mark.parametrize("suffix", ["/branches/{feature}"])
 def test_same_oid_is_identical_without_comparison_row(client, app, snapshot, suffix):
     with Session(app.state.engine) as session:
         session.get(Branch, snapshot["feature"]).head_oid = "a" * 40
@@ -118,8 +103,8 @@ def platform_snapshot(app, snapshot):
     with Session(app.state.engine) as session:
         pr = PullRequest(
             connection_id=snapshot["connection"], repository_id=snapshot["repo"],
-            external_id="navigation", title="Feature navigation", state="open",
-            web_url="https://github.com/team/api/pull/1",
+            external_id="navigation", iid=1, title="Feature navigation", state="open",
+            web_url="https://gitlab.example.com/team/api/-/merge_requests/1",
             source_repository_id=snapshot["repo"], source_branch="feature/login",
             target_repository_id=snapshot["repo"], target_branch="main",
         )
@@ -128,7 +113,7 @@ def platform_snapshot(app, snapshot):
         return dict(snapshot, pr=pr.id)
 
 
-@pytest.mark.parametrize("suffix", ["/log", "/pull-requests"])
+@pytest.mark.parametrize("suffix", ["/pull-requests"])
 def test_platform_evidence_round_trip_preserves_project_and_baseline(client, platform_snapshot, suffix):
     snapshot = platform_snapshot
     client.cookies.clear()

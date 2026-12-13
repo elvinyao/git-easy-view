@@ -1,5 +1,7 @@
 {% extends 'base.html' %}
+{% from 'project_commit.html' import ci_pill with context %}
 {% block title %}{{ view.branch.name }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="/static/project.css">{% endblock %}
 {% block content %}
 <header class="page-heading">
   <div>
@@ -8,10 +10,25 @@
       <span>{{ repo.full_name }}</span>
     </p>
     <h1 class="wrap-ref">{{ view.branch.name }}</h1>
-    <span class="badge">{{ roles.get(view.role, view.role) }}</span>
-    {% if view.branch.deleted %}<span class="badge danger">{{ t('分支当前不存在 · 历史记录') }}</span>{% endif %}
+    <div class="overview-branch-tags">
+      <span class="badge">{{ roles.get(view.role, view.role) }}</span>
+      {% if view.branch.deleted %}<span class="badge danger">{{ t('分支当前不存在 · 历史记录') }}</span>{% endif %}
+      {{ ci_pill(view.branch.pipeline_status, view.branch.pipeline_url, repo.connection) }}
+    </div>
   </div>
-  {% if user and user.is_admin %}<a class="button" href="/admin/branches/{{ view.branch.id }}">{{ t('编辑分支配置') }}</a>{% endif %}
+  <div class="overview-heading-actions">
+    {% set branch_gl = gitlab_branch_url(repo, view.branch.name) %}
+    {% if branch_gl and not view.branch.deleted %}
+      <a class="button" href="{{ branch_gl }}" target="_blank" rel="noopener noreferrer">{{ t('在 GitLab 查看分支 ↗') }}</a>
+    {% endif %}
+    {% if view.primary and view.primary.name and view.primary.name != view.branch.name and not view.branch.deleted %}
+      {% set compare_gl = gitlab_compare_url(repo, view.primary.name, view.branch.name) %}
+      {% if compare_gl %}
+        <a class="button" href="{{ compare_gl }}" target="_blank" rel="noopener noreferrer">{{ t('在 GitLab 对比 {branch} ↗', branch=view.primary.name) }}</a>
+      {% endif %}
+    {% endif %}
+    {% if user and user.is_admin %}<a class="button" href="/admin/branches/{{ view.branch.id }}">{{ t('编辑分支配置') }}</a>{% endif %}
+  </div>
 </header>
 
 <section class="panel detail-section branch-conclusion-panel">
@@ -49,12 +66,20 @@
 </section>
 
 <section class="panel detail-section">
-  <h2>{{ t('PR / MR 平台记录与历史') }}</h2>
+  <h2>{{ t('GitLab MR 记录与状态') }}</h2>
   {% for pr in view.prs %}
     <article class="evidence">
-      <a href="/repositories/{{ repo.id }}/pull-requests/{{ pr.id }}{{ query_url() }}">#{{ pr.external_id }} · {{ pr.title }}</a>
+      <a href="/repositories/{{ repo.id }}/pull-requests/{{ pr.id }}{{ query_url() }}">{{ pr|mr_ref }} · {{ pr.title }}</a>
       <span class="badge">{{ {'open':t('开放'),'closed':t('已关闭'),'merged':t('历史已合并')}.get(pr.state, t('未确认')) }}</span>
-      <small>{{ pr.source_branch or t('来源未知') }} → {{ pr.target_branch or t('目标未知') }}</small>
+      {% if pr.draft %}<span class="mr-chip mr-draft">Draft</span>{% endif %}
+      {% if pr.has_conflicts %}<span class="mr-chip mr-conflict">{{ t('存在合并冲突') }}</span>{% endif %}
+      {% if pr.approved is sameas true %}<span class="mr-chip mr-approved">{{ t('已审批') }}</span>{% elif pr.approvals_required %}<span class="mr-chip">{{ t('审批 {done}/{need}', done=pr.approvals_count or 0, need=pr.approvals_required) }}</span>{% endif %}
+      {{ ci_pill(pr.pipeline_status, pr.pipeline_url, repo.connection) }}
+      <small>
+        {{ pr.source_branch or t('来源未知') }} → {{ pr.target_branch or t('目标未知') }}
+        {% if pr.author_username %} · @{{ pr.author_username }}{% endif %}
+        {% if pr.reviewers %} · {{ t('评审人') }}: {{ pr.reviewers|join(', ') }}{% endif %}
+      </small>
       {% if view.branch.deleted or not pr.source_oid or pr.source_oid != view.branch.head_oid %}
         <p class="warning">
           {{ t('历史记录：{reason}，不能认定为当前分支的合并结果。', reason=t('分支当前不存在') if view.branch.deleted else (t('平台来源 OID 与当前头提交不同') if pr.source_oid else t('平台来源 OID 未知'))) }}
@@ -64,11 +89,11 @@
         <a class="small-link"
            href="{{ pr.web_url|safe_url(repo.connection) }}"
            target="_blank"
-           rel="noopener noreferrer">{{ t('平台原始记录 ↗') }}</a>
+           rel="noopener noreferrer">{{ t('在 GitLab 查看 MR ↗') }}</a>
       {% endif %}
     </article>
   {% else %}
-    <p>{{ t('当前已获取数据中没有记录，是否曾合并未确认。') }}</p>
+    <p>{{ t('当前已获取数据中没有 MR 记录，是否曾合并未确认。') }}</p>
   {% endfor %}
 </section>
 

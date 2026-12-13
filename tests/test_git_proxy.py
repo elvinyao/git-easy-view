@@ -44,7 +44,7 @@ def transport(monkeypatch, tmp_path):
     repository = tmp_path / "repo.git"
     subprocess.run(["git", "init", "--bare", "--initial-branch=main", str(repository)], check=True, capture_output=True)
     subprocess.run(["git", "-C", str(repository), "update-server-info"], check=True, capture_output=True)
-    api_directory = tmp_path / "api" / "v3"
+    api_directory = tmp_path / "api" / "v4"
     api_directory.mkdir(parents=True)
     (api_directory / "status").write_text("ready")
 
@@ -130,7 +130,7 @@ def test_connection_ca_overrides_global_bundle_without_disabling_verification(tr
 def test_provider_api_honors_proxy_and_global_ca(transport, monkeypatch):
     monkeypatch.setenv("HTTPS_PROXY", transport["proxy"])
     monkeypatch.setenv("SSL_CERT_FILE", transport["bundle"])
-    connection = SimpleNamespace(kind="github", base_url=transport["url"].removesuffix("/repo.git"), ca_bundle_path=None)
+    connection = SimpleNamespace(kind="gitlab", base_url=transport["url"].removesuffix("/repo.git"), ca_bundle_path=None)
     with Provider(connection, None) as provider:
         assert provider._request(provider.api_root + "/status").text == "ready"
     assert transport["connections"]

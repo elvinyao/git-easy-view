@@ -9,11 +9,11 @@ from sqlalchemy.orm import selectinload
 from app.git_service import GitError, GitService
 from app.i18n import Message
 from app.jobs import repository_lock
-from app.models import Comparison, Deployment, GitTag, PullRequest, ReleasePlan
+from app.models import Comparison, Deployment, GitLabDeployment, GitTag, PullRequest, ReleasePlan
 from app.project_overview import snapshot_views
 from app.releases import current_production
 from app.sync import cache_path
-from app.web import instance_tzinfo
+from app.web import gitlab_branch_url, gitlab_mr_ref, instance_tzinfo, safe_url
 
 HEX_QUERY = re.compile(r"^[0-9a-fA-F]{4,64}$")
 PR_PREFIX = re.compile(r"^(?:(?:pr|mr)\s*[#!]?\s*|[#!])(\S+)$", re.IGNORECASE)
@@ -93,6 +93,14 @@ def search_delivery(session, settings, repositories, projects_by_repo: dict[int,
     deployments_by_repo = {rid: [] for rid in repos}
     for dep in deployments:
         deployments_by_repo[dep.repository_id].append(dep)
+    gl_deployments = session.scalars(
+        select(GitLabDeployment)
+        .where(GitLabDeployment.repository_id.in_(repos))
+        .order_by(GitLabDeployment.deployed_at.desc(), GitLabDeployment.id.desc())
+    ).all()
+    gl_deployments_by_repo = {rid: [] for rid in repos}
+    for dep in gl_deployments:
+        gl_deployments_by_repo[dep.repository_id].append(dep)
 
     comparisons = session.scalars(
         select(Comparison).where(Comparison.repository_id.in_(repos), Comparison.rule_version == 1)
@@ -145,9 +153,11 @@ def search_delivery(session, settings, repositories, projects_by_repo: dict[int,
         for pr in repo_prs:
             if pr.id in seen_prs:
                 continue
-            exact_pr = pr.external_id.casefold() == pr_token.casefold()
+            iid_match = bool(pr.iid is not None and pr_token.isascii() and pr_token.isdecimal() and pr.iid == int(pr_token))
+            exact_pr = iid_match or pr.external_id.casefold() == pr_token.casefold()
             text_match = not pr_match and (
-                folded in pr.external_id.casefold()
+                (pr.iid is not None and folded in str(pr.iid))
+                or folded in pr.external_id.casefold()
                 or folded in (pr.title or "").casefold()
                 or (pr.source_branch and folded in pr.source_branch.casefold())
             )
@@ -161,7 +171,7 @@ def search_delivery(session, settings, repositories, projects_by_repo: dict[int,
                 candidates.append(
                     dict(
                         kind="pr",
-                        label=f"PR #{pr.external_id.lstrip('#')} · {pr.title}",
+                        label=f"MR {gitlab_mr_ref(pr)} · {pr.title}",
                         subtitle=f"{pr.source_branch or '—'} → {pr.target_branch or '—'}",
                         href=f"/repositories/{rid}/pull-requests/{pr.id}",
                         commit_oid=pr.merge_oid or pr.source_oid or (view.branch.head_oid if view else None),
@@ -182,6 +192,11 @@ def search_delivery(session, settings, repositories, projects_by_repo: dict[int,
                 for dep in deployments_by_repo.get(rid, []):
                     if dep.commit_oid.lower().startswith(hex_q):
                         resolved_oid, resolved_subject = dep.commit_oid, dep.subject
+                        break
+            if not resolved_oid:
+                for dep in gl_deployments_by_repo.get(rid, []):
+                    if dep.commit_oid.lower().startswith(hex_q):
+                        resolved_oid, resolved_subject = dep.commit_oid, f"{dep.environment_name} ({dep.ref_name})"
                         break
             if not resolved_oid:
                 for plan in plans:
@@ -253,7 +268,7 @@ def search_delivery(session, settings, repositories, projects_by_repo: dict[int,
             if in_main:
                 main_detail = Message("已进主干（{branch}）", branch=main_name)
             elif pr and pr.state in ("open", "opened"):
-                main_detail = Message("尚未进主干（PR #{pr} 待合并）", pr=str(pr.external_id).lstrip("#"))
+                main_detail = Message("尚未进主干（MR {mr} 待合并）", mr=gitlab_mr_ref(pr))
             else:
                 main_detail = Message("尚未进主干（{branch}）", branch=main_name)
 
@@ -373,6 +388,13 @@ def search_delivery(session, settings, repositories, projects_by_repo: dict[int,
                 else:
                     conclusion = Message("尚未合入主干 {branch}，尚未上线", branch=main_name)
 
+            external_url = (
+                safe_url(pr.web_url, getattr(repo, "connection", None))
+                if item["kind"] == "pr" and pr
+                else gitlab_branch_url(repo, branch_name)
+                if branch_name
+                else safe_url(repo.web_url, getattr(repo, "connection", None))
+            )
             results.append(
                 SimpleNamespace(
                     repository=repo,
@@ -381,6 +403,7 @@ def search_delivery(session, settings, repositories, projects_by_repo: dict[int,
                     label=item["label"],
                     subtitle=item["subtitle"],
                     href=item["href"],
+                    external_url=external_url,
                     commit_oid=commit_oid,
                     conclusion=conclusion,
                     in_main=in_main,
@@ -392,6 +415,10 @@ def search_delivery(session, settings, repositories, projects_by_repo: dict[int,
                     plan_href=plan_href,
                     deployed=deployed,
                     deploy_detail=deploy_detail,
+                    pipeline_status=(pr.pipeline_status if pr and pr.pipeline_status else (view.branch.pipeline_status if view else None)),
+                    pipeline_url=(pr.pipeline_url if pr and pr.pipeline_status else (view.branch.pipeline_url if view else None)),
+                    has_conflicts=bool(pr and pr.state in ("open", "opened") and pr.has_conflicts),
+                    draft=bool(pr and pr.state in ("open", "opened") and pr.draft),
                 )
             )
     return results

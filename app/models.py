@@ -79,12 +79,14 @@ class PlatformConnection(Base):
     __tablename__ = "platform_connections"
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(255), unique=True)
-    kind: Mapped[str] = mapped_column(String(32))
+    kind: Mapped[str] = mapped_column(String(32), default="gitlab")
     base_url: Mapped[str] = mapped_column(String(2048))
     encrypted_token: Mapped[str | None] = mapped_column(Text)
+    encrypted_webhook_secret: Mapped[str | None] = mapped_column(Text)
     ca_bundle_path: Mapped[str | None] = mapped_column(String(2048))
     auth_disabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     last_checked_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    last_webhook_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
     last_error: Mapped[str | None] = mapped_column(Text)
     repositories: Mapped[list["Repository"]] = relationship(back_populates="connection")
 
@@ -105,6 +107,7 @@ class Repository(Base):
     git_synced_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
     api_synced_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
     api_coverage_since: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    last_webhook_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
     sync_error: Mapped[str | None] = mapped_column(Text)
     api_error: Mapped[str | None] = mapped_column(Text)
     snapshot_generation: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
@@ -137,6 +140,10 @@ class Branch(Base):
     deleted: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     snapshot_generation: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     source_candidates: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    pipeline_status: Mapped[str | None] = mapped_column(String(32))
+    pipeline_url: Mapped[str | None] = mapped_column(String(2048))
+    pipeline_oid: Mapped[str | None] = mapped_column(String(128))
+    pipeline_updated_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
     repository: Mapped[Repository] = relationship(back_populates="branches")
     config: Mapped["BranchConfig | None"] = relationship(back_populates="branch", foreign_keys="BranchConfig.branch_id", uselist=False, cascade="all, delete-orphan")
 
@@ -179,6 +186,7 @@ class PullRequest(Base):
     connection_id: Mapped[int] = mapped_column(ForeignKey("platform_connections.id"), index=True)
     repository_id: Mapped[int] = mapped_column(ForeignKey("repositories.id"), index=True)
     external_id: Mapped[str] = mapped_column(String(255))
+    iid: Mapped[int | None] = mapped_column(Integer, index=True)
     title: Mapped[str] = mapped_column(String(1024))
     web_url: Mapped[str] = mapped_column(String(2048))
     state: Mapped[str] = mapped_column(String(32))
@@ -190,6 +198,17 @@ class PullRequest(Base):
     target_external_repo_id: Mapped[str | None] = mapped_column(String(255))
     target_branch: Mapped[str | None] = mapped_column(String(1024))
     merge_oid: Mapped[str | None] = mapped_column(String(128))
+    draft: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    has_conflicts: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    detailed_merge_status: Mapped[str | None] = mapped_column(String(64))
+    blocking_discussions_resolved: Mapped[bool | None] = mapped_column(Boolean)
+    author_username: Mapped[str | None] = mapped_column(String(255))
+    reviewers: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    approved: Mapped[bool | None] = mapped_column(Boolean)
+    approvals_count: Mapped[int | None] = mapped_column(Integer)
+    approvals_required: Mapped[int | None] = mapped_column(Integer)
+    pipeline_status: Mapped[str | None] = mapped_column(String(32))
+    pipeline_url: Mapped[str | None] = mapped_column(String(2048))
     updated_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
     merged_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
     fetched_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utc_now, nullable=False)
@@ -242,17 +261,22 @@ class GitTag(Base):
     deleted: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
-class ReleaseSource(Base):
-    """Optional platform metadata for a local repository; never a clone source."""
-    __tablename__ = "release_sources"
-    repository_id: Mapped[int] = mapped_column(ForeignKey("repositories.id"), primary_key=True)
-    connection_id: Mapped[int] = mapped_column(ForeignKey("platform_connections.id"))
+class GitLabDeployment(Base):
+    """Repository-scoped successful deployments synced from GitLab Environments."""
+    __tablename__ = "gitlab_deployments"
+    __table_args__ = (UniqueConstraint("repository_id", "external_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    repository_id: Mapped[int] = mapped_column(ForeignKey("repositories.id"), index=True)
     external_id: Mapped[str] = mapped_column(String(255))
-    full_name: Mapped[str] = mapped_column(String(1024))
-    records: Mapped[list] = mapped_column(JSON, default=list)
-    synced_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
-    error: Mapped[str | None] = mapped_column(Text)
-    revision: Mapped[int] = mapped_column(Integer, default=1)
+    environment_name: Mapped[str] = mapped_column(String(255))
+    environment_tier: Mapped[str | None] = mapped_column(String(64))
+    ref_name: Mapped[str] = mapped_column(String(1024))
+    is_tag: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    commit_oid: Mapped[str] = mapped_column(String(128))
+    deployed_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
+    web_url: Mapped[str | None] = mapped_column(String(2048))
+    triggered_by: Mapped[str | None] = mapped_column(String(255))
+    fetched_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utc_now, nullable=False)
 
 
 class ReleasePlan(Base):

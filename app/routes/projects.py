@@ -98,6 +98,7 @@ def home(
         select(ProjectRepository.project_id, Repository)
         .join(Repository, Repository.id == ProjectRepository.repository_id)
         .where(ProjectRepository.project_id.in_([p.id for p in projects]))
+        .options(selectinload(Repository.connection))
     ).all()
     statuses = repository_statuses(
         session, {repo.id: repo for _, repo in links}.values()

@@ -4,9 +4,9 @@
 
 ## リリース管理の実装
 
-`app/releases.py` が本番概要、Tag ルールによる自動推定、MR 根拠の検証を担当し、`app/routes/releases.py` が公開 GET、管理者・CSRF 保護付き POST、および書き込み専用トークン認証の `POST /api/deployments` を提供します。マイグレーション `0003` で `git_tags`、`release_sources`、`release_plans`、`release_items`、`deployments` を追加します。稼働履歴は追記のみで、現在の本番はプロジェクト・リポジトリごとの最新レコード（またはより新しい一致 Tag）です。計画のバージョン番号で重複・古い更新を拒否し、プロジェクト書き込みロックで本番記録を直列化します。
+`app/releases.py` が本番概要（GitLab Environments/Deployments を優先し、Tag ルール・CI 記録・手動登録をフォールバック統合）と MR 根拠の検証を担当します。マイグレーション `0005` で `gitlab_deployments` テーブル、ブランチ Pipeline 項目、MR 詳細状態項目、Webhook Secret を追加し、旧ローカル専用の `release_sources` を削除して非 GitLab 接続を停止します。
 
-Git 同期は branch/tag を一括公開し、失敗時は旧スナップショットを保持します。任意のローカル MR 連携はプラットフォーム記録を別途取得し、接続設定・認証変更で処理中の結果を無効化します。固定 SHA と特定 MR に一致する新鮮で完全な根拠のみマージ確認に使い、ブランチ名だけでは判断しません。完了には稼働とマージの両方が必要で、照合処理は本番履歴を変更しません。テストは `tests/test_releases.py`、`tests/test_release_tags.py`、`tests/test_releases_browser.py`、`tests/test_subtractions_and_additions.py` です。
+Git 同期は `--filter=blob:none` の軽量 bare キャッシュ（非対応時は自動フォールバック）で branch/tag スナップショットを公開します。GitLab Webhook（`app/routes/webhooks.py`）はイベント別に `full`/`api`/`pipelines`/`deployments` の差分ジョブを統合登録します。テストは `tests/test_gitlab_control_tower.py`、`tests/test_releases.py`、`tests/test_release_tags.py`、`tests/test_subtractions_and_additions.py` です。
 
 ## 1. 技術スタックと構成
 
@@ -15,9 +15,9 @@ Python 3.13、FastAPI、SQLAlchemy / Alembic、Jinja2、CSS / JavaScript、同�
 | パス | 役割 |
 |---|---|
 | `app/main.py`, `config.py`, `db.py`, `models.py` | アプリケーション工場、設定、DB、モデル |
-| `app/routes/` | ログイン、公開閲覧、管理者操作の HTTP ルート |
-| `app/providers/` | GitHub / GitLab API、HTTPS・URL 検証 |
-| `app/git_service.py`, `git_workspace.py` | ローカル Git 実行、履歴、ファイル詳細 |
+| `app/routes/` | ログイン、公開閲覧、管理者操作、GitLab Webhook の HTTP ルート |
+| `app/providers/` | GitLab REST API v4（MR/Approvals/Pipelines/Environments）、HTTPS・URL 検証 |
+| `app/git_service.py` | 軽量 bare クローン（`--filter=blob:none`）とコミットグラフ解析 |
 | `app/sync.py`, `jobs.py`, `scheduler.py`, `worker.py`, `server.py` | スナップショット、DB キュー、定期実行、子プロセス、単一コンテナ起動 |
 | `app/relations.py`, `project_overview.py` | 関係の証拠、プロジェクト概要の一括取得 |
 | `app/first_run.py`, `attention.py`, `unreleased.py` | 初期設定、「要対応」の判定、未リリースの変更 |
@@ -88,7 +88,7 @@ Git と API の更新日時は独立です。比較キャッシュは不変 OID 
 
 フロントエンドは古いリクエストとキャンセル処理を扱い、遅い応答で新しい絞り込み結果を上書きさせません。ブランチ、コミット、絞り込み、ページ、表示密度を URL から復元します。
 
-ローカル取得元は `app/providers/local.py` で実装し、接続・インポート・同期モデルを再利用するため新しいテーブルは不要です。ホストの `GEV_LOCAL_GIT_DIRECTORY` はマウント設定、サービスの `GEV_LOCAL_GIT_ROOT`（標準 `/data/local-git`）はアクセス範囲の制限に使います。検索・登録の両方で実パスと Git メタデータを検証します。キャッシュのコピーは file プロトコルのみ許可し、元ディレクトリを読み取り専用に保ちます。API 時刻が空でもローカル取得元は「対象外」であり、同期待ちとして扱いません。回帰テストは `tests/test_local_repositories.py`、3 言語の選択・再試行・一括登録のブラウザーテストは `tests/test_admin_experience_browser.py` にあります。
+本アプリはオンライン GitLab 向けデリバリー管制塔に特化しており、ローカル Git ディレクトリ・GitHub・3 ペインワークスペースは廃止されました。`POST /api/webhooks/gitlab/{connection_id}` は暗号化 Secret（`X-Gitlab-Token` の定数時間比較）で認証し、登録済みリポジトリのみ同期します。回帰テストは `tests/test_gitlab_control_tower.py` と `tests/test_providers.py` にあります。
 
 ## 5. コードスタイル、i18n、依存関係
 

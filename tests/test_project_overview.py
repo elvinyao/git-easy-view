@@ -165,7 +165,7 @@ def test_twelve_repository_branch_queries_are_batched(app, pages):
         finally:
             event.remove(app.state.engine, "before_cursor_execute", record)
         assert len(views) == len(defaults) == 12
-        assert len(statements) == 3  # Branches, role configurations, current comparisons.
+        assert len(statements) == 4  # Branches, role configurations, current comparisons, open MRs.
 
 
 def test_nonexistent_project_does_not_read_git(app, client, pages, monkeypatch):
@@ -207,7 +207,7 @@ def test_single_table_has_expandable_branches_and_no_inspector_modal(client, pag
     body = client.get(f"/projects/{pages['project']}?q=login").text
     assert 'data-repository-summary=' in body
     assert 'data-repository-branches=' in body
-    assert '最新功能分支' in body and '仓库与分支' in body
+    assert '活跃 MR / 功能分支' in body and '仓库与分支' in body
     assert f'target_id={pages["main"]}' in body
     assert 'id="project-inspector"' not in body
     assert '匹配 1 / 全部 11 分支' in body

@@ -72,7 +72,7 @@ def test_subtractions_1_to_3_views_filters_and_plain_language(app, client, admin
 
     # Subtraction 3: plain human conclusion first, technical evidence folded in <details>.
     branch_html = client.get(f"/repositories/{ids['repo']}/branches/{ids['feature']}").text
-    assert "feature/login 有 3 个提交还没进 main，PR #12 等待合并，还没上线。" in branch_html
+    assert "feature/login 有 3 个提交还没进 main，MR !12 等待合并，还没上线。" in branch_html
     assert '<details class="panel detail-section branch-evidence">' in branch_html
     assert branch_html.index("feature/login 有 3 个提交还没进 main") < branch_html.index("固定 OID")
 

@@ -27,6 +27,24 @@
       </p>
     </section>
   </div>
+  <section class="panel detail-section" data-status-section="webhooks">
+    <h2>{{ t('GitLab Webhook 状态') }}</h2>
+    {% if webhook_connections %}
+      <ul class="admin-list">
+        {% for connection in webhook_connections %}
+          <li>
+            <div>
+              <a href="/admin/connections/{{ connection.id }}">{{ connection.name }}</a>
+              <small>{{ connection.base_url }}</small>
+            </div>
+            <span class="badge">{{ t('最近接收：{date}', date=connection.last_webhook_at|date) if connection.last_webhook_at else (t('已配置，尚未收到事件') if connection.encrypted_webhook_secret else t('未配置')) }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted">{{ t('尚未添加 GitLab 连接。') }}</p>
+    {% endif %}
+  </section>
   <section class="panel detail-section" data-status-section="connections">
     <h2>{{ t('连接令牌错误') }}</h2>
     {% if connection_errors %}

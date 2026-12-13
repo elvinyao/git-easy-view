@@ -17,6 +17,21 @@ from .process_locks import inherit_lock_for_git
 
 ACTIVE = ("pending", "queued", "running", "retry")
 TERMINAL = ("succeeded", "failed", "superseded", "auth_failed")
+SYNC_SCOPES = ("full", "api", "pipelines", "deployments")
+
+
+def normalize_scope(scope: str | None) -> str:
+    return scope if scope in SYNC_SCOPES else "full"
+
+
+def merge_scope(existing: str | None, incoming: str | None) -> str:
+    left = normalize_scope(existing)
+    right = normalize_scope(incoming)
+    if left == "full" or right == "full":
+        return "full"
+    if left == right:
+        return left
+    return "api"
 
 
 class DatabaseDelivery:
@@ -85,24 +100,34 @@ def _deliver(session, job, queue, *, settings=None, locked=False):
 
 
 def enqueue_sync(session, repository_id, requested_by=None, history_since=None, *, force=False,
+                 scope: str = "full", supersede_running: bool = False,
                  settings=None, queue=None):
     """Commit a request before delivery. Also commits caller's config changes.
 
     force=True is mandatory after admin config edits, invalidating old work.
-    A wider backfill arriving during execution receives its own generation.
+    A wider backfill or broader scope arriving during execution receives its own generation.
     """
     settings = settings or Settings()
     queue = queue if queue is not None else delivery(settings)
     repo = locked_repository(session, repository_id)
     if session.get(PlatformConnection, repo.connection_id).auth_disabled:
         raise ValueError("Connection credentials require administrator attention")
+    requested_scope = normalize_scope(scope)
     active = session.scalars(select(SyncJob).where(SyncJob.repository_id == repository_id,
                              SyncJob.kind == "sync", SyncJob.status.in_(ACTIVE)).order_by(SyncJob.generation.desc())).all()
     latest = active[0] if active else None
     merged = _earliest(history_since, *(job.history_since for job in active))
-    wider_running = latest and latest.status == "running" and merged != latest.history_since
+    latest_scope = normalize_scope((latest.parameters or {}).get("scope")) if latest else None
+    merged_scope = merge_scope(latest_scope, requested_scope) if latest else requested_scope
+    wider_running = bool(
+        latest
+        and latest.status == "running"
+        and (merged != latest.history_since or merged_scope != latest_scope or supersede_running)
+    )
     if latest and not force and not wider_running:
         latest.history_since = merged
+        if latest.status != "running":
+            latest.parameters = {**(latest.parameters or {}), "scope": merged_scope}
         session.commit()
         return _deliver(session, latest, queue, settings=settings) if latest.status in ("pending", "queued") else latest
     repo.requested_generation += 1
@@ -110,7 +135,8 @@ def enqueue_sync(session, repository_id, requested_by=None, history_since=None, 
         if old.status != "running":
             old.status, old.finished_at = "superseded", utc_now()
     job = SyncJob(repository_id=repository_id, requested_by_id=getattr(requested_by, "id", requested_by),
-                  status="pending", kind="sync", generation=repo.requested_generation, history_since=merged)
+                  status="pending", kind="sync", parameters={"scope": merged_scope},
+                  generation=repo.requested_generation, history_since=merged)
     session.add(job)
     session.commit()
     return _deliver(session, job, queue, settings=settings)

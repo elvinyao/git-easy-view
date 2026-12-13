@@ -6,14 +6,14 @@
   <header class="page-heading">
     <div>
       <h1>{{ t('需要处理') }}</h1>
-      <p class="muted">{{ t('根据最近一次同步的快照得出，不会访问远端。清理分支、合并等操作请在代码平台完成。') }}</p>
+      <p class="muted">{{ t('根据最近一次同步的 GitLab 快照得出，不会实时请求远端。排查 CI、合并或清理分支请跳转 GitLab 完成。') }}</p>
     </div>
     <a class="button" href="/projects/{{ project.id }}/unreleased">{{ t('未上线变更') }} →</a>
   </header>
   {% if not groups %}
     <section class="empty panel">
       <h2>{{ t('目前没有需要处理的事项') }}</h2>
-      <p>{% if repository_count %}{{ t('没有同步失败、超期计划、未合回的发布分支或可清理的分支。') }}{% else %}{{ t('这个项目还没有仓库。') }}{% endif %}</p>
+      <p>{% if repository_count %}{{ t('没有同步失败、主干 CI 失败、超期计划、未合回发布分支、阻塞 MR 或可清理分支。') }}{% else %}{{ t('这个项目还没有仓库。') }}{% endif %}</p>
     </section>
   {% endif %}
   {% for group in groups %}
@@ -25,7 +25,10 @@
           <li>
             <a href="{{ item.href }}"><strong>{{ item.label }}</strong></a>
             {% if item.repository %}<small class="muted">{{ item.repository }}</small>{% endif %}
-            <span>{{ t(item.detail) }}</span>
+            <span>
+              {{ t(item.detail) }}
+              {% if item.external_href %} · <a class="small-link" href="{{ item.external_href }}" target="_blank" rel="noopener noreferrer">{{ t('去 GitLab 处理 ↗') }}</a>{% endif %}
+            </span>
           </li>
         {% endfor %}
       </ul>

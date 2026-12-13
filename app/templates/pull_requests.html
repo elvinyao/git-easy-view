@@ -1,19 +1,21 @@
 {% extends 'base.html' %}
+{% from 'project_commit.html' import ci_pill with context %}
+{% block extra_head %}<link rel="stylesheet" href="/static/project.css">{% endblock %}
 {% block content %}
   <p class="eyebrow">
-    <a href="/repositories/{{ repo.id }}{{ query_url() }}">{{ repo.full_name }}</a> {{ t('/ 平台证据') }}
+    <a href="/repositories/{{ repo.id }}{{ query_url() }}">{{ repo.full_name }}</a> {{ t('/ GitLab MR') }}
   </p>
   {% if project_return_url %}<a class="project-return" href="{{ project_return_url }}">{{ t('返回项目') }} · {{ project_return_name }}</a>{% endif %}
-  <h1>{{ t('PR / MR 记录') }}</h1>
+  <h1>{{ t('GitLab MR 记录') }}</h1>
   {% with summary=sync_status %}{% include 'sync_summary.html' %}{% endwith %}
   <section class="panel">
     <div class="table-scroll">
       <table>
         <thead>
           <tr>
-            <th>{{ t('记录 / 状态') }}</th>
-            <th>{{ t('平台来源仓库 ID / 分支') }}</th>
-            <th>{{ t('平台目标仓库 ID / 分支') }}</th>
+            <th>{{ t('MR / 状态') }}</th>
+            <th>{{ t('来源分支 → 目标分支') }}</th>
+            <th>{{ t('CI / 评审') }}</th>
             <th>{{ t('最近更新') }}</th>
           </tr>
         </thead>
@@ -21,19 +23,25 @@
           {% for pr in records %}
             <tr>
               <td>
-                <a href="/repositories/{{ repo.id }}/pull-requests/{{ pr.id }}{{ query_url() }}">{{ pr.title }}</a><small>{{ {'open':t('开放'),'closed':t('已关闭'),'merged':t('历史已合并')}.get(pr.state,t('未确认')) }}</small>
+                <a href="/repositories/{{ repo.id }}/pull-requests/{{ pr.id }}{{ query_url() }}">{{ pr|mr_ref }} · {{ pr.title }}</a>
+                <small>{{ {'open':t('开放'),'closed':t('已关闭'),'merged':t('历史已合并')}.get(pr.state,t('未确认')) }}{% if pr.author_username %} · @{{ pr.author_username }}{% endif %}</small>
               </td>
               <td>
-                {{ pr.source_external_repo_id or t('未知') }}<small>{{ pr.source_branch or t('未知') }}</small>
+                {% if pr.source_external_repo_id and pr.source_external_repo_id != repo.external_id %}<span class="badge">{{ pr.source_external_repo_id }}</span> {% endif %}<code>{{ pr.source_branch or t('未知') }}</code> → <code>{{ pr.target_branch or t('未知') }}</code>
               </td>
               <td>
-                {{ pr.target_external_repo_id or t('未知') }}<small>{{ pr.target_branch or t('未知') }}</small>
+                <div class="overview-branch-tags">
+                  {{ ci_pill(pr.pipeline_status, pr.pipeline_url, repo.connection) }}
+                  {% if pr.draft %}<span class="mr-chip mr-draft">Draft</span>{% endif %}
+                  {% if pr.has_conflicts %}<span class="mr-chip mr-conflict">{{ t('冲突') }}</span>{% endif %}
+                  {% if pr.approved is sameas true %}<span class="mr-chip mr-approved">{{ t('已审批') }}</span>{% elif pr.approvals_required %}<span class="mr-chip">{{ t('审批 {done}/{need}', done=pr.approvals_count or 0, need=pr.approvals_required) }}</span>{% endif %}
+                </div>
               </td>
               <td>{{ pr.updated_at|date }}</td>
             </tr>
           {% else %}
             <tr>
-              <td colspan="4" class="empty">{{ t('当前覆盖范围内没有已获取的记录，是否曾合并未确认。') }}</td>
+              <td colspan="4" class="empty">{{ t('当前覆盖范围内没有已获取的 MR 记录，是否曾合并未确认。') }}</td>
             </tr>
           {% endfor %}
         </tbody>

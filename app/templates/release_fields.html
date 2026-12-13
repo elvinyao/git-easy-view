@@ -41,7 +41,7 @@
 <select id="{{ input_id or 'field-' ~ name }}" name="{{ name }}" data-mr-select>
   <option value="">{{ t('稍后关联，或使用人工确认') }}</option>
   {% if selected and selected not in options.mrs|map(attribute='id')|list %}<option value="{{ selected }}" selected>{{ selected }} · {{ t('等待同步确认') }}</option>{% endif %}
-  {% for mr in options.mrs %}{% if not branch or mr.id == selected or (mr.source_branch == branch and mr.target_branch == target and mr.source_repo == options.external_id and mr.target_repo == options.external_id) %}<option value="{{ mr.id }}" data-source="{{ mr.source_branch }}" data-target="{{ mr.target_branch }}" data-oid="{{ mr.source_oid or '' }}" data-same-repo="{{ '1' if mr.source_repo == options.external_id and mr.target_repo == options.external_id else '0' }}" {% if selected == mr.id %}selected{% endif %}>{{ mr.source_branch }} → {{ mr.target_branch }} · {{ mr.title }}</option>{% endif %}{% endfor %}
+  {% for mr in options.mrs %}{% if not branch or mr.id == selected or (mr.source_branch == branch and mr.target_branch == target and mr.source_repo == options.external_id and mr.target_repo == options.external_id) %}<option value="{{ mr.id }}" data-source="{{ mr.source_branch }}" data-target="{{ mr.target_branch }}" data-oid="{{ mr.source_oid or '' }}" data-same-repo="{{ '1' if mr.source_repo == options.external_id and mr.target_repo == options.external_id else '0' }}" {% if selected == mr.id %}selected{% endif %}>{% if mr.iid %}!{{ mr.iid }} · {% endif %}{{ mr.source_branch }} → {{ mr.target_branch }} · {{ mr.title }}</option>{% endif %}{% endfor %}
 </select>
 {% if recover %}{{ field_error(name) }}{% endif %}
 {% endmacro %}

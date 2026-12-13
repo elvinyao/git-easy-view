@@ -127,6 +127,7 @@ def send_due_notifications(
     links = session.execute(
         select(ProjectRepository.project_id, Repository)
         .join(Repository, Repository.id == ProjectRepository.repository_id)
+        .options(selectinload(Repository.connection))
     ).all()
     all_repos = {repo.id: repo for _, repo in links}
     statuses = repository_statuses(session, all_repos.values(), now=now)

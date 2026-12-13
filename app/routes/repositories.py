@@ -6,7 +6,6 @@ from sqlalchemy.orm import Session
 from app.auth import optional_user, require_admin, require_repository_access
 from app.db import get_session
 from app.git_service import GitError
-from app.git_workspace import workspace_context
 from app.jobs import enqueue_comparison
 from app.job_progress import progress_batch
 from app.models import AuditEvent, Comparison, ProjectRepository, PullRequest, SyncJob, User
@@ -52,7 +51,6 @@ def repository_page(
 
 
 @router.get("/repositories/{repository_id}/branches")
-@router.get("/repositories/{repository_id}/log")
 def branches(
     repository_id: int,
     request: Request,
@@ -60,18 +58,7 @@ def branches(
     session: Session = Depends(get_session),
 ):
     repo = require_repository_access(session, user, repository_id)
-    query = query_state(request)
-    all_views = apply_target_override(session, repo, branch_views(session, [repo])[repo.id], request)
-    views = filtered(all_views, query)
-    total_branches = sum(not view.branch.deleted for view in all_views)
-    page = query["page"]
-    if request.url.path.endswith("/log"):
-        return render(request, "git_log.html", session, user, repo=repo, **workspace_context(request, repo, views, total_branches=total_branches))
-    return render(
-        request, "git_workspace.html", session, user, repo=repo,
-        views=views[(page - 1) * 50 : page * 50], total=len(views),
-        **workspace_context(request, repo, views, total_branches=total_branches),
-    )
+    return RedirectResponse(f"/repositories/{repo.id}", status_code=303)
 
 
 @router.get("/repositories/{repository_id}/branches/{branch_id}")

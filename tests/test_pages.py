@@ -33,7 +33,7 @@ def pages(app, client, user, tmp_path):
     app.state.job_queue = Queue()
     with Session(app.state.engine) as s:
         connection = PlatformConnection(
-            name="GitHub", kind="github", base_url="https://github.com"
+            name="GitLab", kind="gitlab", base_url="https://gitlab.example.com"
         )
         project = Project(name="产品研发", slug="product")
         private = Project(name="机密项目", slug="secret")
@@ -44,8 +44,8 @@ def pages(app, client, user, tmp_path):
             external_id="1",
             name="api",
             full_name="team/api",
-            web_url="https://github.com/team/api",
-            clone_url="https://github.com/team/api.git",
+            web_url="https://gitlab.example.com/team/api",
+            clone_url="https://gitlab.example.com/team/api.git",
             default_branch="main",
             git_synced_at=utc_now(),
             snapshot_generation=1,
@@ -104,10 +104,10 @@ def test_project_list_and_expandable_branches(client, pages):
     # Removed redundant views/controls stay absent on the project page.
     for removed in ("全部展开", "全部收起", "刷新缓存视图", "详细关系表", "project-inspector"):
         assert removed not in response.text
-    fragment = client.get(f"/repositories/{pages['repo']}/branches?q=login")
-    assert fragment.status_code == 200
-    assert "feature/login" in fragment.text and "未全部包含" in fragment.text
-    assert "比较对象" in fragment.text and "无计划目标" in fragment.text
+    detail = client.get(f"/repositories/{pages['repo']}/branches/{pages['feature']}")
+    assert detail.status_code == 200
+    assert "feature/login" in detail.text and "未全部包含" in detail.text
+    assert "比较对象" in detail.text and "无计划目标" in detail.text
 
 
 def test_branch_page_uses_oid_cache_and_preserves_history(client, app, pages):
@@ -152,13 +152,12 @@ def test_pagination_and_filters(client, app, pages):
             ]
         )
         s.commit()
-    first = client.get(f"/repositories/{pages['repo']}/branches")
-    second = client.get(f"/repositories/{pages['repo']}/branches?page=2")
-    assert first.text.count("data-branch-id=") == 50
-    assert second.text.count("data-branch-id=") == 7
-    assert "main" in first.text
+    project_view = client.get(f"/projects/{pages['project']}")
+    assert project_view.status_code == 200
+    assert "main" in project_view.text
+    assert project_view.text.count("data-branch-id=") == 57
     assert (
-        client.get(f"/repositories/{pages['repo']}/branches?role=release").text.count(
+        client.get(f"/projects/{pages['project']}?role=release").text.count(
             "data-branch-id="
         )
         == 0
@@ -188,17 +187,21 @@ def test_importing_empty_stale_states(client, app, pages):
         repo.snapshot_generation = 0
         s.query(Branch).filter_by(repository_id=repo.id).delete()
         s.commit()
-    assert "正在导入" in client.get(f"/repositories/{pages['repo']}/branches").text
+    assert "正在导入" in client.get(f"/projects/{pages['project']}").text
     with Session(app.state.engine) as s:
         repo = s.get(Repository, pages["repo"])
         repo.git_synced_at = utc_now()
         repo.snapshot_generation = 1
         s.commit()
-    assert "空仓库" in client.get(f"/repositories/{pages['repo']}/branches").text
+    assert "空仓库" in client.get(f"/projects/{pages['project']}").text
     with Session(app.state.engine) as s:
-        s.get(Repository, pages["repo"]).sync_error = "failed"
+        repo = s.get(Repository, pages["repo"])
+        repo.sync_error = "failed"
+        b = Branch(repository_id=repo.id, name="main", head_oid="a" * 40, commit_time=utc_now())
+        s.add(b)
         s.commit()
-    assert "保留上次快照" in client.get(f"/repositories/{pages['repo']}/branches").text
+        bid = b.id
+    assert "保留上次快照" in client.get(f"/repositories/{pages['repo']}/branches/{bid}").text
 
 
 @pytest.fixture
@@ -246,7 +249,7 @@ def test_admin_user_flow_without_project_membership(client, app, admin_pages):
 
 
 class ProviderFixture:
-    web_root = "https://github.com"
+    web_root = "https://gitlab.example.com"
 
     def __init__(self, connection, token):
         self.token = token
@@ -267,8 +270,8 @@ class ProviderFixture:
             Repo(
                 str(i),
                 f"team/repo-{i:03}",
-                f"https://github.com/team/repo-{i:03}",
-                f"https://github.com/team/repo-{i:03}.git",
+                f"https://gitlab.example.com/team/repo-{i:03}",
+                f"https://gitlab.example.com/team/repo-{i:03}.git",
                 "main",
             )
             for i in range(1, 57)
@@ -284,8 +287,8 @@ def test_admin_connection_import_and_rotation(client, app, admin_pages):
         client,
         "/admin/connections",
         name="new",
-        kind="github",
-        base_url="https://github.com",
+        kind="gitlab",
+        base_url="https://gitlab.example.com",
         token="super-secret",
     )
     assert response.status_code == 303
@@ -316,15 +319,15 @@ def test_admin_connection_import_and_rotation(client, app, admin_pages):
             )
         )
         rid = repo.id
-        assert repo.clone_url == "https://github.com/team/repo-002.git"
+        assert repo.clone_url == "https://gitlab.example.com/team/repo-002.git"
         old_token = s.get(PlatformConnection, cid).encrypted_token
     assert (
         post_form(
             client,
             f"/admin/connections/{cid}",
             name="renamed",
-            kind="github",
-            base_url="https://github.com",
+            kind="gitlab",
+            base_url="https://gitlab.example.com",
             token="",
         ).status_code
         == 303
@@ -527,7 +530,7 @@ def test_admin_invalid_form_renders_useful_page_without_secrets(
         client,
         "/admin/connections",
         name="bad",
-        kind="github",
+        kind="gitlab",
         base_url="http://insecure.test",
         token="never-render-me",
     )
@@ -752,7 +755,7 @@ def test_pending_snapshot_and_disabled_credentials_remain_explicit(client, app, 
         repo.requested_generation = repo.snapshot_generation + 1
         s.get(PlatformConnection, pages["connection"]).auth_disabled = True
         s.commit()
-    response = client.get(f"/repositories/{pages['repo']}/branches")
+    response = client.get(f"/repositories/{pages['repo']}/branches/{pages['feature']}")
     assert "仍显示上次快照" in response.text
     assert "连接凭据待恢复" in response.text
 
@@ -815,9 +818,9 @@ def test_sync_age_and_lifecycle_are_consistent_across_pages(
         else:
             s.get(PlatformConnection, pages["connection"]).auth_disabled = True
         s.commit()
-    fragment = client.get(f"/repositories/{pages['repo']}/branches").text
+    fragment = client.get(f"/repositories/{pages['repo']}/branches/{pages['feature']}").text
     assert f"Git 数据：{expected_git}" in fragment
-    assert f"API 数据：{expected_api}" in fragment
+    assert f"GitLab API 数据：{expected_api}" in fragment
     assert "600 秒" in fragment and "同步间隔的 2 倍，最少 60 秒" in fragment
     for path in ("/", f"/projects/{pages['project']}"):
         html = client.get(path).text
@@ -834,7 +837,7 @@ def test_recent_complete_snapshots_are_not_reported_as_aged(client, app, pages):
     html = client.get("/").text
     assert 'data-sync-attention="0"' in html and "正常" in html
     assert (
-        "Git 数据：正常" in client.get(f"/repositories/{pages['repo']}/branches").text
+        "Git 数据：正常" in client.get(f"/repositories/{pages['repo']}/branches/{pages['feature']}").text
     )
 
 
@@ -872,17 +875,17 @@ def test_sync_status_batches_connections_and_shows_threshold_floor(client, app, 
     event.listen(app.state.engine, "before_cursor_execute", observe)
     try:
         assert client.get("/").status_code == 200
-        # Attention totals add three snapshot queries and one release-plan query, independent of project count.
-        assert len(statements) <= 9
+        # Attention totals batch branches, comparisons, open MRs, and connections independent of repo count.
+        assert len(statements) <= 12
         statements.clear()
         assert client.get(f"/projects/{pages['project']}").status_code == 200
-        # Production history, release plans, and instance settings each add one project-wide query.
-        assert len(statements) <= 14
+        # Production history, GitLab deployments, release plans, and instance settings each add one project-wide query.
+        assert len(statements) <= 16
     finally:
         event.remove(app.state.engine, "before_cursor_execute", observe)
     assert (
         "60 秒（同步间隔的 2 倍，最少 60 秒）"
-        in client.get(f"/repositories/{pages['repo']}/branches").text
+        in client.get(f"/repositories/{pages['repo']}/branches/{pages['feature']}").text
     )
 
 
@@ -895,7 +898,7 @@ def test_connection_edit_serializes_against_first_import(
 
     with Session(app.state.engine) as s:
         connection = PlatformConnection(
-            name="first-import", kind="github", base_url="https://github.com"
+            name="first-import", kind="gitlab", base_url="https://gitlab.example.com"
         )
         s.add(connection)
         s.commit()
@@ -932,7 +935,7 @@ def test_connection_edit_serializes_against_first_import(
             f"/admin/connections/{cid}",
             dict(
                 name="rotated",
-                kind="github",
+                kind="gitlab",
                 base_url="https://new.example",
                 token="rotated-token",
             ),
@@ -975,7 +978,7 @@ def test_connection_edit_rechecks_imported_repositories_after_lock_wait(
 
     with Session(app.state.engine) as s:
         connection = PlatformConnection(
-            name="locked-import", kind="github", base_url="https://github.com"
+            name="locked-import", kind="gitlab", base_url="https://gitlab.example.com"
         )
         s.add(connection)
         s.commit()
@@ -998,7 +1001,7 @@ def test_connection_edit_rechecks_imported_repositories_after_lock_wait(
                 f"/admin/connections/{cid}",
                 data=dict(
                     name="rotated",
-                    kind="github",
+                    kind="gitlab",
                     base_url="https://new.example",
                     token="rotated-token",
                     csrf_token=csrf,
@@ -1008,8 +1011,6 @@ def test_connection_edit_rechecks_imported_repositories_after_lock_wait(
 
     with ThreadPoolExecutor(max_workers=1) as pool:
         with Session(app.state.engine) as importing:
-            # Match the import publication transaction: connection locked before
-            # the first repository insert, then published together on commit.
             importing.execute(
                 update(PlatformConnection)
                 .where(PlatformConnection.id == cid)
@@ -1021,22 +1022,20 @@ def test_connection_edit_rechecks_imported_repositories_after_lock_wait(
                     external_id="20",
                     name="repo",
                     full_name="team/repo",
-                    web_url="https://github.com/team/repo",
-                    clone_url="https://github.com/team/repo.git",
+                    web_url="https://gitlab.example.com/team/repo",
+                    clone_url="https://gitlab.example.com/team/repo.git",
                 )
             )
             importing.flush()
             editing = pool.submit(save)
-            encrypt_reached.wait(
-                1
-            )  # Before the fix, the stale has_repos check reaches encryption.
+            encrypt_reached.wait(1)
             importing.commit()
         assert editing.result(timeout=5).status_code == 400
     with Session(app.state.engine) as s:
-        assert s.get(PlatformConnection, cid).base_url == "https://github.com"
+        assert s.get(PlatformConnection, cid).base_url == "https://gitlab.example.com"
         assert (
             s.scalar(
                 select(Repository).where(Repository.connection_id == cid)
             ).clone_url
-            == "https://github.com/team/repo.git"
+            == "https://gitlab.example.com/team/repo.git"
         )

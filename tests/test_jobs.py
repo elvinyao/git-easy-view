@@ -40,11 +40,11 @@ def system(tmp_path):
     engine = make_engine(settings.database_url)
     Base.metadata.create_all(engine)
     with Session(engine) as session:
-        connection = PlatformConnection(name="test", kind="github", base_url="https://github.com")
+        connection = PlatformConnection(name="test", kind="gitlab", base_url="https://gitlab.example.com")
         session.add(connection)
         session.flush()
         repo = Repository(connection_id=connection.id, external_id="1", name="repo", full_name="team/repo",
-                          clone_url="https://github.com/team/repo.git", web_url="https://github.com/team/repo", default_branch="main")
+                          clone_url="https://gitlab.example.com/team/repo.git", web_url="https://gitlab.example.com/team/repo", default_branch="main")
         session.add(repo)
         session.commit()
         repo_id = repo.id

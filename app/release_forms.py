@@ -26,8 +26,6 @@ FORM_FIELDS = {
     "oid",
     "confirmed_oid",
     "deployed_at",
-    "connection_id",
-    "external_id",
     "version",
     "current_id",
     "rollback_id",
@@ -72,7 +70,7 @@ def recover_form(request: Request, exc):
         path = request.url.path
         try:
             if "repository_id" in params:
-                request.state.form_kind = "source" if path.endswith("/source") else "production"
+                request.state.form_kind = "production"
                 response = releases.production_form(project_id, params["repository_id"], request, user, session)
             elif path.endswith("/action") or "item_id" in params:
                 request.state.form_kind = "item" if "item_id" in params else "plan"

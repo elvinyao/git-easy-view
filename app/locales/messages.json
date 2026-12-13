@@ -3946,5 +3946,477 @@
   "{title}（{date}）": {
     "ja": "{title}（{date}）",
     "en": "{title} ({date})"
+  },
+  "/ GitLab MR": {
+    "ja": "/ GitLab MR",
+    "en": "/ GitLab MR"
+  },
+  "/ GitLab 连接": {
+    "ja": "/ GitLab 接続",
+    "en": "/ GitLab Connection"
+  },
+  "CI / 评审": {
+    "ja": "CI / レビュー",
+    "en": "CI / Review"
+  },
+  "CI 准备中": {
+    "ja": "CI 準備中",
+    "en": "CI preparing"
+  },
+  "CI 失败": {
+    "ja": "CI 失敗",
+    "en": "CI failed"
+  },
+  "CI 已创建": {
+    "ja": "CI 作成済み",
+    "en": "CI created"
+  },
+  "CI 已取消": {
+    "ja": "CI キャンセル",
+    "en": "CI canceled"
+  },
+  "CI 已跳过": {
+    "ja": "CI スキップ",
+    "en": "CI skipped"
+  },
+  "CI 待手动": {
+    "ja": "CI 手動待ち",
+    "en": "CI manual"
+  },
+  "CI 排队中": {
+    "ja": "CI 待機中",
+    "en": "CI pending"
+  },
+  "CI 流水线失败": {
+    "ja": "CI パイプライン失敗",
+    "en": "CI pipeline failed"
+  },
+  "CI 运行中": {
+    "ja": "CI 実行中",
+    "en": "CI running"
+  },
+  "CI 通过": {
+    "ja": "CI 成功",
+    "en": "CI passed"
+  },
+  "Git 数据：{git} · GitLab API 数据：{api}。": {
+    "ja": "Git データ: {git} ・ GitLab API データ: {api}。",
+    "en": "Git data: {git} · GitLab API data: {api}."
+  },
+  "GitLab HTTPS 实例地址": {
+    "ja": "GitLab HTTPS インスタンス URL",
+    "en": "GitLab HTTPS instance URL"
+  },
+  "GitLab MR 记录": {
+    "ja": "GitLab MR 記録",
+    "en": "GitLab Merge Requests"
+  },
+  "GitLab MR 记录与状态": {
+    "ja": "GitLab MR 記録と状態",
+    "en": "GitLab MR records and status"
+  },
+  "GitLab Webhook 实时同步": {
+    "ja": "GitLab Webhook リアルタイム同期",
+    "en": "GitLab Webhook real-time sync"
+  },
+  "GitLab Webhook 状态": {
+    "ja": "GitLab Webhook 状態",
+    "en": "GitLab Webhook status"
+  },
+  "GitLab 版本：": {
+    "ja": "GitLab バージョン：",
+    "en": "GitLab version: "
+  },
+  "GitLab 环境 ({env})": {
+    "ja": "GitLab 環境 ({env})",
+    "en": "GitLab environment ({env})"
+  },
+  "GitLab 环境名称通配符（留空默认匹配 tier=production 或 prod*）": {
+    "ja": "GitLab 環境名ワイルドカード（空欄時は tier=production または prod* を自動認識）",
+    "en": "GitLab environment name pattern (leave blank to match tier=production or prod*)"
+  },
+  "GitLab 生产环境自动同步规则": {
+    "ja": "GitLab 本番環境の自動同期ルール",
+    "en": "GitLab production environment auto-sync rule"
+  },
+  "GitLab 生产环境部署记录": {
+    "ja": "GitLab 本番環境デプロイ履歴",
+    "en": "GitLab production deployments"
+  },
+  "GitLab 连接": {
+    "ja": "GitLab 接続",
+    "en": "GitLab Connections"
+  },
+  "MR / API 增量": {
+    "ja": "MR / API 差分同期",
+    "en": "MR / API incremental"
+  },
+  "MR / 状态": {
+    "ja": "MR / 状態",
+    "en": "MR / Status"
+  },
+  "Pipeline 增量": {
+    "ja": "Pipeline 差分同期",
+    "en": "Pipeline incremental"
+  },
+  "Secret 状态：": {
+    "ja": "Secret 状態：",
+    "en": "Secret status: "
+  },
+  "Webhook 实时": {
+    "ja": "Webhook リアルタイム",
+    "en": "Webhook live"
+  },
+  "Webhook 接收地址：": {
+    "ja": "Webhook 受信 URL：",
+    "en": "Webhook endpoint URL: "
+  },
+  "{branch} 是默认主干分支，但最新提交的 CI 流水线失败。": {
+    "ja": "{branch} はデフォルトのメインブランチですが、最新コミットの CI パイプラインが失敗しています。",
+    "en": "{branch} is the default main branch, but the latest commit's CI pipeline failed."
+  },
+  "{branch} 有 {count} 个提交未直接进入 {target}（曾合并 MR {mr}，可能为 Squash/Rebase 或后续提交），还没上线。": {
+    "ja": "{branch} には {target} に直接含まれないコミットが {count} 件あります（MR {mr} マージ済み。Squash/Rebase または追加コミットの可能性）、まだ本番未反映です。",
+    "en": "{branch} has {count} commits not directly reachable from {target} (MR {mr} was merged; possibly squash/rebase or newer commits), not in production yet."
+  },
+  "{branch} 有 {count} 个提交还没进 {target}，MR {mr} 存在合并冲突，还没上线。": {
+    "ja": "{branch} には {target} 未反映のコミットが {count} 件あり、MR {mr} にマージ競合があります。まだ本番未反映です。",
+    "en": "{branch} has {count} commits not in {target} yet; MR {mr} has merge conflicts and is not in production yet."
+  },
+  "{branch} 有 {count} 个提交还没进 {target}，MR {mr} 的 CI 流水线失败，还没上线。": {
+    "ja": "{branch} には {target} 未反映のコミットが {count} 件あり、MR {mr} の CI パイプラインが失敗しています。まだ本番未反映です。",
+    "en": "{branch} has {count} commits not in {target} yet; MR {mr}'s CI pipeline failed and it is not in production yet."
+  },
+  "{branch} 有 {count} 个提交还没进 {target}，MR {mr} 等待合并，还没上线。": {
+    "ja": "{branch} には {target} 未反映のコミットが {count} 件あり、MR {mr} はマージ待ちで、まだ本番未反映です。",
+    "en": "{branch} has {count} commits not in {target} yet; MR {mr} is waiting to merge and is not in production yet."
+  },
+  "{branch} 的提交已进入 {target}，MR {mr} 已合并，还没上线。": {
+    "ja": "{branch} のコミットは {target} に入っており、MR {mr} はマージ済みですが、まだ本番未反映です。",
+    "en": "Commits in {branch} are in {target}, MR {mr} is merged, and it is not in production yet."
+  },
+  "{count} 个开放 MR": {
+    "ja": "オープン MR {count} 件",
+    "en": "{count} open MRs"
+  },
+  "{count} 阻塞": {
+    "ja": "{count} 件ブロック中",
+    "en": "{count} blocked"
+  },
+  "上线历史与环境规则": {
+    "ja": "本番履歴と環境ルール",
+    "en": "Production history and environment rules"
+  },
+  "主干或发布分支 CI 流水线失败": {
+    "ja": "メイン・リリースブランチの CI 失敗",
+    "en": "Failed CI pipelines on main or release branches"
+  },
+  "仅 GitLab 连接支持 Webhook。": {
+    "ja": "Webhook は GitLab 接続のみ対応しています。",
+    "en": "Webhooks are supported only for GitLab connections."
+  },
+  "从 GitLab 连接中勾选仓库并放进项目，首次同步会自动开始。": {
+    "ja": "GitLab 接続からリポジトリを選んでプロジェクトに追加すると、初回同期が自動で始まります。",
+    "en": "Select repositories from a GitLab connection and add them to a project; initial sync starts automatically."
+  },
+  "作者：": {
+    "ja": "作成者：",
+    "en": "Author: "
+  },
+  "例如粘贴提交短哈希、feature/login 或 !12。": {
+    "ja": "例: コミット短縮ハッシュ、feature/login、!12 を貼り付けてください。",
+    "en": "For example, paste a short commit hash, feature/login, or !12."
+  },
+  "保存环境规则": {
+    "ja": "環境ルールを保存",
+    "en": "Save environment rule"
+  },
+  "保存连接后即可检查凭据并导入 GitLab 仓库。": {
+    "ja": "接続を保存すると、認証情報の確認と GitLab リポジトリのインポートができます。",
+    "en": "Save the connection to verify credentials and import GitLab repositories."
+  },
+  "全局 GitLab 生产环境规则（留空默认匹配 production / prod*）": {
+    "ja": "グローバル GitLab 本番環境ルール（空欄時は production / prod*）",
+    "en": "Global GitLab production environment pattern (blank matches production / prod*)"
+  },
+  "全局线上版本 Tag 规则（可选兜底，如 v*）": {
+    "ja": "グローバル本番タグのフォールバックルール（任意、例: v*）",
+    "en": "Global production tag fallback pattern (optional, e.g. v*)"
+  },
+  "全部开放 MR + {date} 以来更新的关闭／合并 MR、最近 Pipelines 与生产环境部署": {
+    "ja": "すべてのオープン MR + {date} 以降に更新されたクローズ／マージ済み MR、最新パイプライン、本番環境デプロイ",
+    "en": "All open MRs + closed/merged MRs updated since {date}, recent pipelines, and production deployments"
+  },
+  "全量同步": {
+    "ja": "フル同期",
+    "en": "Full sync"
+  },
+  "冲突": {
+    "ja": "競合",
+    "en": "Conflicts"
+  },
+  "去 GitLab 处理 ↗": {
+    "ja": "GitLab で対応 ↗",
+    "en": "Open in GitLab ↗"
+  },
+  "只读访问令牌（需 read_api + read_repository）": {
+    "ja": "読み取り専用トークン（read_api + read_repository 権限が必要）",
+    "en": "Read-only access token (requires read_api + read_repository)"
+  },
+  "只读访问令牌（需 read_api + read_repository；留空保留已保存令牌）": {
+    "ja": "読み取り専用トークン（read_api + read_repository；空欄で保存済みを維持）",
+    "en": "Read-only access token (read_api + read_repository; leave blank to keep existing)"
+  },
+  "合并就绪状态：": {
+    "ja": "マージ準備状態：",
+    "en": "Merge readiness: "
+  },
+  "同步 GitLab 生产环境或登记线上版本后，才能看出主干多了什么。": {
+    "ja": "GitLab 本番環境を同期するか本番バージョンを登録すると、メインの未反映差分を確認できます。",
+    "en": "Sync a GitLab production environment or record a production version to see unreleased changes on main."
+  },
+  "后台同步与 Deployment Webhook 会自动拉取匹配环境的成功部署记录，作为当前线上版本并核销匹配的发布计划。": {
+    "ja": "バックグラウンド同期と Deployment Webhook で一致環境の成功デプロイを自動取得し、本番バージョン更新とリリース計画の自動確認を行います。",
+    "en": "Background sync and Deployment webhooks automatically pull successful deployments from matching environments as production versions and verify matching release plan items."
+  },
+  "在 GitLab 对比 {branch} ↗": {
+    "ja": "GitLab で {branch} と比較 ↗",
+    "en": "Compare with {branch} in GitLab ↗"
+  },
+  "在 GitLab 查看 Diff ↗": {
+    "ja": "GitLab で Diff を見る ↗",
+    "en": "View Diff in GitLab ↗"
+  },
+  "在 GitLab 查看 MR ↗": {
+    "ja": "GitLab で MR を開く ↗",
+    "en": "Open MR in GitLab ↗"
+  },
+  "在 GitLab 查看分支 ↗": {
+    "ja": "GitLab でブランチを見る ↗",
+    "en": "View branch in GitLab ↗"
+  },
+  "在 GitLab 查看部署记录 ↗": {
+    "ja": "GitLab でデプロイ記録を見る ↗",
+    "en": "View deployment in GitLab ↗"
+  },
+  "在 GitLab 群组或仓库的 Settings → Webhooks 中配置下方地址与 Secret Token，勾选 Push、Tag push、Merge request、Pipeline 和 Deployment 事件即可秒级增量刷新。": {
+    "ja": "GitLab のグループまたはプロジェクトの Settings → Webhooks に以下の URL と Secret Token を設定し、Push / Tag push / Merge request / Pipeline / Deployment を有効にすると即座に差分更新されます。",
+    "en": "Configure the URL and Secret Token in GitLab Group/Project Settings → Webhooks with Push, Tag push, Merge request, Pipeline, and Deployment events for near-real-time incremental sync."
+  },
+  "复制 Secret": {
+    "ja": "Secret をコピー",
+    "en": "Copy secret"
+  },
+  "复制地址": {
+    "ja": "URL をコピー",
+    "en": "Copy URL"
+  },
+  "存在冲突或 CI 失败的活跃 MR": {
+    "ja": "競合または CI 失敗のあるオープン MR",
+    "en": "Active MRs with conflicts or failed CI"
+  },
+  "存在合并冲突": {
+    "ja": "マージ競合あり",
+    "en": "Has merge conflicts"
+  },
+  "存在合并冲突且 CI 失败": {
+    "ja": "マージ競合かつ CI 失敗",
+    "en": "Merge conflicts and failed CI"
+  },
+  "存在尚未解决的评审讨论。": {
+    "ja": "未解決のレビュー議論が残っています。",
+    "en": "Unresolved review discussions remain."
+  },
+  "审批 {done}/{need}": {
+    "ja": "承認 {done}/{need}",
+    "en": "Approvals {done}/{need}"
+  },
+  "对比每个仓库的线上版本与默认主干：主干上哪些提交和已合并的 MR 还没有上线，并可一键在 GitLab 查看完整 Diff。": {
+    "ja": "各リポジトリの本番バージョンとデフォルトメインを比較し、未反映のコミットやマージ済み MR を一覧化します。GitLab で Diff も開けます。",
+    "en": "Compare each repository's production version against its default branch to list unreleased commits and merged MRs, with one-click GitLab diffs."
+  },
+  "尚未手动登记线上版本": {
+    "ja": "手動登録された本番バージョンはまだありません",
+    "en": "No manually recorded production versions yet"
+  },
+  "尚未添加 GitLab 连接": {
+    "ja": "GitLab 接続がまだありません",
+    "en": "No GitLab connections yet"
+  },
+  "尚未添加 GitLab 连接。": {
+    "ja": "GitLab 接続がまだありません。",
+    "en": "No GitLab connections yet."
+  },
+  "尚未进主干（MR {mr} 待合并）": {
+    "ja": "メイン未反映（MR {mr} マージ待ち）",
+    "en": "Not in main yet (MR {mr} open)"
+  },
+  "已合并、尚未上线的 MR": {
+    "ja": "マージ済み・本番未反映の MR",
+    "en": "Merged MRs not yet in production"
+  },
+  "已审批": {
+    "ja": "承認済み",
+    "en": "Approved"
+  },
+  "已生成新 GitLab Webhook Secret（仅显示一次）：": {
+    "ja": "新しい GitLab Webhook Secret を生成しました（表示は一度のみ）：",
+    "en": "Generated new GitLab Webhook Secret (shown once): "
+  },
+  "已配置": {
+    "ja": "設定済み",
+    "en": "Configured"
+  },
+  "已配置，尚未收到事件": {
+    "ja": "設定済み（イベント未受信）",
+    "en": "Configured, no events received yet"
+  },
+  "当前仅支持在线 GitLab 连接，请检查平台类型与令牌格式。": {
+    "ja": "現在はオンライン GitLab 接続のみ対応しています。種類とトークン形式を確認してください。",
+    "en": "Only online GitLab connections are supported. Check the provider kind and token format."
+  },
+  "当前已获取数据中没有 MR 记录，是否曾合并未确认。": {
+    "ja": "取得済みデータに MR 記録がないため、マージ有無は未確認です。",
+    "en": "No MR records in the fetched snapshot; merge history is unconfirmed."
+  },
+  "当前覆盖范围内没有已获取的 MR 记录，是否曾合并未确认。": {
+    "ja": "取得範囲内に MR 記録がないため、マージ有無は未確認です。",
+    "en": "No fetched MR records within the coverage window; merge history is unconfirmed."
+  },
+  "手动与 CI 登记历史": {
+    "ja": "手動・CI 登録履歴",
+    "en": "Manual & CI deployment history"
+  },
+  "按 Tag 规则兜底推断线上版本": {
+    "ja": "タグルールによる本番バージョンのフォールバック推定",
+    "en": "Fallback production version inference by tag rule"
+  },
+  "按一条链展示提交、分支或 GitLab MR 的当前位置：是否已进主干 → 是否已进发布分支 → 属于哪个发布计划 → 是否已上线。": {
+    "ja": "コミット・ブランチ・GitLab MR の現在位置を1本の流れで表示します：メイン反映 → リリースブランチ反映 → リリース計画 → 本番反映。",
+    "en": "Trace a commit, branch, or GitLab MR along the delivery chain: main → release branch → release plan → production."
+  },
+  "最新提交的 CI 流水线失败": {
+    "ja": "最新コミットの CI パイプラインが失敗",
+    "en": "Latest commit CI pipeline failed"
+  },
+  "最近 Webhook：{date}": {
+    "ja": "最新 Webhook: {date}",
+    "en": "Last webhook: {date}"
+  },
+  "最近接收：{date}": {
+    "ja": "最終受信: {date}",
+    "en": "Last received: {date}"
+  },
+  "未配置": {
+    "ja": "未設定",
+    "en": "Not configured"
+  },
+  "来源分支 → 目标分支": {
+    "ja": "ソースブランチ → ターゲットブランチ",
+    "en": "Source branch → Target branch"
+  },
+  "根据最近一次同步的 GitLab 快照得出，不会实时请求远端。排查 CI、合并或清理分支请跳转 GitLab 完成。": {
+    "ja": "直近に同期された GitLab スナップショットから算出しています。CI 調査・マージ・ブランチ削除は GitLab で行ってください。",
+    "en": "Computed from the latest GitLab snapshot without live remote calls. Investigate CI, merge MRs, or delete branches directly in GitLab."
+  },
+  "检查身份与 GitLab 连接": {
+    "ja": "認証情報と GitLab 接続を確認",
+    "en": "Check identity and GitLab connection"
+  },
+  "没有同步失败、主干 CI 失败、超期计划、未合回发布分支、阻塞 MR 或可清理分支。": {
+    "ja": "同期失敗、メイン CI 失敗、期限超過計画、未反映リリースブランチ、ブロック MR、削除可能ブランチはありません。",
+    "en": "No sync failures, failed main/release CI, overdue plans, unmerged release branches, blocked MRs, or cleanable branches."
+  },
+  "没有找到匹配的提交、分支或 MR": {
+    "ja": "一致するコミット、ブランチ、または MR が見つかりません",
+    "en": "No matching commit, branch, or MR found"
+  },
+  "活跃 MR / 功能分支": {
+    "ja": "アクティブ MR / 機能ブランチ",
+    "en": "Active MRs / Feature branches"
+  },
+  "添加 GitLab 连接": {
+    "ja": "GitLab 接続を追加",
+    "en": "Add GitLab connection"
+  },
+  "生产环境规则": {
+    "ja": "本番環境ルール",
+    "en": "Production environment rule"
+  },
+  "生成 Webhook Secret": {
+    "ja": "Webhook Secret を生成",
+    "en": "Generate Webhook Secret"
+  },
+  "禁用 Webhook": {
+    "ja": "Webhook を無効化",
+    "en": "Disable Webhook"
+  },
+  "粘贴提交哈希、分支名或 MR 编号（如 !12），查看它上线了吗": {
+    "ja": "コミットハッシュ、ブランチ名、MR 番号（例: !12）を貼り付けて本番反映を確認",
+    "en": "Paste a commit hash, branch name, or MR number (e.g. !12) to check if it shipped"
+  },
+  "若匹配的 Tag 比已登记或 GitLab 环境同步的线上版本更新，将自动视为当前线上版本。也可通过 POST /api/deployments 由 CI 回写。": {
+    "ja": "一致タグが登録済みまたは GitLab 環境同期の本番バージョンより新しい場合、本番バージョンとして扱います。CI からの POST /api/deployments 記録にも対応します。",
+    "en": "If a matching tag is newer than recorded or GitLab environment deployments, it is treated as the current production version. CI can also post to POST /api/deployments."
+  },
+  "评审人": {
+    "ja": "レビュアー",
+    "en": "Reviewers"
+  },
+  "评审人：": {
+    "ja": "レビュアー：",
+    "en": "Reviewers: "
+  },
+  "请由管理员从 GitLab 连接选择并导入仓库。": {
+    "ja": "管理者が GitLab 接続からリポジトリを選択してインポートしてください。",
+    "en": "Ask an administrator to select and import repositories from a GitLab connection."
+  },
+  "请确认名称、MR 编号或哈希是否正确，或等待下一次仓库同步。": {
+    "ja": "名前、MR 番号、またはハッシュを確認するか、次回のリポジトリ同期をお待ちください。",
+    "en": "Verify the name, MR number, or hash, or wait for the next repository sync."
+  },
+  "轮换 Secret": {
+    "ja": "Secret を再生成",
+    "en": "Rotate Secret"
+  },
+  "输入提交哈希、分支名或 MR 编号": {
+    "ja": "コミットハッシュ、ブランチ名、または MR 番号を入力",
+    "en": "Enter a commit hash, branch name, or MR number"
+  },
+  "这些非 Draft MR 存在合并冲突或流水线失败，可能阻塞交付。": {
+    "ja": "これらの非 Draft MR にはマージ競合またはパイプライン失敗があり、リリースを阻害する可能性があります。",
+    "en": "These non-draft MRs have merge conflicts or failed pipelines that may block delivery."
+  },
+  "连接在线 GitLab 或自建 GitLab 实例，配置只读访问令牌与可选 Webhook。": {
+    "ja": "オンラインまたはセルフホストの GitLab に接続し、読み取り専用トークンと任意の Webhook を設定します。",
+    "en": "Connect online or self-hosted GitLab with a read-only token and optional webhooks."
+  },
+  "部署记录增量": {
+    "ja": "デプロイ差分同期",
+    "en": "Deployments incremental"
+  },
+  "项目是一组 GitLab 仓库的交付控制塔，例如一个业务线或微服务组。": {
+    "ja": "プロジェクトは、サービス群や製品ラインなど複数 GitLab リポジトリのデリバリー管制塔です。",
+    "en": "A project is a delivery control tower for a group of GitLab repositories, such as a product line or service group."
+  },
+  "默认主干或发布分支最新提交的 CI 失败，请尽快在 GitLab 排查。": {
+    "ja": "デフォルトメインまたはリリースブランチの最新コミットで CI が失敗しています。GitLab で確認してください。",
+    "en": "The latest commit on main or a release branch has a failed CI pipeline. Investigate in GitLab."
+  },
+  "默认使用全局设置（{seconds} 秒，发布前缀 {release}，功能前缀 {feature}）。接入 GitLab Webhook 后可将兜底轮询间隔适当调长。": {
+    "ja": "既定ではグローバル設定（{seconds} 秒、リリース {release}、機能 {feature}）を使用します。GitLab Webhook 連携後は定期同期の間隔を長めにできます。",
+    "en": "Uses global defaults ({seconds}s, release {release}, feature {feature}). With GitLab webhooks enabled, you can increase the fallback polling interval."
+  },
+  "默认自动识别 production": {
+    "ja": "既定で production を自動認識",
+    "en": "Auto-detect production by default"
+  },
+  "已复制。": {
+    "ja": "コピーしました。",
+    "en": "Copied."
+  },
+  "不再支持非 GitLab 来源，请迁移或移除。": {
+    "ja": "GitLab 以外のソースはサポートされなくなりました。移行するか削除してください。",
+    "en": "Non-GitLab sources are no longer supported. Migrate or remove this connection."
   }
 }

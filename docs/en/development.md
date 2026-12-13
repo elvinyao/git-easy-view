@@ -4,9 +4,9 @@
 
 ## Release management implementation
 
-`app/releases.py` builds production summaries, Tag rule inference, and MR evidence validation; `app/routes/releases.py` exposes public GET routes, admin/CSRF-protected POST routes, and write-only token-authenticated `POST /api/deployments`. Migration `0003` adds `git_tags`, `release_sources`, `release_plans`, `release_items` and `deployments`. Deployment history is append-only; current production uses the latest record per project/repository (or a newer matching Tag). Plan version checks reject duplicate/stale writes, and project write locks serialize production records.
+`app/releases.py` builds production summaries (fusing GitLab Environments/Deployments first, with Tag rules, CI write-backs, and manual records as fallbacks) and validates MR merge evidence. Migration `0005` adds `gitlab_deployments`, branch pipeline columns, deep MR fields (`iid`, `draft`, `has_conflicts`, approvals, CI), and webhook secrets, drops `release_sources`, and disables legacy non-GitLab connections.
 
-Git synchronization atomically publishes branch/tag snapshots, retaining old snapshots on failure. Optional local MR bindings fetch platform records separately; changed bindings or credentials invalidate in-flight results. Only fresh, complete evidence matching the fixed SHA and specific MR confirms a merge. Branch names alone never imply completion. Completion requires deployment and merge; reconciliation never writes production history. Tests: `tests/test_releases.py`, `tests/test_release_tags.py`, `tests/test_releases_browser.py`, and `tests/test_subtractions_and_additions.py`.
+Git synchronization uses `--filter=blob:none` blobless bare caches (with automatic fallback for older GitLab servers) and atomically publishes branch/tag snapshots. GitLab Webhooks (`app/routes/webhooks.py`) enqueue scoped incremental refreshes (`full`, `api`, `pipelines`, `deployments`) that coalesce in the job queue. Tests live in `tests/test_gitlab_control_tower.py`, `tests/test_releases.py`, `tests/test_release_tags.py`, and `tests/test_subtractions_and_additions.py`.
 
 ## 1. Stack and layout
 
@@ -15,9 +15,9 @@ Python 3.13, FastAPI, SQLAlchemy / Alembic, Jinja2, CSS / JavaScript, and vendor
 | Path | Purpose |
 |---|---|
 | `app/main.py`, `config.py`, `db.py`, `models.py` | Application factory, settings, database, models |
-| `app/routes/` | Authentication, public reads, and administration HTTP routes |
-| `app/providers/` | GitHub / GitLab APIs and HTTPS / URL validation |
-| `app/git_service.py`, `git_workspace.py` | Local Git execution, history, and file details |
+| `app/routes/` | Authentication, public reads, administration, and GitLab webhook HTTP routes |
+| `app/providers/` | GitLab REST API v4 adapter (MRs, approvals, pipelines, environments) and HTTPS URL validation |
+| `app/git_service.py` | Blobless bare clone (`--filter=blob:none`) and commit-graph comparison |
 | `app/sync.py`, `jobs.py`, `scheduler.py`, `worker.py`, `server.py` | Snapshots, database queue, scheduling, subprocesses, single-container startup |
 | `app/relations.py`, `project_overview.py` | Relationship evidence and batched project summaries |
 | `app/first_run.py`, `attention.py`, `unreleased.py` | First-run setup, needs-action conclusions, unreleased changes |
@@ -88,7 +88,7 @@ Public GET may read the database and local Git objects, but should not initiate 
 
 Frontend updates must handle superseded requests and cancellation callbacks so slow responses cannot replace newer filters. Restore branch, commit, filters, pagination, and density from the URL.
 
-Local sources use `app/providers/local.py` and reuse connection, import, and synchronization models without new tables. Host setting `GEV_LOCAL_GIT_DIRECTORY` controls deployment mounting; service setting `GEV_LOCAL_GIT_ROOT` (default `/data/local-git`) restricts access. Discovery and import validate resolved paths and Git metadata. Cache copies allow only the file protocol and keep sources read-only. An absent API timestamp means “Not applicable” for local sources, rather than pending synchronization. Regression coverage lives in `tests/test_local_repositories.py`; three-language directory selection, retry, and batch import are covered in `tests/test_admin_experience_browser.py`.
+The application focuses exclusively on an online GitLab Delivery Control Tower: local Git directories, GitHub, and the three-pane workspace have been removed. `POST /api/webhooks/gitlab/{connection_id}` authenticates `X-Gitlab-Token` in constant time against encrypted per-connection secrets and only enqueues tracked repositories; all external links are origin-validated. Regression coverage lives in `tests/test_gitlab_control_tower.py` and `tests/test_providers.py`.
 
 ## 5. Style, localization, and dependencies
 

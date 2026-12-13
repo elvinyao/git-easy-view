@@ -1,8 +1,8 @@
 # Git Easy View
 
-面向团队的 Git 仓库、分支关系与发布追踪看板。把多个 GitHub / GitLab / 本地 Git 仓库放进一个项目看板，直接回答三个问题：**哪些分支需要处理、主干比线上多了什么、这次发布进行到哪一步**。
+面向团队的多仓库在线 GitLab 交付控制塔（Delivery Control Tower）。把多个 GitLab 仓库放进同一个项目看板，直接回答四个问题：**哪些分支/CI/MR 需要处理、主干比线上多了什么、某个改动上线了吗、这次发布进行到哪一步**。
 
-技术栈为 Python 3.13、FastAPI / Jinja / jQuery、SQLite 与原生 Git；单容器运行，只需要 Docker，无需数据库服务或 Node 构建。应用对代码平台只读，不执行合并、推送或部署。
+技术栈为 Python 3.13、FastAPI / Jinja / jQuery、SQLite 与轻量无 Blob 裸仓库缓存（`--filter=blob:none`）；单容器运行，只需要 Docker，无需数据库服务或 Node 构建。应用对 GitLab 严格只读，不执行合并、推送或部署，详细代码 Diff 与操作通过外链直达 GitLab。
 
 ## 30 秒开始
 
@@ -55,14 +55,14 @@
 
 ## 核心功能
 
-- **全局搜索「它上线了吗」（`/search`）**：顶部搜索框支持粘贴提交哈希、分支名或 PR 编号（如 `#12`），按一条链展示：`是否已进主干 → 是否已进发布分支 → 属于哪个发布计划 → 是否已上线、哪天上线`。
-- **项目总览（`/projects/{id}`）**：单表展示每个仓库的线上版本、默认主干、发布分支、功能分支及同步状态（`正常 / 数据较旧 / 失败` + `X 分钟前更新`），可展开查看分支并进入先说人话的分支详情页。
-- **需要处理（`/projects/{id}/attention`）与主动通知 Webhook**：汇总同步失败、超期计划、未合回主干的发布分支、可清理的分支；支持兼容 Slack、Teams、飞书的 Webhook 自动推送每日早间摘要、发布当天提醒与同步连续失败告警。
-- **未上线变更（`/projects/{id}/unreleased`）**：对比已登记的线上版本与默认主干，列出尚未上线的提交和已合并的 PR/MR。
-- **发布与线上版本（`/projects/{id}/releases`）**：创建发布计划、固定版本、核验 MR 合入证据；支持 CI 通过只写令牌调用 `POST /api/deployments` 自动回写上线记录，或按 Tag 规则（如 `v*`）自动推断线上版本，同时保留手动登记与回滚历史。
-- **系统状态（`/admin/status`）**：展示后台任务进程（worker）最近一次心跳、失败任务、连接令牌错误与缓存目录磁盘空间。
-- **Git 工作台（`/repositories/{id}/branches`）**：三栏查看分支、提交拓扑和变更文件，只读本地快照。
-- **访问控制与实例时区**：默认匿名只读；管理员可在管理工作台开启「登录后才能查看」并配置实例级时区与全局默认同步/角色前缀。
+- **全局搜索「它上线了吗」（`/search`）**：顶部搜索框支持粘贴提交哈希、分支名或 GitLab MR 编号（如 `!12`），按一条链展示：`是否已进主干 → 是否已进发布分支 → 属于哪个发布计划 → 是否已上线、哪天上线`。
+- **项目总览（`/projects/{id}`）**：单表横向对比多个 GitLab 仓库的线上版本（含 GitLab 环境来源）、默认主干、发布分支、活跃 MR / 功能分支（含 CI 流水线红绿灯、Draft/冲突/审批状态）及同步状态（支持 Webhook 实时状态）。
+- **需要处理（`/projects/{id}/attention`）与主动通知 Webhook**：汇总同步失败、主干/发布分支 CI 失败、超期计划、未合回主干的发布分支、存在冲突或 CI 失败的活跃 MR、可清理分支与 90 天停滞分支；支持兼容 Slack、Teams、飞书的 Webhook 自动推送每日摘要与告警。
+- **未上线变更（`/projects/{id}/unreleased`）**：对比每个仓库的线上版本与默认主干，列出尚未上线的提交和已合并 MR（`!iid`），提供一键直达 GitLab 原生 Diff 对比的链接。
+- **发布与线上版本（`/projects/{id}/releases`）**：创建多仓库发布计划、固定版本、核验 MR 合入与生产环境部署；优先自动同步 GitLab Environments/Deployments 识别线上版本，同时保留 Tag 规则、CI `POST /api/deployments` 回写及手动登记与回滚历史。
+- **GitLab Webhook 实时增量驱动（`POST /api/webhooks/gitlab/{connection_id}`）**：支持 Push、Tag push、Merge request、Pipeline 和 Deployment Webhook，按事件范围增量合并刷新，并保留后台低频定时兜底对账。
+- **系统状态（`/admin/status`）**：展示后台任务进程（worker）心跳、GitLab Webhook 接收状态、失败任务、连接令牌错误与无 Blob 缓存目录磁盘空间。
+- **访问控制与实例时区**：默认匿名只读；管理员可在管理工作台开启「登录后才能查看」并配置实例级时区、生产环境匹配规则与全局默认同步/角色前缀。
 - **三语界面**：简体中文、日本語、English（侧边栏随时切换）。
 
 ## 文档 / ドキュメント / Documentation

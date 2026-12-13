@@ -1,7 +1,6 @@
 from datetime import date, datetime, timezone
 import hashlib
 import hmac
-from itertools import islice
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
@@ -12,13 +11,13 @@ from sqlalchemy.orm import Session, selectinload
 from app.auth import SYSTEM_USERS, optional_user, require_admin, require_project_access
 from app.db import get_session
 from app.git_service import OID
-from app.models import (AppSetting, AuditEvent, Branch, Deployment, GitTag, PlatformConnection, Project,
-                        ProjectRepository, ReleaseItem, ReleasePlan, ReleaseSource, Repository, User, utc_now)
-from app.releases import PRODUCTION_TAG_PATTERN_KEY, current_production, mr_snapshot, plan_state, production_tag_pattern, reconcile
+from app.models import (AppSetting, AuditEvent, Branch, Deployment, GitLabDeployment, GitTag, Project,
+                        ProjectRepository, ReleaseItem, ReleasePlan, Repository, User, utc_now)
+from app.releases import (PRODUCTION_ENV_PATTERN_KEY, PRODUCTION_TAG_PATTERN_KEY, current_production, mr_snapshot,
+                          plan_state, production_environment_pattern, production_tag_pattern, reconcile)
 from app.release_forms import FormError, form_data, render, text_field
-from app.jobs import enqueue_sync, locked_repository
-from app.providers import get_provider, validate_remote_url
-from app.providers.base import identity, optional_string, required_string
+from app.jobs import enqueue_sync
+from app.providers import is_production_environment
 from app.sync import branch_role
 from app.web import instance_timezone, instance_tzinfo
 
@@ -568,14 +567,25 @@ def production_form(project_id: int, repository_id: int, request: Request, user=
         fail("Not Found", 404)
     history = session.scalars(select(Deployment).where(Deployment.project_id == project_id, Deployment.repository_id == repository_id)
                               .order_by(Deployment.id.desc()).limit(100)).all()
+    env_pattern = production_environment_pattern(session, repo.id)
+    gitlab_history = [
+        entry
+        for entry in session.scalars(
+            select(GitLabDeployment)
+            .where(GitLabDeployment.repository_id == repository_id)
+            .order_by(GitLabDeployment.deployed_at.desc(), GitLabDeployment.id.desc())
+            .limit(100)
+        ).all()
+        if is_production_environment(entry.environment_name, entry.environment_tier, env_pattern)
+    ][:30]
     current = current_production(session, project_id).get(repository_id)
     latest_deployment_id = history[0].id if history else 0
     return render(request, "production.html", session, user, project=project, repo=repo, history=history,
+                  gitlab_history=gitlab_history,
                   current=current, latest_deployment_id=latest_deployment_id,
                   options=choices(session, repo, request.app.state.settings),
                   tag_pattern=production_tag_pattern(session, repo.id),
-                  source=session.get(ReleaseSource, repo.id),
-                  connections=session.scalars(select(PlatformConnection).where(PlatformConnection.kind.in_(("github", "gitlab"))).order_by(PlatformConnection.name)).all() if user and user.is_admin else [])
+                  environment_pattern=env_pattern)
 
 
 @router.post("/projects/{project_id}/production/{repository_id}/tag-rule")
@@ -598,6 +608,39 @@ def save_tag_rule(project_id: int, repository_id: int, request: Request, user=De
     audit(session, user, "production.tag_rule", repo, {"pattern": pattern})
     session.commit()
     return RedirectResponse(f"/projects/{project_id}/production/{repository_id}?saved=tag_rule", 303)
+
+
+@router.post("/projects/{project_id}/production/{repository_id}/environment-rule")
+def save_environment_rule(project_id: int, repository_id: int, request: Request, user=Depends(require_admin), form=Depends(form_data), session: Session = Depends(get_session)):
+    require_project_access(session, user, project_id)
+    repo = next((r for r in linked_repos(session, project_id) if r.id == repository_id), None)
+    if repo is None:
+        fail("Not Found", 404)
+    pattern = field(form, "production_environment_pattern", 128, False)
+    key = f"{PRODUCTION_ENV_PATTERN_KEY}:{repo.id}"
+    setting = session.get(AppSetting, key)
+    if pattern:
+        if setting is None:
+            setting = AppSetting(key=key, value=pattern)
+            session.add(setting)
+        else:
+            setting.value = pattern
+    elif setting is not None:
+        session.delete(setting)
+    audit(session, user, "production.environment_rule", repo, {"pattern": pattern})
+    if not repo.connection.auth_disabled:
+        enqueue_sync(
+            session,
+            repo.id,
+            requested_by=user,
+            scope="deployments",
+            supersede_running=True,
+            settings=request.app.state.settings,
+            queue=getattr(request.app.state, "job_queue", None),
+        )
+    else:
+        session.commit()
+    return RedirectResponse(f"/projects/{project_id}/production/{repository_id}?saved=environment_rule", 303)
 
 
 @router.post("/projects/{project_id}/production/{repository_id}")
@@ -630,90 +673,4 @@ def set_production(project_id: int, repository_id: int, request: Request, user=D
     audit(session, user, "production.rollback" if rollback_id else "production.set", deployment, {"previous_id": current_id or None})
     session.commit()
     notice = "rollback" if rollback_id else "production"
-    return RedirectResponse(f"/projects/{project_id}/production/{repository_id}?saved={notice}", 303)
-
-
-@router.get("/projects/{project_id}/production/{repository_id}/source/repositories")
-def source_repositories(project_id: int, repository_id: int, request: Request,
-                        connection_id: str = "", user=Depends(require_admin), session: Session = Depends(get_session)):
-    """Discover remote metadata only when the administrator explicitly requests it."""
-    require_project_access(session, user, project_id)
-    repo = next((r for r in linked_repos(session, project_id) if r.id == repository_id), None)
-    if repo is None:
-        fail("Not Found", 404)
-    if repo.connection.kind != "local":
-        fail()
-    connection = session.get(PlatformConnection, integer(connection_id, "connection_id"))
-    if not connection or connection.kind not in ("github", "gitlab") or connection.auth_disabled:
-        fail("请先检查平台连接。", field="connection_id")
-    try:
-        token = request.app.state.settings.decrypt_token(connection.encrypted_token) if connection.encrypted_token else None
-        factory = getattr(request.app.state, "provider_factory", get_provider)
-        with factory(connection, token) as provider:
-            repositories = []
-            # Use paginated iteration in the remote adapters so the response cap
-            # also stops network reads. Keep custom provider factories compatible.
-            records = provider.iter_repositories() if hasattr(provider, "iter_repositories") else provider.repositories()
-            for metadata in islice(records, 2001):
-                validate_remote_url(metadata.web_url, provider.web_root)
-                validate_remote_url(metadata.clone_url, provider.web_root)
-                repositories.append(dict(
-                    external_id=identity(metadata.external_id, "repository identity"),
-                    full_name=required_string(metadata.full_name, "repository name"),
-                    default_branch=optional_string(metadata.default_branch),
-                ))
-    except Exception:
-        fail("无法读取平台仓库，请检查连接后重试。", field="connection_id")
-    return {"repositories": repositories[:2000], "incomplete": len(repositories) > 2000}
-
-
-@router.post("/projects/{project_id}/production/{repository_id}/source")
-def bind_source(project_id: int, repository_id: int, request: Request, user=Depends(require_admin), form=Depends(form_data), session: Session = Depends(get_session)):
-    require_project_access(session, user, project_id)
-    repo = next((r for r in linked_repos(session, project_id) if r.id == repository_id), None)
-    if repo is None or repo.connection.kind != "local":
-        fail()
-    source = session.get(ReleaseSource, repo.id)
-    action = field(form, "action", 32)
-    if action == "unbind":
-        locked_repository(session, repo.id)
-        source = session.scalar(select(ReleaseSource).where(ReleaseSource.repository_id == repo.id)
-                                .with_for_update().execution_options(populate_existing=True))
-        if source:
-            session.delete(source)
-    else:
-        connection = session.get(PlatformConnection, integer(str(form.get("connection_id", "")), "connection_id"))
-        if not connection or connection.kind not in ("github", "gitlab") or connection.auth_disabled:
-            fail("请先检查平台连接。", field="connection_id")
-        external_id = field(form, "external_id", 255)
-        fingerprint = (connection.encrypted_token, connection.base_url, connection.ca_bundle_path, connection.kind)
-        try:
-            token = request.app.state.settings.decrypt_token(connection.encrypted_token) if connection.encrypted_token else None
-            factory = getattr(request.app.state, "provider_factory", get_provider)
-            with factory(connection, token) as provider:
-                metadata = provider.repository(external_id)
-                validate_remote_url(metadata.web_url, provider.web_root)
-                validate_remote_url(metadata.clone_url, provider.web_root)
-                if metadata.external_id != external_id:
-                    raise ValueError("Provider repository identity changed")
-        except Exception:
-            fail("MR 同步失败，请检查平台连接。", field="external_id")
-        locked_repository(session, repo.id)
-        connection = session.scalar(select(PlatformConnection).where(PlatformConnection.id == connection.id)
-                                    .with_for_update().execution_options(populate_existing=True))
-        if not connection or connection.auth_disabled or fingerprint != (connection.encrypted_token, connection.base_url, connection.ca_bundle_path, connection.kind):
-            fail("记录已更新，请刷新后重试。", 409, field="connection_id")
-        source = session.scalar(select(ReleaseSource).where(ReleaseSource.repository_id == repo.id)
-                                .with_for_update().execution_options(populate_existing=True))
-        source = source or ReleaseSource(repository_id=repo.id, revision=0)
-        source.connection_id, source.external_id, source.full_name = connection.id, metadata.external_id, metadata.full_name
-        source.records, source.synced_at, source.error = [], None, None
-        source.revision += 1
-        session.add(source)
-    audit(session, user, "release.source", repo)
-    session.commit()
-    if not repo.connection.auth_disabled:
-        enqueue_sync(session, repo.id, user.id, force=True, settings=request.app.state.settings,
-                     queue=getattr(request.app.state, "job_queue", None))
-    notice = "unbound" if action == "unbind" else "source"
     return RedirectResponse(f"/projects/{project_id}/production/{repository_id}?saved={notice}", 303)

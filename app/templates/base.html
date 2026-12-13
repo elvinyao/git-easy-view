@@ -53,7 +53,7 @@
     <main class="main">
       {% block global_search %}
       <form class="global-search" method="get" action="/search" role="search">
-        <input type="search" name="q" value="{{ search_query|default('') }}" placeholder="{{ t('粘贴提交哈希、分支名或 PR 编号（如 #12），查看它上线了吗') }}" aria-label="{{ t('全局搜索：它上线了吗') }}">
+        <input type="search" name="q" value="{{ search_query|default('') }}" placeholder="{{ t('粘贴提交哈希、分支名或 MR 编号（如 !12），查看它上线了吗') }}" aria-label="{{ t('全局搜索：它上线了吗') }}">
         <button type="submit">{{ t('它上线了吗') }}</button>
       </form>
       {% endblock %}

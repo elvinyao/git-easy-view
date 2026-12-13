@@ -93,11 +93,9 @@ The same `COMPOSE_PROJECT_NAME` reuses existing `app-data` and `git-cache` volum
 
 Personal computers use the same `./gev up` command with empty proxy values and an empty CA directory. The script uses a separate `-intranet` image tag. Build it on first use; subsequent runs may use `--no-build`. This version supports only the single-container SQLite layout; see the [deployment guide](../docs/en/docker-deployment.md) for upgrading an old PostgreSQL installation.
 
-### 3.1 Use local Git repositories on the server
+### 3.1 Connect online GitLab Webhooks
 
-Set an existing directory in `runtime/local.env` (or `runtime/production.env`), for example `GEV_LOCAL_GIT_DIRECTORY=/Users/elvinyao/workspace`, then rerun `./gev up`. Use `--no-build` for mapping-only changes after updating the image. Modern and legacy Compose configurations mount it read-only at `/data/local-git`. The default is an empty `runtime/local-repositories/`; no additional persistent container is needed.
-
-Administrators choose “Local Git directory” on the source form, browse subdirectories, scan, and import in batches. No token or remote connection is needed. Docker must be able to read the directory; keep the mapping stable after import. See the [local import instructions](../docs/en/user-guide.md#71-import-local-git-repositories-in-batches).
+Open a verified GitLab connection on the admin page, generate a Webhook Secret, and copy the endpoint URL (`/api/webhooks/gitlab/{connection_id}`). Configure it in GitLab Group or Project `Settings → Webhooks` with Push, Tag push, Merge request, Pipeline, and Deployment events for near-real-time incremental sync without any local repository mounts.
 
 ## 4. Production intranet service and separate instances
 

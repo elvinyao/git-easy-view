@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% from 'project_commit.html' import summary_tip, timestamp with context %}
+{% from 'project_commit.html' import ci_pill, summary_tip, timestamp with context %}
 {% block title %}{{ project.name }}{% endblock %}
 {% block body_class %}project-overview-page{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="/static/project.css"><script defer src="/static/project.js"></script>{% endblock %}
@@ -54,37 +54,53 @@
             <th>{{ t('线上版本') }} / {{ t('下次发布') }}</th>
             <th>{{ t('默认主干') }}</th>
             <th>{{ t('发布分支') }}</th>
-            <th>{{ t('最新功能分支') }}</th>
+            <th>{{ t('活跃 MR / 功能分支') }}</th>
             <th>{{ t('同步状态') }}</th>
           </tr>
         </thead>
         {% for repo in repositories %}
           {% set overview = overviews[repo.id] %}
           {% set status = repo_statuses[repo.id] %}
+          {% set prod = production.get(repo.id) %}
+          {% set repo_web = repo.web_url|safe_url(repo.connection) %}
           <tbody id="repository-{{ repo.id }}" data-overview-repository="{{ repo.id }}">
             <tr data-repository-summary="{{ repo.id }}">
               <th scope="row">
                 {% if user and user.is_admin %}<input type="checkbox" form="release-selection" name="repos" value="{{ repo.id }}" aria-label="{{ t('选择仓库') }} {{ repo.full_name }}">{% endif %}
                 <strong class="summary-repository">{{ repo.name }}</strong>
                 <span class="summary-namespace" title="{{ repo.full_name }}">{{ repo.full_name }}</span>
-                <span class="summary-count">{{ t('{count} 分支', count=overview.branch_count) }}</span>
+                <span class="summary-count">
+                  {{ t('{count} 分支', count=overview.branch_count) }}
+                  {% if repo_web %} · <a href="{{ repo_web }}" target="_blank" rel="noopener noreferrer">GitLab ↗</a>{% endif %}
+                </span>
               </th>
               <td data-label="{{ t('线上版本') }}">
-                <a href="/projects/{{ project.id }}/production/{{ repo.id }}">{% if production.get(repo.id) %}{{ production[repo.id].tag_name or production[repo.id].branch_name }} <code>{{ production[repo.id].commit_oid[:8] }}</code>{% else %}{{ t('尚未记录线上版本') }}{% endif %}</a>
+                <a href="/projects/{{ project.id }}/production/{{ repo.id }}">{% if prod %}{{ prod.tag_name or prod.branch_name }} <code>{{ prod.commit_oid[:8] }}</code>{% else %}{{ t('尚未记录线上版本') }}{% endif %}</a>
+                {% if prod and prod.source|default('') == 'gitlab_environment' %}
+                  <span class="mr-chip env-chip">{{ prod.environment_name }}</span>
+                {% endif %}
                 {% if upcoming.get(repo.id) %}<a class="summary-count" href="/projects/{{ project.id }}/releases/{{ upcoming[repo.id].id }}">{{ upcoming[repo.id].scheduled_date }} · {{ upcoming[repo.id].title }}</a>{% endif %}
               </td>
-              <td data-label="{{ t('默认主干') }}">{{ summary_tip(overview.main, '默认主干不可用') }}</td>
+              <td data-label="{{ t('默认主干') }}">{{ summary_tip(overview.main, '默认主干不可用', repo) }}</td>
               <td data-label="{{ t('发布分支') }}">
-                {{ summary_tip(overview.summary_release, '暂无发布分支') }}
+                {{ summary_tip(overview.summary_release, '暂无发布分支', repo) }}
                 {% if overview.summary_release %}<span class="summary-count">{% if overview.summary_release.branch.config and overview.summary_release.branch.config.active_release %}{{ t('当前发布') }} · {% endif %}{{ t('全部 {count} 条', count=overview.release_count) }}</span>{% endif %}
               </td>
-              <td data-label="{{ t('最新功能分支') }}">
-                {{ summary_tip(overview.summary_feature, '暂无功能分支') }}
-                {% if overview.summary_feature %}<span class="summary-count">{{ t('全部 {count} 条', count=overview.feature_count) }}</span>{% endif %}
+              <td data-label="{{ t('活跃 MR / 功能分支') }}">
+                {{ summary_tip(overview.summary_feature, '暂无功能分支', repo) }}
+                <span class="summary-count">
+                  {% if overview.summary_feature %}{{ t('全部 {count} 条', count=overview.feature_count) }}{% endif %}
+                  {% if overview.open_mr_count %}
+                    {% if overview.summary_feature %} · {% endif %}<a href="/repositories/{{ repo.id }}/pull-requests?return_to={{ ('/projects/' ~ project.id)|urlencode }}">{{ t('{count} 个开放 MR', count=overview.open_mr_count) }}</a>
+                  {% endif %}
+                  {% if overview.blocked_mr_count %}
+                    <span class="mr-chip mr-conflict">{{ t('{count} 阻塞', count=overview.blocked_mr_count) }}</span>
+                  {% endif %}
+                </span>
               </td>
               <td data-label="{{ t('同步状态') }}">
                 <strong class="summary-health {{ 'attention' if status.attention else 'healthy' }}" data-sync-state="{{ status.state }}">{{ t(status.label) }}</strong>
-                <span class="summary-sync-time">{{ t(status.updated_label) }}</span>
+                <span class="summary-sync-time">{{ t(status.updated_label) }}{% if status.webhook_active %} · <span class="mr-chip env-chip">{{ t('Webhook 实时') }}</span>{% endif %}</span>
                 {% if user and user.is_admin %}<a class="summary-count" href="/admin/repositories/{{ repo.id }}">{{ t('仓库配置') }} →</a>{% endif %}
               </td>
             </tr>
@@ -97,6 +113,7 @@
                       {% for view in overview.displayed %}
                         {% set branch = view.branch %}
                         {% set link = branch_urls(view) %}
+                        {% set mr = view.open_mr %}
                         <div class="overview-branch" data-branch-id="{{ branch.id }}" data-summary-branch-id="{{ branch.id }}" data-state="{{ view.state }}" data-role="{{ view.role }}">
                           <div class="overview-branch-heading">
                             <a class="overview-branch-name" href="{{ link.href }}">{{ branch.name }}</a>
@@ -105,6 +122,13 @@
                               {% if view.is_default %}<span class="overview-state is-default">{{ t('默认') }}</span>
                               {% else %}<span class="overview-state {{ view.state }}">{{ states.get(view.state, t('未分析')) }}</span>{% endif %}
                               {% if branch.config and branch.config.active_release %}<span class="overview-active" aria-label="{{ t('活跃发布') }}">{{ t('当前发布') }}</span>{% endif %}
+                              {{ ci_pill(branch.pipeline_status, branch.pipeline_url, repo.connection) }}
+                              {% if mr %}
+                                <a class="mr-chip" href="/repositories/{{ repo.id }}/pull-requests/{{ mr.id }}?return_to={{ ('/projects/' ~ project.id)|urlencode }}">{{ mr|mr_ref }}</a>
+                                {% if mr.draft %}<span class="mr-chip mr-draft">Draft</span>{% endif %}
+                                {% if mr.has_conflicts %}<span class="mr-chip mr-conflict">{{ t('冲突') }}</span>{% endif %}
+                                {% if mr.approved is sameas true %}<span class="mr-chip mr-approved">{{ t('已审批') }}</span>{% endif %}
+                              {% endif %}
                             </div>
                           </div>
                           <p class="overview-subject {{ 'unavailable' if view.subject is none else '' }}" title="{{ view.subject if view.subject is not none else t(view.subject_error or '提交摘要尚不可用') }}">{{ (view.subject or t('无提交标题')) if view.subject is not none else t(view.subject_error or '提交摘要尚不可用') }}</p>
@@ -112,6 +136,8 @@
                             <div class="overview-tip-meta">
                               {{ timestamp(branch.commit_time) }}
                               {% if branch.head_oid %}<code class="overview-hash" title="{{ branch.head_oid }}">{{ branch.head_oid[:7] }}</code>{% else %}<span class="muted">{{ t('无提交') }}</span>{% endif %}
+                              {% set branch_gl = gitlab_branch_url(repo, branch.name) %}
+                              {% if branch_gl %}<a href="{{ branch_gl }}" target="_blank" rel="noopener noreferrer">GitLab ↗</a>{% endif %}
                             </div>
                             {% if not view.is_default %}
                               <span class="overview-delta">{{ t('相对 {branch}', branch=view.baseline.name) if view.baseline else t('默认主干不可用') }}
@@ -141,7 +167,7 @@
   {% else %}
     <div class="empty panel">
       <h3>{{ t('没有匹配的仓库') if all_count else t('项目还没有仓库') }}</h3>
-      <p>{{ t('调整分支筛选条件后重试。') if all_count else t('请由管理员从平台连接选择并导入仓库。') }}</p>
+      <p>{{ t('调整分支筛选条件后重试。') if all_count else t('请由管理员从 GitLab 连接选择并导入仓库。') }}</p>
       {% if user and user.is_admin and not all_count %}<a class="button" href="/admin">{{ t('配置连接并导入仓库') }} →</a>{% endif %}
     </div>
   {% endif %}

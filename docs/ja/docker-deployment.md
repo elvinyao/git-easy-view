@@ -126,9 +126,8 @@ CI/CD の deploy 段階で同じコマンドを使用し、非ゼロ終了を失
 
 管理者がプロジェクトと接続を作成し、接続確認後にリポジトリをインポートします。アプリはリモート読み取りだけですが、token 自体の権限も制限してください。
 
-- GitHub fine-grained PAT：対象リポジトリを限定し、Metadata read、Contents read、Pull requests read を付与します。検出は `/user/repos` を使い、installation token は非対応です。classic `repo` scope は広い権限です。[リポジトリ一覧](https://docs.github.com/en/rest/repos/repos#list-repositories-for-the-authenticated-user)、[PR API](https://docs.github.com/en/rest/pulls/pulls#list-pull-requests)、[PAT 管理](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)。
 - GitLab：`read_api` と `read_repository`。token 種別と公開範囲は実際のインスタンスの方針に従います。[公式 scopes](https://docs.gitlab.com/security/tokens/access_token_scopes/)。
-- GitHub Enterprise / 自前 GitLab：HTTPS インスタンスのルートを指定します。`/api/v3` / `/api/v4` を認識します。SSH Git は使わず、TLS 検証を無効にしません。
+- 自前 GitLab：HTTPS インスタンスのルートを指定します（`/api/v4` も認識）。SSH Git は使わず、TLS 検証を無効にしません。partial clone 非対応環境や CE での Approvals/Pipelines/Environments 制限時は自動でフォールバックします。
 
 社内 CA は `runtime/ca/company-ca.pem`、接続のコンテナ内パスは `/etc/gev/ca/company-ca.pem` です。Compose は読み取り専用でマウントします。証明書更新後は関連サービスを再起動し、接続を確認します。
 
@@ -156,17 +155,9 @@ token は Fernet で暗号化して DB に保存します。`GEV_CREDENTIAL_KEY`
 
 キューは毎秒確認します。リポジトリの同期間隔は既定 300 秒で管理画面から変更します。本番は絶対パスの SQLite を許可しますが、安定したキーと Secure cookie は必須です。
 
-### 6.1 ローカルリポジトリのマウント
+### 6.1 GitLab Webhook とリバースプロキシ
 
-エディターで対象の `runtime/local.env`（本番は `runtime/production.env`）に、ホスト側の既存リポジトリルートを追加します。
-
-```dotenv
-GEV_LOCAL_GIT_DIRECTORY=/Users/elvinyao/workspace
-```
-
-`./gev up` で反映します。イメージ更新済みでマウントだけを変更する場合は `--no-build` を追加できます。未設定時は空の `runtime/local-repositories/` を使います。このディレクトリを `/data/local-git` に読み取り専用でマウントし、管理者はこの範囲内を選択します。Docker Desktop のファイル共有を許可し、Linux ではディレクトリの探索と Git ファイルの読み取り権限を用意してください。
-
-元ディレクトリへのキャッシュ書き込みや remote への fetch/push は行いません。同期はローカル Git オブジェクトを `git-cache` にコピーします。既存の取得元を同名の別リポジトリ群へ切り替えないでください。移行時はディレクトリ構成を維持するか、新しい取得元を作成します。
+`/admin/connections/{id}` で接続ごとの Webhook Secret を生成し、公開 HTTPS アドレス `/api/webhooks/gitlab/{connection_id}` と Secret Token を GitLab の `Settings → Webhooks` に設定します。リバースプロキシで `X-Gitlab-Token` と `X-Gitlab-Event` ヘッダーを転送してください。Webhook 有効化後はフォールバック同期間隔を長め（例：1800 秒）に調整できます。
 
 ## 7. 日常操作と診断
 

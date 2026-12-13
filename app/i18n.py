@@ -25,6 +25,7 @@ CLIENT_MESSAGES = {
     "log_loading": "正在读取本地提交历史…",
     "log_failed": "提交历史加载失败。请刷新或重试。",
     "log_hint": "选择分支筛选历史，选择提交查看详情。",
+    "copied": "已复制。",
     "hash_copied": "已复制提交哈希。",
     "copy_failed": "无法复制，请手动复制提交哈希。",
 }

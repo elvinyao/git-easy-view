@@ -15,8 +15,6 @@ class Settings(BaseSettings):
     credential_key: str | None = Field(default=None, repr=False)
     deployment_token: str | None = Field(default=None, repr=False)
     cache_root: str = "./data/git"
-    local_git_root: str = "/data/local-git"
-    local_git_directory: str | None = None  # Host mapping label; never used to access files.
     job_timeout_seconds: int = 3600
     scheduler_interval_seconds: int = 15
     heartbeat_interval_seconds: int = 15

@@ -14,7 +14,7 @@
     <section class="panel">
       <h2>{{ t('同步与角色规则') }}</h2>
       <p class="muted">
-        {{ t('默认使用全局设置（{seconds} 秒，发布前缀 {release}，功能前缀 {feature}）。仅需单独覆盖此仓库时展开修改。', seconds=defaults.sync_interval_seconds if defaults is defined else 300, release=defaults.release_prefixes if defaults is defined else 'release/', feature=defaults.feature_prefixes if defaults is defined else 'feature/') }}
+        {{ t('默认使用全局设置（{seconds} 秒，发布前缀 {release}，功能前缀 {feature}）。接入 GitLab Webhook 后可将兜底轮询间隔适当调长。', seconds=defaults.sync_interval_seconds if defaults is defined else 300, release=defaults.release_prefixes if defaults is defined else 'release/', feature=defaults.feature_prefixes if defaults is defined else 'feature/') }}
       </p>
       <details class="release-advanced"
                {% if form_errors and ('sync_interval_seconds' in form_errors or 'release_prefixes' in form_errors or 'feature_prefixes' in form_errors) %}open{% endif %}>
@@ -48,18 +48,16 @@
       </details>
     </section>
     <section class="panel">
-      <h2>{{ t('本地 Git 同步') if repo.connection.kind == 'local' else t('手动同步与历史补充') }}</h2>
+      <h2>{{ t('手动同步与历史补充') }}</h2>
       <form method="post"
             action="/admin/repositories/{{ repo.id }}/sync"
             class="stack">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-        {% if repo.connection.kind != 'local' %}
         <label>
           {{ t('历史起始日期（可选）') }}
           <input type="date" name="history_since" {{ f.attrs('history_since') }} value="{{ f.value('history_since') }}">
         </label>
-        {% endif %}
-        <button>{{ t('同步本地仓库') if repo.connection.kind == 'local' else t('立即同步 / 补充历史') }}</button>
+        <button>{{ t('立即同步 / 补充历史') }}</button>
       </form>
       <h2>{{ t('所属项目') }}</h2>
       <ul class="admin-list">
@@ -103,9 +101,10 @@
         </thead>
         <tbody>
           {% for job in jobs %}
+            {% set scope = (job.parameters or {}).get('scope', 'full') %}
             <tr>
               <td>#{{ job.id }}</td>
-              <td>{{ t('同步') if job.kind=='sync' else t('本地比较') }}</td>
+              <td>{{ t('本地比较') if job.kind != 'sync' else {'full':t('全量同步'),'api':t('MR / API 增量'),'pipelines':t('Pipeline 增量'),'deployments':t('部署记录增量')}.get(scope, t('同步')) }}</td>
               <td>
                 {{ {'pending':t('待排队'),'queued':t('已排队'),'running':t('执行中'),'retry':t('等待重试'),'succeeded':t('成功'),'failed':t('失败'),'superseded':t('已被新请求取代'),'auth_failed':t('凭据失效')}.get(job.status, job.status) }}
               </td>

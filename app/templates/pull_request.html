@@ -1,28 +1,36 @@
 {% extends 'base.html' %}
+{% from 'project_commit.html' import ci_pill with context %}
+{% block extra_head %}<link rel="stylesheet" href="/static/project.css">{% endblock %}
 {% block content %}
   <p class="eyebrow">
-    <a href="/repositories/{{ repo.id }}{{ query_url() }}">{{ repo.full_name }}</a> {{ t('/ 平台记录') }}
+    <a href="/repositories/{{ repo.id }}{{ query_url() }}">{{ repo.full_name }}</a> {{ t('/ GitLab MR') }}
   </p>
   {% if project_return_url %}<a class="project-return" href="{{ project_return_url }}">{{ t('返回项目') }} · {{ project_return_name }}</a>{% endif %}
-  <h1>{{ pr.title }}</h1>
+  <h1>{{ pr|mr_ref }} · {{ pr.title }}</h1>
   <section class="panel detail-section">
-    <span class="badge">{{ {'open':t('开放'),'closed':t('已关闭'),'merged':t('历史已合并')}.get(pr.state, t('未确认')) }}</span>
+    <div class="overview-branch-tags">
+      <span class="badge">{{ {'open':t('开放'),'closed':t('已关闭'),'merged':t('历史已合并')}.get(pr.state, t('未确认')) }}</span>
+      {% if pr.draft %}<span class="mr-chip mr-draft">Draft</span>{% endif %}
+      {% if pr.has_conflicts %}<span class="mr-chip mr-conflict">{{ t('存在合并冲突') }}</span>{% endif %}
+      {% if pr.approved is sameas true %}<span class="mr-chip mr-approved">{{ t('已审批') }}</span>{% elif pr.approvals_required %}<span class="mr-chip">{{ t('审批 {done}/{need}', done=pr.approvals_count or 0, need=pr.approvals_required) }}</span>{% endif %}
+      {{ ci_pill(pr.pipeline_status, pr.pipeline_url, repo.connection) }}
+    </div>
     <p>{{ pr.source_branch or t('来源未知') }} → {{ pr.target_branch or t('目标未知') }}</p>
+    {% if pr.detailed_merge_status %}<p>{{ t('合并就绪状态：') }}<code>{{ pr.detailed_merge_status }}</code></p>{% endif %}
+    {% if pr.author_username %}<p>{{ t('作者：') }}<code>@{{ pr.author_username }}</code></p>{% endif %}
+    {% if pr.reviewers %}<p>{{ t('评审人：') }}{{ pr.reviewers|join(', ') }}</p>{% endif %}
+    {% if pr.blocking_discussions_resolved is sameas false %}<p class="warning">{{ t('存在尚未解决的评审讨论。') }}</p>{% endif %}
     <p>{{ t('平台来源仓库 ID：') }}{{ pr.source_external_repo_id or t('未知') }}</p>
     <p>{{ t('平台目标仓库 ID：') }}{{ pr.target_external_repo_id or t('未知') }}</p>
-    <p>
-      {{ t('来源提交') }} <code>{{ pr.source_oid or t('未知') }}</code>
-    </p>
-    <p>
-      {{ t('合并提交') }} <code>{{ pr.merge_oid or t('未知') }}</code>
-    </p>
+    <p>{{ t('来源提交') }} <code>{{ pr.source_oid or t('未知') }}</code></p>
+    <p>{{ t('合并提交') }} <code>{{ pr.merge_oid or t('未知') }}</code></p>
     <p>{{ t('合并时间') }} {{ pr.merged_at|date if pr.merged_at else t('未知') }}</p>
     <p>{{ t('获取时间') }} {{ pr.fetched_at|date }}</p>
     {% if pr.web_url|safe_url(repo.connection) %}
       <a class="button"
          href="{{ pr.web_url|safe_url(repo.connection) }}"
          rel="noopener noreferrer"
-         target="_blank">{{ t('平台原始记录 ↗') }}</a>
+         target="_blank">{{ t('在 GitLab 查看 MR ↗') }}</a>
     {% endif %}
   </section>
   {% with summary=sync_status %}{% include 'sync_summary.html' %}{% endwith %}

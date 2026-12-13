@@ -34,7 +34,7 @@ def remote(system):
 
 
 class Provider:
-    web_root = "https://github.com"
+    web_root = "https://gitlab.example.com"
 
     def __init__(self):
         self.prs = []
@@ -43,7 +43,7 @@ class Provider:
         self.since = []
 
     def repository(self, external_id):
-        return Repo("1", "renamed/repo", "https://github.com/renamed/repo", "https://github.com/renamed/repo.git", "main")
+        return Repo("1", "renamed/repo", "https://gitlab.example.com/renamed/repo", "https://gitlab.example.com/renamed/repo.git", "main")
 
     def pull_requests(self, external_id, since, **kwargs):
         self.since.append(since)
@@ -70,8 +70,8 @@ def branch_rows(session, system):
 
 
 def pr(state="open", target="release/one"):
-    return PR("123", "Example", "https://github.com/renamed/repo/pull/1", state, "1", "feature/one", None,
-              "1", target, None, utc_now(), None)
+    return PR("123", "Example", "https://gitlab.example.com/renamed/repo/-/merge_requests/1", state, "1", "feature/one", None,
+              "1", target, None, utc_now(), None, iid=1)
 
 
 def test_git_snapshot_and_fresh_api_targets_use_fixed_oids(system, remote):

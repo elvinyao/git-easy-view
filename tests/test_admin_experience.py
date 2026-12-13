@@ -8,7 +8,7 @@ from test_pages import ProviderFixture, admin_pages, pages, post_form
 
 
 @pytest.mark.parametrize("path,fields,field,value", [
-    ("/admin/connections", dict(name='<script>named</script>', kind="github", base_url="http://insecure.test", token="secret-token"), "base_url", "http://insecure.test"),
+    ("/admin/connections", dict(name='<script>named</script>', kind="gitlab", base_url="http://insecure.test", token="secret-token"), "base_url", "http://insecure.test"),
     ("/admin/projects", dict(name="Keep project", slug="", description="Keep description"), "slug", "Keep project"),
     ("/admin/projects/{project}", dict(name="", description="Keep description"), "name", "Keep description"),
     ("/admin/repositories/{repo}", dict(sync_interval_seconds="29", release_prefixes="release/retained", feature_prefixes="feature/"), "sync_interval_seconds", "release/retained"),

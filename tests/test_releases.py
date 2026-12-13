@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import (Branch, Deployment, GitTag, PlatformConnection, ProjectRepository,
-                        PullRequest, ReleaseItem, ReleasePlan, ReleaseSource, Repository, User, utc_now)
+                        PullRequest, ReleaseItem, ReleasePlan, Repository, User, utc_now)
 from app.releases import current_production, plan_state, reconcile, sync_release_metadata
 from test_auth import csrf_from
 from test_pages import pages, admin_pages, post_form
@@ -148,35 +148,6 @@ def test_auto_merge_requires_specific_fresh_exact_evidence(app, client, release_
         assert current_production(session, ids['project']) == {}
 
 
-def test_local_binding_metadata_does_not_change_clone_source(app, client, release_data):
-    from contextlib import contextmanager
-    from app.providers import Repo, PR
-    ids = release_data
-    with Session(app.state.engine) as session:
-        repo = session.get(Repository, ids['repo'])
-        remote_connection = repo.connection_id
-        local = PlatformConnection(name='Local', kind='local', base_url='/data/local-git')
-        session.add(local)
-        session.flush()
-        repo.connection_id, repo.clone_url = local.id, '/data/local-git/api'
-        session.add(ReleaseSource(repository_id=repo.id, connection_id=remote_connection, external_id='123', full_name='team/api'))
-        session.commit()
-    class Provider:
-        web_root = 'https://github.com'
-        def repository(self, external):
-            return Repo('123', 'team/api', 'https://github.com/team/api', 'https://github.com/team/api.git', 'main')
-        def pull_requests(self, external, since, **kwargs):
-            yield PR('pr-1', 'Merge', 'https://github.com/team/api/pull/1', 'merged', '123', 'feature/login', 'b'*40, '123', 'main', 'c'*40, utc_now(), utc_now())
-    @contextmanager
-    def factory(connection, token):
-        yield Provider()
-    sync_release_metadata(app.state.engine, ids['repo'], app.state.settings, factory)
-    with Session(app.state.engine) as session:
-        assert session.get(Repository, ids['repo']).clone_url == '/data/local-git/api'
-        source = session.get(ReleaseSource, ids['repo'])
-        assert source.records[0]['id'] == 'pr-1' and source.synced_at and not source.error
-
-
 def test_cancel_keeps_already_deployed_production(app, client, release_data):
     url = create_plan(client, release_data)
     activate(client, app, url)
@@ -187,47 +158,6 @@ def test_cancel_keeps_already_deployed_production(app, client, release_data):
     with Session(app.state.engine) as session:
         assert plan_state(session.scalar(select(ReleasePlan))) == 'cancelled'
         assert session.scalar(select(Deployment)).commit_oid == 'b'*40
-
-
-def test_local_source_bind_and_unbind_are_admin_only_and_queue_sync(app, client, release_data):
-    from test_pages import ProviderFixture
-    ids = release_data
-    app.state.provider_factory = ProviderFixture
-    with Session(app.state.engine) as session:
-        local = PlatformConnection(name='Local source', kind='local', base_url='/data/local-git')
-        session.add(local)
-        session.flush()
-        repo = session.get(Repository, ids['repo'])
-        repo.connection_id, repo.clone_url = local.id, '/data/local-git/source'
-        session.commit()
-    path = f"/projects/{ids['project']}/production/{ids['repo']}/source"
-    response = post_form(client, path, action='bind', connection_id=str(ids['connection']), external_id='1')
-    assert response.status_code == 303, response.text
-    with Session(app.state.engine) as session:
-        assert session.get(ReleaseSource, ids['repo']).external_id == '1'
-        assert session.get(Repository, ids['repo']).clone_url == '/data/local-git/source'
-    assert post_form(client, path, action='unbind').status_code == 303
-    with Session(app.state.engine) as session:
-        assert session.get(ReleaseSource, ids['repo']) is None
-
-
-def test_failed_metadata_refresh_keeps_old_data_but_blocks_confirmation(app, client, release_data):
-    from contextlib import contextmanager
-    ids = release_data
-    before = utc_now()
-    with Session(app.state.engine) as session:
-        session.add(ReleaseSource(repository_id=ids['repo'], connection_id=ids['connection'], external_id='1',
-                                   full_name='team/api', synced_at=before, records=[{'id':'old'}]))
-        session.commit()
-    @contextmanager
-    def failed(connection, token):
-        raise RuntimeError('never expose sensitive response')
-        yield
-    sync_release_metadata(app.state.engine, ids['repo'], app.state.settings, failed)
-    with Session(app.state.engine) as session:
-        source = session.get(ReleaseSource, ids['repo'])
-        assert source.synced_at == before and source.records == [{'id':'old'}]
-        assert source.error and 'sensitive' not in source.error
 
 
 def test_rollback_rejects_record_from_another_project(app, client, release_data):

@@ -2,9 +2,24 @@
   {% if value %}<time data-relative-time datetime="{{ value.isoformat() }}" title="{{ value|date }}" aria-label="{{ value|date }}">{{ value|short_date }}</time>{% else %}<span class="muted">{{ t('提交时间未知') }}</span>{% endif %}
 {% endmacro %}
 
-{% macro summary_tip(view, empty_label) %}
+{% macro ci_pill(status, url, connection) %}
+  {% set badge = pipeline_badge(status) %}
+  {% if badge %}
+    {% set safe = url|safe_url(connection) if url else none %}
+    {% if safe %}
+      <a class="ci-pill {{ badge[1] }}" href="{{ safe }}" target="_blank" rel="noopener noreferrer">{{ t(badge[0]) }} ↗</a>
+    {% else %}
+      <span class="ci-pill {{ badge[1] }}">{{ t(badge[0]) }}</span>
+    {% endif %}
+  {% endif %}
+{% endmacro %}
+
+{% macro summary_tip(view, empty_label, repo=none) %}
   {% if view %}{% set link = branch_urls(view) %}
-    <a class="summary-branch-name" href="{{ link.href }}" title="{{ view.branch.name }}">{{ view.branch.name }}</a>
+    <div class="summary-tip-head">
+      <a class="summary-branch-name" href="{{ link.href }}" title="{{ view.branch.name }}">{{ view.branch.name }}</a>
+      {{ ci_pill(view.branch.pipeline_status, view.branch.pipeline_url, repo.connection if repo else none) }}
+    </div>
     <span class="summary-subject" title="{{ view.subject or t(view.subject_error or '提交摘要尚不可用') }}">{{ view.subject or t(view.subject_error or '提交摘要尚不可用') }}</span>
     <span class="summary-tip-meta"><code>{{ (view.branch.head_oid or '')[:7] }}</code>{{ timestamp(view.branch.commit_time) }}</span>
   {% else %}<span class="muted">{{ t(empty_label) }}</span>{% endif %}

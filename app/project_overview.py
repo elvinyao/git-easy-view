@@ -8,12 +8,12 @@ from sqlalchemy.orm import selectinload
 
 from app.git_service import MAX_COMMITS, GitError, GitService
 from app.jobs import repository_lock
-from app.models import Branch, Comparison
+from app.models import Branch, Comparison, PullRequest
 from app.sync import branch_role, cache_path
 
 
 def snapshot_views(session, repositories):
-    """Compare every current tip to its repository's default main/master."""
+    """Compare every current tip to its repository's default main/master and attach open MRs."""
     repos = {repo.id: repo for repo in repositories}
     if not repos:
         return {}, {}
@@ -43,6 +43,25 @@ def snapshot_views(session, repositories):
         )
     ).all() if target_oids else []
     cache = {(row.repository_id, row.source_oid, row.target_oid): row for row in comparisons}
+
+    open_prs = session.scalars(
+        select(PullRequest)
+        .where(PullRequest.repository_id.in_(repos), PullRequest.state.in_(("open", "opened")))
+        .order_by(PullRequest.updated_at.desc().nulls_last(), PullRequest.id.desc())
+    ).all()
+    open_prs_by_branch: dict[tuple[int, str], list[PullRequest]] = {}
+    for pr in open_prs:
+        repo = repos.get(pr.repository_id)
+        if not repo or pr.connection_id != repo.connection_id or not pr.source_branch:
+            continue
+        same_source_repo = (
+            pr.source_repository_id == repo.id
+            if pr.source_repository_id is not None
+            else pr.source_external_repo_id in (None, repo.external_id)
+        )
+        if same_source_repo:
+            open_prs_by_branch.setdefault((pr.repository_id, pr.source_branch), []).append(pr)
+
     result = {}
     for rid, items in by_repo.items():
         baseline = defaults[rid]
@@ -53,10 +72,13 @@ def snapshot_views(session, repositories):
                 "identical" if baseline and branch.head_oid and branch.head_oid == baseline.head_oid
                 else comparison.state if comparison else "missing"
             )
+            branch_open_mrs = open_prs_by_branch.get((rid, branch.name), [])
             views.append(SimpleNamespace(
                 branch=branch, role=branch_role(repos[rid], branch, branch.config), state=state,
                 comparison=comparison, baseline=baseline, is_default=branch is baseline,
                 subject=None, subject_error=None,
+                open_mrs=branch_open_mrs,
+                open_mr=branch_open_mrs[0] if branch_open_mrs else None,
             ))
         views.sort(key=lambda view: (
             -(view.branch.commit_time.timestamp() if view.branch.commit_time else 0), view.branch.name,
@@ -95,9 +117,21 @@ def repository_overview(settings, repo, views, matches):
     displayed = ([main] if main else []) + [view for group in groups for view in group.views]
     relations = {state: sum(view.state == state for view in displayed if not view.is_default)
                  for state in ("identical", "contained", "diverged", "unrelated", "missing")}
+    seen_mr_ids = set()
+    open_mr_count = 0
+    blocked_mr_count = 0
+    for view in views:
+        for pr in getattr(view, "open_mrs", ()):
+            if pr.id in seen_mr_ids:
+                continue
+            seen_mr_ids.add(pr.id)
+            open_mr_count += 1
+            if not pr.draft and (pr.has_conflicts or pr.pipeline_status == "failed"):
+                blocked_mr_count += 1
     overview = SimpleNamespace(
         main=main, releases=releases, features=features, others=others, groups=groups, displayed=displayed,
         release_count=len(all_releases), feature_count=len(all_features), branch_count=len(views),
+        open_mr_count=open_mr_count, blocked_mr_count=blocked_mr_count,
         summary_release=summary_release, summary_feature=summary_feature,
         filtered_count=len(matches), displayed_count=len(displayed), relations=relations,
         is_empty=not views,

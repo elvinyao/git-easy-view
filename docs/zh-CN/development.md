@@ -4,9 +4,9 @@
 
 ## 发布管理实现
 
-`app/releases.py` 负责线上版本摘要、Tag 规则推断和 MR 证据核验，`app/routes/releases.py` 提供公开 GET、管理员/CSRF 保护的 POST 以及只写令牌鉴权的 `POST /api/deployments`。迁移 `0003` 新增 `git_tags`、`release_sources`、`release_plans`、`release_items`、`deployments`。上线历史只追加；当前线上版本取每个项目/仓库最新记录（或更新的匹配 Tag）。计划版本号防止重复/过期写入；项目写锁串行化线上记录。
+`app/releases.py` 负责线上版本摘要（优先融合 GitLab Environments/Deployments，保留 Tag 规则、CI 回写与手动登记兜底）和 MR 证据核验，`app/routes/releases.py` 提供公开 GET、管理员/CSRF 保护的 POST 以及只写令牌鉴权的 `POST /api/deployments`。迁移 `0005` 新增 `gitlab_deployments` 表、分支 Pipeline 字段、MR 深度状态字段（`iid`/`draft`/`has_conflicts`/审批/CI）与 Webhook Secret 字段，并移除原本地仓库专用表 `release_sources` 且停用存量非 GitLab 连接。
 
-Git 同步原子发布 branch/tag 快照，失败保留旧快照。可选本地 MR 来源独立获取平台记录，绑定或凭据变化使在途结果失效。仅新鲜、完整且与固定 SHA/具体 MR 匹配的证据确认合并，不根据分支名称猜测。完成状态由上线和合入两项计算；MR 核验不写上线历史。测试位于 `tests/test_releases.py`、`tests/test_release_tags.py`、`tests/test_releases_browser.py` 与 `tests/test_subtractions_and_additions.py`。
+Git 同步使用 `--filter=blob:none` 无 Blob 裸缓存（老旧实例自动降级），原子发布 branch/tag 快照并保留失败旧快照。GitLab Webhook（`app/routes/webhooks.py`）按事件类型触发 `full`/`api`/`pipelines`/`deployments` 增量同步并在队列中合并升级。测试位于 `tests/test_gitlab_control_tower.py`、`tests/test_releases.py`、`tests/test_release_tags.py` 与 `tests/test_subtractions_and_additions.py`。
 
 ## 1. 技术栈与目录
 
@@ -15,9 +15,9 @@ Python 3.13，FastAPI，SQLAlchemy / Alembic，Jinja2，CSS / JavaScript 与 ven
 | 路径 | 用途 |
 |---|---|
 | `app/main.py`, `config.py`, `db.py`, `models.py` | 应用工厂、配置、数据库、模型 |
-| `app/routes/` | 登录、公开读取、管理员操作等 HTTP 路由 |
-| `app/providers/` | GitHub / GitLab API 适配、HTTPS 与地址校验 |
-| `app/git_service.py`, `git_workspace.py` | 本地 Git 执行、提交履历及文件详情 |
+| `app/routes/` | 登录、公开读取、管理员操作与 GitLab Webhook HTTP 路由 |
+| `app/providers/` | GitLab REST API v4 适配（MR/Approvals/Pipelines/Environments）、HTTPS 与地址校验 |
+| `app/git_service.py` | 轻量无 Blob 裸仓库克隆（`--filter=blob:none`）与提交图谱分析 |
 | `app/sync.py`, `jobs.py`, `scheduler.py`, `worker.py`, `server.py` | 快照发布、数据库任务队列、定时调度、子进程与单容器启动 |
 | `app/relations.py`, `project_overview.py` | 分支证据、项目批量总览 |
 | `app/first_run.py`, `attention.py`, `unreleased.py` | 首次设置、「需要处理」结论、未上线变更 |
@@ -88,7 +88,7 @@ Git 与 API 更新时间独立。分支比较基于不可变 OID 和规则版本
 
 前端异步更新需要处理旧请求和取消回调，防止慢响应覆盖新筛选结果。URL 应恢复分支、提交、筛选、分页与密度状态。
 
-本地来源由 `app/providers/local.py` 实现，复用连接、导入和同步模型，无需新增数据库表。宿主 `GEV_LOCAL_GIT_DIRECTORY` 只用于部署映射，服务内由 `GEV_LOCAL_GIT_ROOT`（默认 `/data/local-git`）限制访问范围。发现和导入均校验真实路径及 Git 元数据；Git 缓存复制仅允许 file 协议，保持原目录只读。API 时间为空且状态“不适用”，不能据此把本地仓库判为待同步。回归覆盖见 `tests/test_local_repositories.py`；三语目录选择、重试及批量导入的浏览器覆盖见 `tests/test_admin_experience_browser.py`。
+应用专注于在线 GitLab 交付控制塔：不再支持本地 Git 目录或 GitHub，也不再内置三栏工作台。`POST /api/webhooks/gitlab/{connection_id}` 使用连接级加密 Secret（`X-Gitlab-Token` 常量时间比对）验签并仅匹配该连接下已导入仓库；所有外部链接（分支、Compare Diff、MR、Pipeline、Deployment）统一通过同源校验。回归覆盖见 `tests/test_gitlab_control_tower.py` 与 `tests/test_providers.py`。
 
 ## 5. 风格、i18n 与依赖
 

@@ -126,9 +126,8 @@ CI/CD 的 deploy 阶段运行同一命令，非零退出码即失败。不禁用
 
 管理员登录后创建项目与连接，成功检查连接后导入仓库。应用只做远端读取，但 token 本身也应限制权限：
 
-- GitHub fine-grained PAT：选定仓库，Metadata read、Contents read、Pull requests read。仓库发现使用 `/user/repos`，不支持 installation token；classic `repo` scope 更广，不等于只读。参见[仓库列表](https://docs.github.com/en/rest/repos/repos#list-repositories-for-the-authenticated-user)、[PR API](https://docs.github.com/en/rest/pulls/pulls#list-pull-requests)、[PAT 管理](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)。
 - GitLab：`read_api` 与 `read_repository`，token 类型和可见范围以实际实例策略为准。参见[官方 token scopes](https://docs.gitlab.com/security/tokens/access_token_scopes/)。
-- GitHub Enterprise / 自建 GitLab：使用 HTTPS 实例根地址，可识别 `/api/v3` / `/api/v4`；不用 SSH，不关闭 TLS 验证。
+- 自建 GitLab：使用 HTTPS 实例根地址，可识别 `/api/v4`；不用 SSH，不关闭 TLS 验证。支持老旧实例在不开启 partial clone 时的自动降级，也支持 CE/受限令牌在 Approvals/Pipelines/Environments 接口返回 403/404 时的优雅降级。
 
 公司 CA 放入 `runtime/ca/company-ca.pem`，连接填 `/etc/gev/ca/company-ca.pem`。Compose 只读挂载该目录。更新证书后重启相关服务并重新检查连接。
 
@@ -156,17 +155,9 @@ token 以 Fernet 加密存入数据库。保管并备份 `GEV_CREDENTIAL_KEY`；
 
 后台每秒检查排队任务，单仓库同步间隔默认 300 秒，由管理员修改。生产允许绝对路径的 SQLite 文件，仍强制稳定密钥与 Secure cookie。
 
-### 6.1 本地仓库目录映射
+### 6.1 GitLab Webhook 与反向代理
 
-用编辑器在对应的 `runtime/local.env`（生产为 `runtime/production.env`）加入宿主机已有的仓库根目录：
-
-```dotenv
-GEV_LOCAL_GIT_DIRECTORY=/Users/elvinyao/workspace
-```
-
-运行 `./gev up` 应用配置；以后只改映射且镜像已更新时可加 `--no-build`。默认未配置时使用 `runtime/local-repositories/` 空目录。该目录只读挂载到 `/data/local-git`，管理员只能选择此范围内的目录。Docker Desktop 需允许共享该宿主目录；Linux 需让容器具有目录遍历及 Git 文件读取权限。
-
-原目录不用于缓存写入，也不会执行 fetch/push 到原仓库的 remote。导入后的同步任务从挂载目录复制 Git 对象到 `git-cache`。不要在已有来源下把映射切换成另一组同名仓库；迁移时保留目录结构，或新建来源。
+在 `/admin/connections/{id}` 为每个 GitLab 连接生成独立的 Webhook Secret，并将对外 HTTPS 地址 `/api/webhooks/gitlab/{connection_id}` 与 Secret Token 配置到 GitLab 群组或仓库的 `Settings → Webhooks`。确保反向代理转发 `X-Gitlab-Token` 与 `X-Gitlab-Event` 请求头且请求体上限不小于 1 MiB。接入 Webhook 后，可将单仓库的兜底轮询间隔调长（例如 1800 秒）。
 
 ## 7. 日常操作与排错
 
@@ -208,6 +199,6 @@ Git 缓存可重建，也可在应用停止后单独保存卷以缩短恢复时�
 
 部署完成后确认所有常驻服务健康、`/health` 返回成功、匿名项目读取成功、管理员 HTTPS 登录成功，再用公司真实 token / CA 检查连接并导入一个实际仓库。
 
-源码、安装包和 Chromium 检查见[开发指南](development.md#7-测试与验证)。默认上限：单仓库 10,000 分支，Git 输出 4 MiB，普通 Git 命令 30 秒，clone / fetch 120 秒，任务最多 5 次尝试，provider 最多 1000 页。工作台历史 100 条、文件 200 项；分支独有提交页面最多 50 条。
+源码、安装包和 Chromium 检查见[开发指南](development.md#7-测试与验证)。默认上限：单仓库 10,000 分支，Git 输出 4 MiB，普通 Git 命令 30 秒，clone / fetch 120 秒，任务最多 5 次尝试，provider 最多 1000 页，Webhook 请求体 1 MiB，分支独有提交页面最多 50 条。
 
-当前示例和规模样本只有三个提交，不能作为真实大仓库容量承诺。公司平台版本、网络、token、CA、长期运行和反向代理需在实际环境验收；SSO、webhook、SSH Git 与无限历史浏览未实现。
+当前示例和规模样本只有三个提交，不能作为真实大仓库容量承诺。公司 GitLab 版本、网络、token、CA、Webhook 长期运行和反向代理需在实际环境验收；SSO、SSH Git 与无限历史浏览未实现。

@@ -30,7 +30,12 @@ from app.models import (
     utc_now,
 )
 from app.notifications import WEBHOOK_URL_KEY, webhook_url
-from app.releases import PRODUCTION_TAG_PATTERN_KEY, production_tag_pattern
+from app.releases import (
+    PRODUCTION_ENV_PATTERN_KEY,
+    PRODUCTION_TAG_PATTERN_KEY,
+    production_environment_pattern,
+    production_tag_pattern,
+)
 from app.routes.releases import DEPLOYMENT_TOKEN_HASH_KEY
 from app.scheduler import WORKER_HEARTBEAT_KEY
 from app.web import (
@@ -52,7 +57,6 @@ from app.jobs import enqueue_sync, locked_repository
 from app.job_progress import progress_context
 from app.providers import get_provider, validate_remote_url
 from app.providers.base import _url_parts
-from app.providers.local import LocalProvider, browse, directory
 from app.sync import branch_role
 
 router = APIRouter(prefix="/admin", dependencies=[Depends(require_admin)])
@@ -63,7 +67,6 @@ ADMIN_FIELDS = {
     "description",
     "kind",
     "base_url",
-    "local_path",
     "ca_bundle_path",
     "sync_interval_seconds",
     "release_prefixes",
@@ -82,6 +85,7 @@ ADMIN_FIELDS = {
     "timezone",
     "webhook_url",
     "production_tag_pattern",
+    "production_environment_pattern",
 }
 
 
@@ -222,11 +226,11 @@ def home(
     imported = session.scalar(select(ProjectRepository.id).limit(1)) is not None
     usable = next((connection for connection in connections if not connection.auth_disabled), None)
     steps = [
-        dict(title="添加仓库来源", hint="连接 GitHub、GitLab，或选择服务器上的本地 Git 目录。",
+        dict(title="添加 GitLab 连接", hint="连接在线 GitLab 或自建 GitLab 实例，配置只读访问令牌与可选 Webhook。",
              done=bool(connections), href="/admin/connections/new"),
-        dict(title="创建项目", hint="项目是一组仓库的看板，例如一个团队或一条产品线。",
+        dict(title="创建项目", hint="项目是一组 GitLab 仓库的交付控制塔，例如一个业务线或微服务组。",
              done=has_projects, href="#create-project"),
-        dict(title="导入仓库", hint="从仓库来源中勾选仓库并放进项目，首次同步会自动开始。",
+        dict(title="导入仓库", hint="从 GitLab 连接中勾选仓库并放进项目，首次同步会自动开始。",
              done=imported, href=f"/admin/connections/{usable.id}/repositories" if usable and has_projects else None),
     ]
     defaults = _defaults_context(session)
@@ -248,6 +252,7 @@ def home(
         require_login=login_required(session),
         webhook_url=webhook_url(session),
         production_tag_pattern=production_tag_pattern(session),
+        production_environment_pattern=production_environment_pattern(session),
         deployment_token_configured=has_deployment_token,
         generated_token=generated_token,
         defaults=defaults,
@@ -341,6 +346,12 @@ def system_status(
         except OSError:
             pass
 
+    webhook_connections = session.scalars(
+        select(PlatformConnection)
+        .where(PlatformConnection.kind == "gitlab")
+        .order_by(PlatformConnection.name)
+    ).all()
+
     return render(
         request,
         "admin_status.html",
@@ -350,6 +361,7 @@ def system_status(
         worker_alive=worker_alive,
         failed_jobs=failed_jobs,
         connection_errors=connection_errors,
+        webhook_connections=webhook_connections,
         cache_root=str(cache_dir),
         cache_size_label=_format_bytes(cache_bytes),
         cache_free_label=_format_bytes(free_bytes) if free_bytes is not None else "—",
@@ -422,6 +434,9 @@ def save_deployment_token(
     if "production_tag_pattern" in form:
         pattern = text_field(form, "production_tag_pattern", 128, False)
         _upsert_setting(session, PRODUCTION_TAG_PATTERN_KEY, pattern)
+    if "production_environment_pattern" in form:
+        env_pattern = text_field(form, "production_environment_pattern", 128, False)
+        _upsert_setting(session, PRODUCTION_ENV_PATTERN_KEY, env_pattern)
     generated = None
     rotated = False
     cleared = False
@@ -510,8 +525,6 @@ def get_or_404(session, model, identifier):
 
 def provider_for(request, connection):
     settings = request.app.state.settings
-    if connection.kind == "local":
-        return LocalProvider(connection, settings.local_git_root)
     token = (
         settings.decrypt_token(connection.encrypted_token)
         if connection.encrypted_token
@@ -674,6 +687,12 @@ def edit_project(
     return RedirectResponse(f"/admin/projects/{project.id}", 303)
 
 
+def _webhook_endpoint_url(request: Request, connection: PlatformConnection | None) -> str | None:
+    if connection is None:
+        return None
+    return str(request.base_url).rstrip("/") + f"/api/webhooks/gitlab/{connection.id}"
+
+
 @router.get("/connections/{connection_id}")
 @router.get("/connections/new")
 def connection_form(
@@ -681,19 +700,22 @@ def connection_form(
     connection_id: int | None = None,
     user: User = Depends(require_admin),
     session: Session = Depends(get_session),
+    generated_webhook_secret: str | None = None,
 ):
+    connection = (
+        get_or_404(session, PlatformConnection, connection_id)
+        if connection_id
+        else None
+    )
     return render(
         request,
         "admin_connection.html",
         session,
         user,
-        connection=(
-            get_or_404(session, PlatformConnection, connection_id)
-            if connection_id
-            else None
-        ),
+        connection=connection,
         check_result=None,
-        local_git_root=request.app.state.settings.local_git_root,
+        webhook_endpoint_url=_webhook_endpoint_url(request, connection),
+        generated_webhook_secret=generated_webhook_secret,
     )
 
 
@@ -709,37 +731,25 @@ def save_connection(
     connection = (
         locked_connection(session, connection_id)
         if connection_id
-        else PlatformConnection(auth_disabled=True)
+        else PlatformConnection(kind="gitlab", auth_disabled=True)
     )
     if connection is None:
         raise HTTPException(404)
-    name, kind = (
-        text_field(form, "name"),
-        text_field(form, "kind", 32),
-    )
-    local = kind == "local"
-    base = text_field(form, "local_path" if local else "base_url", 2048)
-    if not local:
-        base = base.rstrip("/")
+    name = text_field(form, "name")
+    kind = text_field(form, "kind", 32, False) or "gitlab"
+    base = text_field(form, "base_url", 2048).rstrip("/")
     token = str(form.get("token", ""))
     ca = text_field(form, "ca_bundle_path", 2048, False) or None
     if (
-        kind not in ("github", "gitlab", "local")
+        kind != "gitlab"
         or len(token) > 8192
         or any(ord(c) < 32 for c in token)
     ):
-        raise FormError("kind" if kind not in ("github", "gitlab", "local") else "token", "请选择有效平台类型并检查令牌格式。")
+        raise FormError("kind" if kind != "gitlab" else "token", "当前仅支持在线 GitLab 连接，请检查平台类型与令牌格式。")
     try:
-        if local:
-            base = str(directory(request.app.state.settings.local_git_root, base))
-            browse(request.app.state.settings.local_git_root, base)
-        else:
-            _url_parts(base)
+        _url_parts(base)
     except Exception:
-        raise FormError(
-            "local_path" if local else "base_url",
-            "目录不可读取或超出已挂载范围，请选择可用的本地目录。" if local else "平台地址须为无账号、查询参数的 HTTPS 实例地址。"
-        ) from None
+        raise FormError("base_url", "平台地址须为无账号、查询参数的 HTTPS 实例地址。") from None
     has_repos = connection_id and session.scalar(
         select(Repository.id).where(Repository.connection_id == connection.id).limit(1)
     )
@@ -747,7 +757,7 @@ def save_connection(
         kind != connection.kind or base != connection.base_url.rstrip("/")
     ):
         raise FormError(
-            "local_path" if local else "base_url", "已有仓库的连接不能更换平台或实例地址；请为另一实例创建新连接。"
+            "base_url", "已有仓库的连接不能更换平台或实例地址；请为另一实例创建新连接。"
         )
     changed = (
         not connection_id
@@ -762,12 +772,9 @@ def save_connection(
         base,
         ca,
     )
-    if local:
-        connection.encrypted_token, connection.ca_bundle_path = None, None
-        connection.auth_disabled, connection.last_checked_at, connection.last_error = False, utc_now(), None
-    elif token:
+    if token:
         connection.encrypted_token = request.app.state.settings.encrypt_token(token)
-    if changed and not local:
+    if changed:
         connection.auth_disabled, connection.last_checked_at, connection.last_error = (
             True,
             utc_now(),
@@ -782,15 +789,34 @@ def save_connection(
         {"credential_changed": bool(token)},
     )
     commit(session)
-    return RedirectResponse(f"/admin/connections/{connection.id}" + ("/repositories" if local else ""), 303)
+    return RedirectResponse(f"/admin/connections/{connection.id}", 303)
 
 
-@router.get("/local/directories")
-def local_directories(request: Request):
-    try:
-        return browse(request.app.state.settings.local_git_root, request.query_params.get("path"))
-    except Exception:
-        raise HTTPException(400, "目录不可读取或超出已挂载范围，请选择可用的本地目录。") from None
+@router.post("/connections/{connection_id}/webhook-secret")
+def manage_webhook_secret(
+    connection_id: int,
+    request: Request,
+    user: User = Depends(require_admin),
+    form=Depends(form_data),
+    session: Session = Depends(get_session),
+):
+    connection = locked_connection(session, connection_id)
+    if connection is None:
+        raise HTTPException(404)
+    if connection.kind != "gitlab":
+        raise HTTPException(400, "仅 GitLab 连接支持 Webhook。")
+    action = str(form.get("action") or "generate").strip()
+    generated = None
+    if action == "clear":
+        connection.encrypted_webhook_secret = None
+    else:
+        generated = "gev_glwh_" + secrets.token_urlsafe(32)
+        connection.encrypted_webhook_secret = request.app.state.settings.encrypt_token(generated)
+    audit(session, user, "connection.webhook_secret", connection, {"action": action})
+    commit(session)
+    if generated:
+        return connection_form(request, connection.id, user, session, generated_webhook_secret=generated)
+    return RedirectResponse(f"/admin/connections/{connection.id}", 303)
 
 
 @router.post("/connections/{connection_id}/check")
@@ -813,7 +839,7 @@ def check_connection(
     if failed:
         connection.auth_disabled, connection.last_error, connection.last_checked_at = (
             True,
-            "本地目录检查失败，请检查只读映射和目录权限。" if connection.kind == "local" else "连接检查失败，请检查凭据、地址、网络与 CA。",
+            "连接检查失败，请检查凭据、地址、网络与 CA。",
             utc_now(),
         )
         audit(session, user, "connection.check_failed", connection)
@@ -825,7 +851,8 @@ def check_connection(
             user,
             connection=connection,
             check_result=None,
-            local_git_root=request.app.state.settings.local_git_root,
+            webhook_endpoint_url=_webhook_endpoint_url(request, connection),
+            generated_webhook_secret=None,
             status_code=400,
         )
     connection.auth_disabled, connection.last_error, connection.last_checked_at = (
@@ -847,7 +874,8 @@ def check_connection(
         user,
         connection=connection,
         check_result=result,
-        local_git_root=request.app.state.settings.local_git_root,
+        webhook_endpoint_url=_webhook_endpoint_url(request, connection),
+        generated_webhook_secret=None,
         notice="连接检查成功；已安排关联仓库重新分析。",
     )
 
@@ -865,15 +893,7 @@ def remote_repositories(
     try:
         with provider_for(request, connection) as provider:
             repos = list(provider.repositories())
-            scan_incomplete = connection.kind == "local" and provider.scan_incomplete
     except Exception:
-        if connection.kind == "local":
-            return render(
-                request, "admin_connection.html", session, user, connection=connection,
-                check_result=None, local_git_root=request.app.state.settings.local_git_root,
-                notice="本地仓库扫描失败，请检查目录权限或 Git 元数据，或选择更小的目录。",
-                status_code=400,
-            )
         raise HTTPException(400, "平台仓库读取失败，请检查连接或稍后重试。") from None
     page = number(request.query_params.get("page"))
     search = request.query_params.get("q", "").strip()[:255]
@@ -890,7 +910,7 @@ def remote_repositories(
         imported_ids=imported_ids,
         import_search=search,
         selected_project=request.query_params.get("project_id", ""),
-        scan_incomplete=scan_incomplete,
+        scan_incomplete=False,
     )
 
 
@@ -922,9 +942,8 @@ def import_repositories(
                 record = provider.repository(external_id)
                 if record.external_id != external_id:
                     raise ValueError("Identity changed")
-                if connection.kind != "local":
-                    validate_remote_url(record.clone_url, provider.web_root)
-                    validate_remote_url(record.web_url, provider.web_root)
+                validate_remote_url(record.clone_url, provider.web_root)
+                validate_remote_url(record.web_url, provider.web_root)
                 metadata.append(record)
     except Exception:
         raise FormError(

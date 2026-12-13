@@ -46,22 +46,10 @@ def fixture_url(tmp_path_factory, request):
                                commit_oid=branch.head_oid, commit_time=branch.commit_time, subject="Browser release fixture"))
         session.commit()
     engine.dispose()
-    local_root = root / "local-workspace"
-    for name in ("api", "team/web"):
-        source = local_root / name
-        source.mkdir(parents=True)
-        for command in (
-            ["init", "-b", "main"], ["config", "user.name", "Browser fixture"],
-            ["config", "user.email", "browser@example.test"],
-            ["commit", "--allow-empty", "-m", "Local fixture"],
-            ["branch", "feature/local"],
-        ):
-            subprocess.run(["git", "-C", str(source), *command], check=True, capture_output=True)
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
     env = dict(os.environ, GEV_DATABASE_URL=settings.database_url, GEV_CACHE_ROOT=settings.cache_root,
-               GEV_LOCAL_GIT_ROOT=str(local_root), GEV_LOCAL_GIT_DIRECTORY="/example/workspace",
                GEV_PRODUCTION="false", GEV_COOKIE_SECURE="false")
     process = subprocess.Popen([sys.executable, "-m", "uvicorn", "tests.e2e_server:application", "--factory", "--host", "127.0.0.1", "--port", str(port)], env=env, stdout=subprocess.DEVNULL)
     url = f"http://127.0.0.1:{port}"
@@ -117,14 +105,9 @@ def test_compose_public_demo_screenshots(browser):
     login(page, "http://web:8000", **access["admin"])
     page.goto("http://web:8000/admin")
     shot(page, "05-admin")
-    page.goto("http://web:8000/repositories/1/branches?lang=ja")
-    page.locator(".git-workspace").wait_for()
-    assert page.locator(".git-log-row").count() == 3
-    target = page.locator(".git-log-row").nth(1).get_attribute("data-commit")
-    page.locator(".git-commit-link").nth(1).click()
-    from playwright.sync_api import expect
-    expect(page).to_have_url(re.compile(f"commit={target}"))
-    shot(page, "git-workspace-live-ja")
+    page.goto("http://web:8000/repositories/1?lang=ja")
+    assert page.locator("h1").is_visible()
+    shot(page, "repository-detail-live-ja")
     page.close()
 
 
@@ -147,7 +130,7 @@ def test_browser_permissions_filters_url_and_forms(browser, fixture_url):
     expect(page.locator('[data-overview-repository="1"]')).to_contain_text("feature/login")
     page.locator('a').filter(has_text="feature/login").first.click()
     expect(page.locator(".branch-conclusion")).to_contain_text("feature/login")
-    expect(page.locator("body")).to_contain_text("示例 PR")
+    expect(page.locator("body")).to_contain_text("示例 MR")
     page.locator(".branch-evidence > summary").click()
     expect(page.locator(".branch-evidence")).to_contain_text("来源证据")
     shot(page, "06-fixture-branch")
@@ -163,7 +146,7 @@ def test_browser_permissions_filters_url_and_forms(browser, fixture_url):
     page.locator('[name="name"]').fill("EXAMPLE fixture import")
     page.locator('[name="base_url"]').fill("https://example.invalid")
     page.get_by_role("button", name="保存连接").click()
-    page.get_by_role("button", name="检查身份与平台能力").click()
+    page.get_by_role("button", name="检查身份与 GitLab 连接").click()
     page.get_by_role("link", name="选择仓库并导入 →").click()
     expect(page.locator('[name="external_ids"]')).to_have_count(50)
     page.locator('[name="external_ids"][value="20"]').check()
@@ -177,86 +160,6 @@ def test_browser_permissions_filters_url_and_forms(browser, fixture_url):
     page.get_by_role("button", name="保存并安排分析").click()
     expect(page.locator('[name="sync_interval_seconds"]')).to_have_value("600")
     shot(page, "08-fixture-config")
-    assert not errors
-    page.close()
-
-
-@pytest.mark.parametrize(
-    "locale,log,branch_tab,empty_files",
-    [
-        ("zh-CN", "提交历史", "分支关系", "此提交没有文件变更。"),
-        ("ja", "コミット履歴", "ブランチの関係", "このコミットにはファイルの変更がありません。"),
-        ("en", "Log", "Branch relations", "This commit has no file changes."),
-    ],
-)
-def test_git_workspace_selection_history_filters_and_mobile(browser, fixture_url, locale, log, branch_tab, empty_files):
-    from playwright.sync_api import expect
-
-    page = browser.new_page(viewport={"width": 1440, "height": 1000})
-    errors = []
-    page.on("pageerror", lambda error: errors.append(str(error)))
-    login(page, fixture_url, "demo-member", "browser-member-password")
-    page.goto(fixture_url + f"/repositories/1/branches?lang={locale}")
-    expect(page.locator(".git-workspace")).to_be_visible()
-    expect(page.locator(".git-log h2")).to_contain_text(log)
-    expect(page.locator(".git-branch-tree [data-branch-id]")).to_have_count(50)
-    expect(page.locator(".git-log-row")).to_have_count(3)
-    expect(page.locator(".git-graph").first).to_be_visible()
-    assert page.locator(".git-graph path").count() >= 3
-
-    main = page.locator('.git-branch-link').filter(has=page.locator('.git-branch-name').filter(has_text=re.compile(r'^main$')))
-    main_id = main.get_attribute("data-branch-id")
-    main.click()
-    expect(page.locator(".git-log-scope")).to_have_text("main")
-    expect(page.locator(".git-log-row")).to_have_count(2)
-    expect(main).to_have_attribute("aria-current", "true")
-    assert f"branch_id={main_id}" in page.url
-    assert f"branch_id={main_id}" in page.locator('.git-tree-pagination a').get_attribute('href')
-    assert f"branch_id={main_id}" in page.locator('.git-toolbar-filters .git-icon-button').get_attribute('href')
-    page.locator(".git-all-branches").click()
-    expect(page.locator(".git-log-row")).to_have_count(3)
-    page.go_back()
-    expect(page.locator(".git-log-scope")).to_have_text("main")
-    page.reload()
-    expect(page.locator(".git-log-row")).to_have_count(2)
-    page.locator(".git-all-branches").click()
-    expect(page.locator(".git-log-row")).to_have_count(3)
-    selected = page.locator(".git-log-row").last.get_attribute("data-commit")
-    page.locator(".git-commit-link").last.click()
-    expect(page).to_have_url(re.compile(f"commit={selected}"))
-    expect(page.locator(".git-log-row.selected")).to_have_attribute("data-commit", selected)
-    expect(page.locator(".git-file-list")).to_contain_text(empty_files)
-
-    page.locator('#git-filters [name="q"]').fill("login")
-    page.locator('#git-filters [name="q"]').press("Enter")
-    expect(page.locator(".git-branch-tree [data-branch-id]")).to_have_count(1)
-    page.locator(".git-branch-tree [data-branch-id]").click()
-    expect(page.locator(".git-log-scope")).to_have_text("feature/login")
-    expect(page.get_by_role("tab", name=branch_tab, exact=True)).to_have_attribute("aria-selected", "true")
-    page.get_by_role("tab", name=branch_tab, exact=True).press("ArrowLeft")
-    expect(page.locator("#git-commit-tab")).to_have_attribute("aria-selected", "true")
-    page.locator("#git-commit-tab").press("ArrowRight")
-    expect(page.locator("#git-branch-tab")).to_have_attribute("aria-selected", "true")
-    expect(page.locator("#git-branch-details")).to_contain_text("main")
-    expect(page.locator(".git-comparison-counts strong").first).to_have_text("1")
-    assert "q=login" in page.url
-    selected_branch = page.locator(".git-branch-tree [data-branch-id]").get_attribute("data-branch-id")
-    shot(page, f"git-workspace-{locale}-desktop")
-
-    # The saved language survives AJAX selections and reload without a picker.
-    expect(page.locator(".language-picker")).to_have_count(0)
-    page.reload()
-    expect(page.locator("html")).to_have_attribute("lang", locale)
-    assert "q=login" in page.url and f"branch_id={selected_branch}" in page.url
-    page.set_viewport_size({"width": 390, "height": 844})
-    expect(page.locator(".language-picker")).to_have_count(0)
-    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-    expect(page.locator("#git-load-status")).to_be_visible()
-    page.route("**/repositories/1/log?**", lambda route: route.abort())
-    page.locator(".git-all-branches").click()
-    expect(page.locator("#git-load-status a")).to_be_visible()
-    page.unroute("**/repositories/1/log?**")
-    shot(page, f"git-workspace-{locale}-mobile")
     assert not errors
     page.close()
 
@@ -288,29 +191,6 @@ def test_project_overview_twelve_repositories_and_mobile(browser, fixture_url, l
     shot(page, f"project-overview-{locale}-mobile")
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     assert not errors
-    page.close()
-
-
-def test_git_workspace_ignores_obsolete_selection_responses(browser, fixture_url):
-    from playwright.sync_api import expect
-
-    page = browser.new_page()
-    login(page, fixture_url, "demo-member", "browser-member-password")
-    page.goto(fixture_url + "/repositories/1/branches")
-    page.evaluate("""() => {
-      window.pending = [];
-      jQuery.ajax = function () {const d = jQuery.Deferred(); const r = d.promise(); r.abort = () => {}; pending.push(d); return r;};
-      const links = jQuery('.git-branch-link[data-branch-id]');
-      links.eq(0).click();
-      links.eq(1).click();
-      window.latestBranch = String(links.eq(1).data('branch-id'));
-      pending[1].resolve('<section id="latest-log">Latest selection</section>');
-      pending[0].resolve('<section id="obsolete-log">Obsolete selection</section>');
-    }""")
-    expect(page.locator("#latest-log")).to_be_visible()
-    expect(page.locator("#obsolete-log")).to_have_count(0)
-    expect(page.locator("#git-content")).not_to_have_attribute("aria-busy", "true")
-    assert f"branch_id={page.evaluate('window.latestBranch')}" in page.url
     page.close()
 
 

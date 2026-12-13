@@ -99,7 +99,6 @@ def argument_parser():
 def prepare(args):
     target, created = base.prepare(args)
     preserve_workspace_owner(target)
-    preserve_workspace_owner(Path("runtime/local-repositories"))
     if target == Path("runtime/local.env"):
         preserve_workspace_owner(Path("runtime/demo-access.json"))
     os.umask(0o077)

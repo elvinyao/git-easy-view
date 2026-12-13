@@ -16,21 +16,20 @@ If submission fails, the original form retains the name, date, selections, MR an
 
 Plan details show each repository in a row with its planned version, deployment status, merge status and **Next action**, plus completion counts at the top. After actual deployment, **Confirm deployment** opens the corresponding drawer form. Confirm that the pinned version is running to update production for this project. Expand the optional controls to adjust deployment time or add notes. Then use **Verify merge** to link a specific MR for verification after synchronization, or enter the required merge evidence for manual confirmation. Read-only users can inspect the same status and evidence through **Details**. A repository is complete only when deployment and merge are both confirmed; every repository must complete before the plan completes. Overdue plans are highlighted. Cancelling a plan preserves deployments and does not undo them.
 
-Production is scoped to a project and repository, and supports three recording methods:
+Production is scoped to a project and repository and fuses four sources (real deployments take priority over tag inference):
 
-- **Automatic CI write-back**: Configure a write-only deployment token on `/admin`, then have CI call `POST /api/deployments` (`X-Deployment-Token` or `Authorization: Bearer`) after deploying to record the production version and mark matching active release items deployed.
-- **Automatic inference from Tag rules**: Configure a tag glob pattern (such as `v*`) globally or per repository; if the latest matching tag is newer than the last recorded deployment, it is treated as the current production version.
-- **Manual fallback**: From **Production overview**, choose **Record production**, select the running branch and optional tag, and save. History and rollback controls stay under **Production history**.
+- **Automatic GitLab Environment sync (primary)**: Background sync and GitLab `Deployment Hook` events automatically pull successful deployments matching `tier == "production"` or `prod*` / `production` (customizable globally or per repository) and mark matching active release plan items deployed.
+- **Automatic CI write-back**: Configure a write-only deployment token on `/admin`, then have CI call `POST /api/deployments` (`X-Deployment-Token` or `Authorization: Bearer`).
+- **Tag-rule fallback**: Configure a tag glob pattern (such as `v*`) globally or per repository; if the latest matching tag is newer than recorded or GitLab deployments, it is treated as current production.
+- **Manual recording and rollback**: From **Production overview**, record or roll back versions manually; manual rollbacks are never overwritten by older GitLab deployments.
 
-For a local repository, expand the optional **Automatic MR verification** section. Choose a verified read-only GitLab/GitHub connection, click **Load repositories**, search and select a repository by name, then **Verify and link**. If the repository is missing from the list, **Advanced: use repository ID** accepts a numeric GitLab project ID or GitHub repository ID. Failed lookups retain the current selection and can be retried. The platform is contacted for the list only when an administrator explicitly loads it, not on normal page views. The binding reads only MR metadata; code still comes from the local directory. It applies to all projects sharing that repository. Remote repositories use their existing connection. MR status updates run through background synchronization; manual confirmation with evidence remains available without a platform binding.
-
-Automatic confirmation requires a specific linked MR with matching repository identities, source branch, target branch and exact pinned source SHA, plus the platform's merge timestamp. Platform evidence supports squash merges. Different SHAs, failed/stale APIs, missing bindings or missing records do not complete releases automatically. Synchronize again or provide auditable manual evidence. Late MR events never overwrite newer production. Scheduled dates, deployment inputs, and displayed timestamps use the instance timezone configured on `/admin` (default `UTC`).
+Automatic merge confirmation requires a specific linked MR with matching repository identities, source branch, target branch and exact pinned source SHA, plus the platform's merge timestamp. Platform evidence supports squash merges. Late MR events never overwrite newer production. Scheduled dates, deployment inputs, and displayed timestamps use the instance timezone configured on `/admin` (default `UTC`).
 
 ## 1. What the application does
 
-Git Easy View brings branches and latest commits from GitHub, GitLab, or local Git repositories into one project dashboard, with PR/MR relationships for remote sources. Use it to check main / master, release, and feature activity across a dozen repositories at a glance.
+Git Easy View is a **Multi-Repository GitLab Delivery Control Tower**. It brings branches, CI pipelines, MR readiness, and production deployments across many online or self-managed GitLab repositories into one project dashboard.
 
-The application reads platform APIs, HTTPS Git, or local repositories mounted read-only. It does not perform checkout, merge, push, or remote branch deletion. Pages display local snapshots obtained by background synchronization.
+The application reads GitLab REST API v4 and HTTPS Git (using `--filter=blob:none` blobless bare caches, with automatic fallback for older servers). It does not perform checkout, merge, push, or remote branch deletion; code diffs and actions link directly to GitLab.
 
 ## 2. Access, permissions, and language
 
@@ -48,17 +47,15 @@ Switch between 简体中文, 日本語, and English anytime from the sidebar (as
 
 ## 3. Project overview and global search
 
-The **global search bar (`/search`)** at the top of every page lets you paste a commit hash, branch name, or PR number (such as `#12`) and trace it in one chain: `1. In main branch → 2. In release branch → 3. Release plan → 4. Production status and date`.
+The **global search bar (`/search`)** at the top of every page lets you paste a commit hash, branch name, or GitLab MR number (such as `!12`) and trace it in one chain: `1. In main branch → 2. In release branch → 3. Release plan → 4. Production status and date`.
 
-Select a project from the home page, for example `/projects/1`. The project page uses **one table**: each repository is a row comparing production version / next release, default main branch, release branch, newest feature branch, and a three-state sync indicator (`Healthy / Stale / Failed` + `Updated Xm ago`). Expand “Expand branch list” under a row to inspect all live branches for that repository.
-
-Filters are simplified to **one search box** (matching both repository and branch names) plus **role shortcut pills** (All roles, Main, Release, Feature, Other). Click any branch to open the **branch detail page (`/repositories/{id}/branches/{branch_id}`)**: the first sentence states the plain-language conclusion (for example, `feature/login has 3 commits not in main yet, PR #12 is waiting to merge, and is not in production yet.`), while low-level Git evidence (pinned OIDs, merge bases, source candidates, comparison targets) stays collapsed by default. Branch configuration keeps only a searchable **Merge target** dropdown; source branch and primary comparison target are inferred automatically.
+Select a project from the home page, for example `/projects/1`. The project page uses **one table**: each repository is a row comparing production version (with GitLab environment badge) / next release, default main branch, release branch, active MRs / feature branches (with CI pipeline badges, conflict/failure counts), and sync status (`Healthy / Stale / Failed` + `Webhook live`). Expand “Expand branch list” under a row to inspect live branches, CI pills, MR chips, and direct GitLab links.
 
 ### 3.1 Needs action and unreleased changes
 
-“Needs action”, at the top right of a project page, turns snapshots into conclusions. The number is the count of items to act on, and project cards on the home page show it too. It lists five kinds of item: repositories whose synchronization failed or whose connection is paused; release plans past their planned date and still incomplete; release branches with commits not merged back to main (usually fixes made on the release branch); feature branches whose commits are all contained in main and can be deleted; and branches with no commits for more than 90 days that still have unmerged changes. Each kind shows at most 50 items. Conclusions rely only on the latest synchronized snapshot and do not contact the remote; delete branches and merge on your code platform.
+“Needs action” surfaces seven cross-repository groups with direct GitLab links: sync failures or paused connections; failed CI pipelines on default main or release branches; overdue release plans; release branches with commits not merged back to main; active non-draft MRs with merge conflicts or failed CI; merged feature branches ready to delete; and branches stale for more than 90 days.
 
-“Unreleased changes” compares each repository's recorded production version with its default main branch and lists the commits on main that are not in production yet (the latest 50 are shown) and the merged PRs/MRs that have not shipped, which works as a draft of release notes. It also warns when production has commits that main lacks, so a fix is not lost in the next release. Repositories without a recorded production version prompt you to record one first.
+“Unreleased changes” compares each repository's production version with its default main branch, lists unreleased commits (up to 50) and merged MRs (`!iid`), and provides a one-click GitLab Compare Diff link.
 
 ## 4. Interpret branch relationships
 
@@ -82,57 +79,28 @@ A feature can show `ahead=2` after its PR was merged if two more commits were ad
 
 Navigation from the project into the drawer, workspace, or evidence keeps the project's default branch as the explicit comparison target. Labels identify that baseline; manual planned targets appear separately. Uncontained commits are normal development relationships, not synchronization failures.
 
-## 5. Git workspace and commit details
+## 5. Direct GitLab links and MR / CI status
 
-Open `/repositories/{id}/branches` for an IDEA Git Log-style three-pane workspace:
+To stay lightweight, the three-pane Git workspace has been removed; commit graphs, file diffs, code review, and branch cleanup open directly in GitLab via origin-validated links. MR views (`/repositories/{id}/pull-requests`) display project-scoped `!iid`, Draft, conflicts, approvals, reviewers, and CI pipeline status.
 
-1. Left: search and select branches, grouped by role.
-2. Center: browse the actual commit graph and select a commit.
-3. Right: inspect the full hash, author, message, changed files, and branch relationships.
+## 6. MRs, Pipelines, and freshness
 
-Selecting a branch filters history. Selecting a commit updates its details. Selections, filters, and pagination are stored in the URL and support Back, reload, and sharing.
-
-The workspace reads at most 100 commits and 200 changed files. Merge changes are compared with the first parent. It reads local Git objects and does not trigger remote synchronization. The sample's three commits have empty trees, so they have no changed files; actual repositories display real paths and change statuses.
-
-## 6. PR/MR records and freshness
-
-Repository pages and branch details include PR/MR records and platform links. Normal synchronization fetches all open records and closed / merged records updated in the previous 90 days. Incremental synchronization can retain older records, and an administrator can request a historical start date.
-
-Commit time describes the commit; Git sync time describes branch snapshot retrieval; API sync time describes PR/MR retrieval. Check them separately. Git and API freshness are evaluated independently, using twice the configured synchronization interval with a minimum of 60 seconds.
-
-Normal pages read stored snapshots; refreshing the page rereads cached data, while only an administrator's immediate synchronization action schedules remote retrieval. Failed synchronization or a paused connection leaves older snapshots readable, with status indicators explaining the limitation.
-
-After import or manual synchronization, progress lists queued, running, completed, or failed outcomes per repository. Successful completion refreshes snapshots; failures are never labelled successful. Retry an unavailable status request, or refresh status manually after automatic polling pauses for a long-running job. First-sync waiting, initial failure, an empty repository, and no filter matches have distinct messages. Existing snapshots remain readable during synchronization.
+Standard synchronization fetches all open MRs, closed/merged MRs updated in the previous 90 days, the latest 100 pipelines, and successful deployments from matching production environments. With GitLab Webhooks enabled, incoming events trigger scoped incremental refreshes while scheduled polling acts as a low-frequency fallback.
 
 ## 7. Administrator setup
 
 On a new instance you create the administrator on the first visit (see the [deployment guide](docker-deployment.md#3-create-an-administrator-or-an-optional-demo)). The “Set up in three steps” checklist at the top of the admin workbench then walks you through the first steps below and disappears once they are complete.
 
 1. Create a project on `/admin` with a name, unique slug, and description.
-2. Create a GitHub or GitLab connection with its HTTPS instance URL, token, and optional company CA path inside the container.
+2. Create a GitLab connection with its HTTPS instance URL, read-only token (`read_api` + `read_repository`), and optional company CA path inside the container.
 3. Save and check the connection. Credential or CA changes pause it until verification succeeds.
-4. Search names or namespaces, choose the target project, and select 1–50 repositories. Select the current page and retain selections while paging. Check imported labels and the selection count before submitting. Follow asynchronous initial synchronization on the project page.
-5. Configure global default sync interval and release / feature prefixes under **Advanced** on `/admin`, overriding individual repositories only when needed.
-6. Set a branch's merge target if needed (source and primary comparison target are inferred automatically), configure webhook notifications (Slack / Teams / Feishu) and instance timezone on `/admin`, and monitor worker heartbeat, failed jobs, connection token errors, and cache disk usage on `/admin/status`.
+4. Search names or namespaces, choose the target project, and select 1–50 repositories to import.
+5. Configure global default sync interval, role prefixes, production environment pattern, and tag fallback rule on `/admin`, overriding individual repositories only when needed.
+6. Monitor worker heartbeat, GitLab webhook status, failed jobs, token errors, and cache disk usage on `/admin/status`.
 
-A repository can belong to several projects and reuse its cache and analysis. A connection with existing repositories cannot change platform or instance; create another connection. Account management supports creation, password reset, activation, and administrator rights. Web password forms require 12–1024 characters. The current administrator cannot deactivate themselves or remove their own administrator role.
+### 7.1 Configure GitLab Webhooks for real-time incremental sync
 
-Tokens are encrypted in the database and old tokens are not redisplayed. See [Docker and automated deployment](docker-deployment.md#5-platform-tokens-and-company-ca) for scopes and company CA configuration.
-
-Validation errors appear on the original form and retain nonsecret inputs. Correct the identified fields; passwords and tokens must be entered again. Signing in for administration returns you to the original destination. Account identity and logout remain available on mobile.
-
-### 7.1 Import local Git repositories in batches
-
-To work without GitHub or GitLab, first [mount a repository root](docker-deployment.md#61-mount-local-repositories) from the application server. For example, `/Users/elvinyao/workspace` appears as `/data/local-git` in the page.
-
-1. Open `/admin/connections/new`, choose “Local Git directory” as the repository source, and enter a name.
-2. Click “Choose directory…”, navigate to a subdirectory, then select “Use this directory”. You can also enter a container path inside the mounted root.
-3. Click “Save directory and scan repositories”. Discovery recursively finds regular and bare repositories, stops inside detected repositories, and skips hidden and dependency directories.
-4. Choose the destination project, select repositories, and import. Each batch supports up to 50 repositories with selections retained across pages. Follow synchronization progress and browse the complete branch overview on the project page.
-
-Local sources need no token and never contact remote platforms. They read local `refs/heads` branches and committed history; remote-tracking branches and uncommitted changes are excluded. The default branch prefers `main`, then `master`, then HEAD. API and PR/MR are “Not applicable”. Scheduled or manual synchronization rereads the local directory into a separate analysis cache; source repositories remain read-only.
-
-The picker browses the application server, not a visitor's computer. Scans allow up to 1,000 repositories, 5,000 directories, and 12 levels. If a limit is reached or a directory is unreadable, the page explicitly reports partial results. Import the repositories found, then choose a smaller directory to continue scanning. Linked worktree metadata must also be inside the mounted root, with paths valid inside the container. Keep the mapping stable after import; create a new source when moving repositories or changing roots.
+Open `/admin/connections/{id}`, generate a Webhook Secret (shown once), copy the endpoint URL `/api/webhooks/gitlab/{connection_id}` and Secret Token, and configure them in GitLab Group or Project `Settings → Webhooks` with Push, Tag push, Merge request, Pipeline, and Deployment events. Once enabled, you can increase the fallback polling interval on repositories.
 
 ## 8. Common questions
 

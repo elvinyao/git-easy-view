@@ -19,6 +19,6 @@ with TestClient(application) as client:
         assert response.headers["content-language"] == locale, locale
 application.state.engine.dispose()
 from app.web import templates
-for name in ("git_workspace.html", "git_log.html", "git_icons.html", "project.html", "project_commit.html"):
+for name in ("project.html", "project_commit.html", "branch.html", "attention.html", "unreleased.html", "search.html"):
     templates.env.get_template(name)
 print("Installed wheel: three language catalogs, login template, DB readiness, CSS, JavaScript, jQuery and license all available")

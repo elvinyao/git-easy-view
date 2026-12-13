@@ -93,11 +93,9 @@ PIP_EXTRA_INDEX_URL=
 
 個人 PC でも同じ `./gev up` を使い、プロキシと CA ディレクトリは空のままで構いません。専用の `-intranet` イメージタグを使います。初回はビルドが必要で、以後 `--no-build` を使えます。現在のバージョンは SQLite の単一コンテナ構成のみに対応します。旧 PostgreSQL 環境の更新方法は[デプロイガイド](../docs/ja/docker-deployment.md)を参照してください。
 
-### 3.1 サーバー上のローカル Git リポジトリを使う
+### 3.1 オンライン GitLab Webhook の連携
 
-`runtime/local.env`（本番は `runtime/production.env`）に既存ディレクトリを設定します。例：`GEV_LOCAL_GIT_DIRECTORY=/Users/elvinyao/workspace`。その後 `./gev up` を再実行してください。イメージ更新済みでマウントだけの変更なら `--no-build` を利用できます。新版・旧版 Compose とも `/data/local-git` に読み取り専用でマウントします。未設定時は空の `runtime/local-repositories/` を使い、常駐コンテナは増えません。
-
-管理者は取得元で「ローカル Git ディレクトリ」を選び、子ディレクトリの選択・検索・一括登録を行います。token やリモート接続は不要です。Docker に読み取り権限を与え、登録後はマウントを維持してください。[ローカル登録の手順](../docs/ja/user-guide.md#71-ローカル-git-リポジトリの一括登録)も参照してください。
+管理画面で検証済みの GitLab 接続ページを開き、Webhook Secret を生成して受信 URL（`/api/webhooks/gitlab/{connection_id}`）をコピーします。GitLab グループまたはプロジェクトの `Settings → Webhooks` に設定し、Push / Tag push / Merge request / Pipeline / Deployment を有効にすると、ローカルリポジトリのマウントなしで即座に差分同期できます。
 
 ## 4. 社内本番サービスと独立インスタンス
 

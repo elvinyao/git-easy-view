@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import datetime
 import re
 from types import SimpleNamespace
-from urllib.parse import unquote, urlencode, urlsplit
+from urllib.parse import quote, unquote, urlencode, urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import HTTPException, Request
@@ -62,7 +62,6 @@ FIELD_LABELS = {
     "description": "描述",
     "kind": "仓库来源",
     "base_url": "HTTPS 实例地址",
-    "local_path": "本地目录",
     "token": "访问令牌",
     "ca_bundle_path": "公司 CA 文件路径（可选）",
     "sync_interval_seconds": "同步间隔（秒）",
@@ -93,6 +92,7 @@ FIELD_LABELS = {
     "timezone": "实例时区",
     "webhook_url": "Webhook 地址",
     "production_tag_pattern": "线上 Tag 规则",
+    "production_environment_pattern": "生产环境规则",
     "deployment_token": "CI 上线写入令牌",
 }
 REPOSITORY_FIELD = re.compile(r"r[0-9]{1,10}_(branch|tag|target|mr|oid)\Z")
@@ -139,20 +139,68 @@ def safe_url(value, connection=None):
         if connection:
             from app.providers import validate_remote_url
 
-            root = (
-                connection.base_url.rstrip("/")
-                .removesuffix("/api/v3")
-                .removesuffix("/api/v4")
-            )
-            if root == "https://api.github.com":
-                root = "https://github.com"
+            root = connection.base_url.rstrip("/").removesuffix("/api/v4")
             validate_remote_url(value, root)
         return value
     except Exception:
         return None
 
 
+PIPELINE_LABELS = {
+    "success": ("CI 通过", "ci-success"),
+    "failed": ("CI 失败", "ci-failed"),
+    "running": ("CI 运行中", "ci-running"),
+    "pending": ("CI 排队中", "ci-running"),
+    "preparing": ("CI 准备中", "ci-running"),
+    "created": ("CI 已创建", "ci-neutral"),
+    "canceled": ("CI 已取消", "ci-neutral"),
+    "skipped": ("CI 已跳过", "ci-neutral"),
+    "manual": ("CI 待手动", "ci-neutral"),
+}
+
+
+def pipeline_badge(status: str | None) -> tuple[str, str] | None:
+    if not status:
+        return None
+    key = status.strip().lower()
+    return PIPELINE_LABELS.get(key, (f"CI {key}", "ci-neutral"))
+
+
+def gitlab_mr_ref(pr) -> str:
+    iid = getattr(pr, "iid", None)
+    if iid:
+        return f"!{iid}"
+    raw = str(getattr(pr, "external_id", "") or getattr(pr, "id", "")).lstrip("#!")
+    return f"!{raw}"
+
+
+def gitlab_branch_url(repo, branch_name: str | None) -> str | None:
+    if not repo or not repo.web_url or not branch_name:
+        return None
+    url = f"{repo.web_url.rstrip('/')}/-/tree/{quote(branch_name, safe='/')}"
+    return safe_url(url, getattr(repo, "connection", None))
+
+
+def gitlab_branches_url(repo) -> str | None:
+    if not repo or not repo.web_url:
+        return None
+    url = f"{repo.web_url.rstrip('/')}/-/branches"
+    return safe_url(url, getattr(repo, "connection", None))
+
+
+def gitlab_compare_url(repo, from_ref: str | None, to_ref: str | None) -> str | None:
+    if not repo or not repo.web_url or not from_ref or not to_ref:
+        return None
+    url = f"{repo.web_url.rstrip('/')}/-/compare/{quote(from_ref, safe='')}...{quote(to_ref, safe='')}"
+    return safe_url(url, getattr(repo, "connection", None))
+
+
 templates.env.filters["safe_url"] = safe_url
+templates.env.filters["mr_ref"] = gitlab_mr_ref
+templates.env.globals["pipeline_badge"] = pipeline_badge
+templates.env.globals["gitlab_branch_url"] = gitlab_branch_url
+templates.env.globals["gitlab_branches_url"] = gitlab_branches_url
+templates.env.globals["gitlab_compare_url"] = gitlab_compare_url
 
 
 def valid_timezone(name: str | None) -> str | None:
@@ -173,7 +221,9 @@ def instance_timezone(session) -> str:
     rows = dict(
         session.execute(
             select(AppSetting.key, AppSetting.value).where(
-                (AppSetting.key == INSTANCE_TIMEZONE) | AppSetting.key.like("production_tag_pattern%")
+                (AppSetting.key == INSTANCE_TIMEZONE)
+                | AppSetting.key.like("production_tag_pattern%")
+                | AppSetting.key.like("production_environment_pattern%")
             )
         ).all()
     )
@@ -181,6 +231,9 @@ def instance_timezone(session) -> str:
     session.info["instance_timezone"] = resolved
     session.info["production_tag_patterns"] = {
         k: v.strip() for k, v in rows.items() if k.startswith("production_tag_pattern") and v and v.strip()
+    }
+    session.info["production_environment_patterns"] = {
+        k: v.strip() for k, v in rows.items() if k.startswith("production_environment_pattern") and v and v.strip()
     }
     return resolved
 
@@ -331,6 +384,7 @@ class RepositoryStatus:
     label: str = "正常"
     synced_at: datetime | None = None
     updated_label: str = "尚未同步"
+    webhook_active: bool = False
 
     @property
     def aged(self):
@@ -362,18 +416,17 @@ def repository_statuses(session, repositories, *, now=None):
     result = {}
     for repo in repositories:
         connection = connections.get(repo.connection_id)
-        local = bool(connection and connection.kind == "local")
         threshold = max(2 * repo.sync_interval_seconds, 60)
         git_aged = bool(
             repo.git_synced_at
             and (now - repo.git_synced_at).total_seconds() > threshold
         )
         api_aged = bool(
-            not local and repo.api_synced_at
+            repo.api_synced_at
             and (now - repo.api_synced_at).total_seconds() > threshold
         )
         git_pending = repo.requested_generation > repo.snapshot_generation
-        api_pending = not local and repo.requested_generation > repo.api_generation
+        api_pending = repo.requested_generation > repo.api_generation
 
         def detail_state(timestamp, error, aged, pending, missing_label):
             if error:
@@ -388,7 +441,7 @@ def repository_statuses(session, repositories, *, now=None):
 
         disabled = connection.auth_disabled if connection else True
         error = bool(repo.sync_error or repo.api_error)
-        missing = repo.git_synced_at is None or (not local and repo.api_synced_at is None)
+        missing = repo.git_synced_at is None or repo.api_synced_at is None
         if error or disabled:
             user_state, user_label = "failed", "失败"
         elif git_aged or api_aged or missing:
@@ -396,8 +449,8 @@ def repository_statuses(session, repositories, *, now=None):
         else:
             user_state, user_label = "healthy", "正常"
 
-        timestamps = [t for t in (repo.git_synced_at, None if local else repo.api_synced_at) if t is not None]
-        synced_at = min(timestamps) if len(timestamps) == 2 else (timestamps[0] if timestamps else None)
+        timestamps = [t for t in (repo.git_synced_at, repo.api_synced_at) if t is not None]
+        synced_at = max(timestamps) if timestamps else None
         if synced_at is None:
             updated_label = Message("尚未同步")
         else:
@@ -409,7 +462,7 @@ def repository_statuses(session, repositories, *, now=None):
             git_state=detail_state(
                 repo.git_synced_at, repo.sync_error, git_aged, git_pending, "正在导入"
             ),
-            api_state="不适用" if local else detail_state(
+            api_state=detail_state(
                 repo.api_synced_at, repo.api_error, api_aged, api_pending, "尚未同步"
             ),
             git_aged=git_aged,
@@ -422,6 +475,7 @@ def repository_statuses(session, repositories, *, now=None):
             label=user_label,
             synced_at=synced_at,
             updated_label=updated_label,
+            webhook_active=bool(repo.last_webhook_at),
         )
     return result
 
@@ -457,11 +511,9 @@ def branch_conclusion(view, *, deployed=False, production_version=None):
     open_pr = next((pr for pr in view.prs if pr.state in ("open", "opened")), None)
     merged_pr = next((pr for pr in view.prs if pr.state == "merged"), None)
 
-    def pr_number(pr):
-        raw = str(pr.external_id or pr.id).lstrip("#")
-        return f"#{raw}"
-
     if view.primary and view.branch.id == view.primary.branch_id:
+        if view.branch.pipeline_status == "failed":
+            return Message("{branch} 是默认主干分支，但最新提交的 CI 流水线失败。", branch=name)
         if deployed and production_version:
             return Message("{branch} 是默认主干分支，当前最新提交已上线（{version}）。", branch=name, version=production_version)
         return Message("{branch} 是默认主干分支。", branch=name)
@@ -469,7 +521,7 @@ def branch_conclusion(view, *, deployed=False, production_version=None):
         if deployed and production_version:
             return Message("{branch} 的提交已进入 {target}，已上线（{version}）。", branch=name, target=target, version=production_version)
         if merged_pr:
-            return Message("{branch} 的提交已进入 {target}，PR {pr} 已合并，还没上线。", branch=name, target=target, pr=pr_number(merged_pr))
+            return Message("{branch} 的提交已进入 {target}，MR {mr} 已合并，还没上线。", branch=name, target=target, mr=gitlab_mr_ref(merged_pr))
         return Message("{branch} 的提交已全部进入 {target}，还没上线。", branch=name, target=target)
     if view.state == "diverged" and view.comparison:
         ahead = view.comparison.ahead or 0
@@ -477,11 +529,17 @@ def branch_conclusion(view, *, deployed=False, production_version=None):
             return Message("{branch} 已上线（{version}），但有 {count} 个提交还没合回 {target}。",
                            branch=name, version=production_version, count=ahead, target=target)
         if open_pr:
-            return Message("{branch} 有 {count} 个提交还没进 {target}，PR {pr} 等待合并，还没上线。",
-                           branch=name, count=ahead, target=target, pr=pr_number(open_pr))
+            if open_pr.has_conflicts:
+                return Message("{branch} 有 {count} 个提交还没进 {target}，MR {mr} 存在合并冲突，还没上线。",
+                               branch=name, count=ahead, target=target, mr=gitlab_mr_ref(open_pr))
+            if open_pr.pipeline_status == "failed" or view.branch.pipeline_status == "failed":
+                return Message("{branch} 有 {count} 个提交还没进 {target}，MR {mr} 的 CI 流水线失败，还没上线。",
+                               branch=name, count=ahead, target=target, mr=gitlab_mr_ref(open_pr))
+            return Message("{branch} 有 {count} 个提交还没进 {target}，MR {mr} 等待合并，还没上线。",
+                           branch=name, count=ahead, target=target, mr=gitlab_mr_ref(open_pr))
         if merged_pr:
-            return Message("{branch} 有 {count} 个提交还没进 {target}（曾合并 PR {pr}），还没上线。",
-                           branch=name, count=ahead, target=target, pr=pr_number(merged_pr))
+            return Message("{branch} 有 {count} 个提交未直接进入 {target}（曾合并 MR {mr}，可能为 Squash/Rebase 或后续提交），还没上线。",
+                           branch=name, count=ahead, target=target, mr=gitlab_mr_ref(merged_pr))
         return Message("{branch} 有 {count} 个提交还没进 {target}，还没上线。",
                        branch=name, count=ahead, target=target)
     if view.state == "unrelated":

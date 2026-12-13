@@ -24,8 +24,6 @@ def public_pages(app, client, pages):
 @pytest.mark.parametrize(
     "suffix",
     [
-        "/branches",
-        "/log",
         "/branches/{feature}",
         "/status",
         "/pull-requests",
@@ -50,6 +48,10 @@ def test_repository_root_redirects_to_project_table(client, public_pages):
     response = client.get(f"/repositories/{public_pages['repo']}", follow_redirects=False)
     assert response.status_code == 303
     assert response.headers["location"] == f"/projects/{public_pages['project']}#repository-{public_pages['repo']}"
+    branches_redirect = client.get(f"/repositories/{public_pages['repo']}/branches", follow_redirects=False)
+    assert branches_redirect.status_code == 303
+    assert branches_redirect.headers["location"] == f"/repositories/{public_pages['repo']}"
+    assert client.get(f"/repositories/{public_pages['repo']}/log").status_code == 404
     assert client.get(f"/repositories/{public_pages['repo']}/branches/{public_pages['feature']}/fragment").status_code == 404
 
 

@@ -12,6 +12,7 @@ from app.git_service import MAX_COMMITS, GitError, GitService
 from app.jobs import repository_lock
 from app.models import PullRequest
 from app.sync import cache_path
+from app.web import gitlab_compare_url
 
 SHOWN_COMMITS = 50
 
@@ -26,8 +27,23 @@ def _range(path, main_oid, production_oid):
 
 def repository_unreleased(session, settings, repo, baseline, production):
     """One row of the project view; never raises for an unreadable cache."""
-    row = SimpleNamespace(repo=repo, baseline=baseline, production=production, ahead=None, behind=None,
-                          commits=[], pull_requests=[], error=None, truncated=False)
+    compare_url = (
+        gitlab_compare_url(repo, production.commit_oid, baseline.head_oid)
+        if production is not None and baseline is not None and baseline.head_oid and production.commit_oid != baseline.head_oid
+        else None
+    )
+    row = SimpleNamespace(
+        repo=repo,
+        baseline=baseline,
+        production=production,
+        ahead=None,
+        behind=None,
+        commits=[],
+        pull_requests=[],
+        error=None,
+        truncated=False,
+        compare_url=compare_url,
+    )
     if production is None or baseline is None or not baseline.head_oid:
         return row
     if production.commit_oid == baseline.head_oid:

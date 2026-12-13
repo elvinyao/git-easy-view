@@ -61,13 +61,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 )
         return response
 
-    from app.routes import projects, repositories, admin, releases
+    from app.routes import projects, repositories, admin, releases, webhooks
     from app import first_run
 
     app.include_router(projects.router)
     app.include_router(repositories.router)
     app.include_router(admin.router)
     app.include_router(releases.router)
+    app.include_router(webhooks.router)
     app.include_router(first_run.router)
     app.mount(
         "/static",

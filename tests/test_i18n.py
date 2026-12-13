@@ -130,7 +130,7 @@ def test_member_pages_fragments_and_browser_messages_are_localized(app, client, 
             messages = json.loads(payload[1])
             assert messages["retry"] == {"zh-CN": "重试", "ja": "再試行", "en": "Retry"}[locale]
         if path.endswith(f"/pull-requests/{record_id}"):
-            assert "<h1>计划合入目标</h1>" in response.text
+            assert "计划合入目标</h1>" in response.text
             assert {"zh-CN": "历史已合并", "ja": "過去にマージ済み", "en": "Historically merged"}[locale] in response.text
 
 
@@ -236,7 +236,8 @@ def test_catalog_covers_visible_templates_and_dynamic_messages():
         )
     for path in (
         "app/web.py", "app/auth.py", "app/main.py", "app/routes/admin.py",
-        "app/routes/repositories.py", "app/routes/projects.py", "app/git_workspace.py",
+        "app/routes/repositories.py", "app/routes/projects.py",
+        "app/routes/webhooks.py",
         "app/project_overview.py", "app/job_progress.py",
         "app/routes/releases.py", "app/releases.py", "app/release_forms.py",
         "app/attention.py", "app/unreleased.py", "app/first_run.py",

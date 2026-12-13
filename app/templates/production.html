@@ -8,10 +8,29 @@
 <header class="release-heading"><div><h1>{{ repo.name }}</h1><p class="muted">{{ repo.full_name }}</p></div><a href="/projects/{{ project.id }}/releases?tab=production">{{ t('返回线上版本概览') }} →</a></header>
 <section class="panel production-current">
   <div><span class="production-indicator"></span><strong>{{ t('线上版本') }}</strong></div>
-  {% if current %}<h2>{{ current.tag_name or current.branch_name }}</h2><p><code>{{ current.branch_name }}</code> · <code title="{{ current.commit_oid }}">{{ current.commit_oid[:12] }}</code></p>{% if current.subject %}<p>{{ current.subject }}</p>{% endif %}{% if current.deployed_at %}<p class="muted">{{ t('上线时间') }} · {{ current.deployed_at|date }}</p>{% endif %}{% if current.notes %}<p>{{ t(current.notes) if current.inferred|default(false) else current.notes }}</p>{% endif %}
+  {% if current %}
+    <h2>{{ current.tag_name or current.branch_name }}</h2>
+    <p><code>{{ current.branch_name }}</code> · <code title="{{ current.commit_oid }}">{{ current.commit_oid[:12] }}</code></p>
+    {% if current.subject %}<p>{{ current.subject }}</p>{% endif %}
+    {% if current.deployed_at %}<p class="muted">{{ t('上线时间') }} · {{ current.deployed_at|date }}</p>{% endif %}
+    {% if current.notes %}<p>{{ t(current.notes) if current.inferred|default(false) else current.notes }}</p>{% endif %}
+    {% if current.web_url|default(none) and current.web_url|safe_url(repo.connection) %}
+      <p><a class="small-link" href="{{ current.web_url|safe_url(repo.connection) }}" target="_blank" rel="noopener noreferrer">{{ t('在 GitLab 查看部署记录 ↗') }}</a></p>
+    {% endif %}
   {% else %}<h2>{{ t('还没有登记线上版本') }}</h2>{% endif %}
 </section>
 {% if user and user.is_admin %}
+<details class="panel release-card" {% if environment_pattern %}open{% endif %}>
+  <summary>{{ t('GitLab 生产环境自动同步规则') }} <span class="muted">{{ environment_pattern or t('默认自动识别 production') }}</span></summary>
+  <form method="post" class="release-form" action="/projects/{{ project.id }}/production/{{ repo.id }}/environment-rule">
+    {{ csrf() }}
+    <label>{{ t('GitLab 环境名称通配符（留空默认匹配 tier=production 或 prod*）') }}
+      <input name="production_environment_pattern" value="{{ environment_pattern or '' }}" placeholder="production,prod-*" maxlength="128">
+    </label>
+    <p class="muted">{{ t('后台同步与 Deployment Webhook 会自动拉取匹配环境的成功部署记录，作为当前线上版本并核销匹配的发布计划。') }}</p>
+    <button type="submit" class="secondary">{{ t('保存环境规则') }}</button>
+  </form>
+</details>
 <details class="panel release-card production-editor" {% if not current or recovering_production %}open{% endif %}>
   <summary>{{ t('更新线上版本') if current else t('登记线上版本') }}</summary>
   <form method="post" class="release-form" {% if recovering_production %}data-form-recovery{% endif %} action="/projects/{{ project.id }}/production/{{ repo.id }}">
@@ -25,18 +44,33 @@
   </form>
 </details>
 <details class="panel release-card" {% if tag_pattern %}open{% endif %}>
-  <summary>{{ t('按 Tag 规则自动推断线上版本') }} <span class="muted">{{ tag_pattern or t('可选') }}</span></summary>
+  <summary>{{ t('按 Tag 规则兜底推断线上版本') }} <span class="muted">{{ tag_pattern or t('可选') }}</span></summary>
   <form method="post" class="release-form" action="/projects/{{ project.id }}/production/{{ repo.id }}/tag-rule">
     {{ csrf() }}
     <label>{{ t('Tag 通配符规则（例如 v*）') }}
       <input name="production_tag_pattern" value="{{ tag_pattern or '' }}" placeholder="v*" maxlength="128">
     </label>
-    <p class="muted">{{ t('若匹配的 Tag 比已登记的线上版本更新，将自动视为当前线上版本。也可通过 POST /api/deployments 由 CI 自动回写。') }}</p>
+    <p class="muted">{{ t('若匹配的 Tag 比已登记或 GitLab 环境同步的线上版本更新，将自动视为当前线上版本。也可通过 POST /api/deployments 由 CI 回写。') }}</p>
     <button type="submit" class="secondary">{{ t('保存 Tag 规则') }}</button>
   </form>
 </details>
 {% endif %}
-<details class="panel release-card" {% if form_submitted and values.get('rollback_id') %}open{% endif %}><summary>{{ t('上线历史') }} <span class="muted">{{ history|length }}</span></summary>
+{% if gitlab_history %}
+<details class="panel release-card" open><summary>{{ t('GitLab 生产环境部署记录') }} <span class="muted">{{ gitlab_history|length }}</span></summary>
+{% for entry in gitlab_history %}
+<div class="production-history-entry">
+  <div>
+    <strong>{{ entry.ref_name }}</strong>
+    <code>{{ entry.commit_oid[:8] }}</code>
+    <span class="release-badge">{{ entry.environment_name }}</span>
+    <small>{{ entry.deployed_at|date }}{% if entry.triggered_by %} · @{{ entry.triggered_by }}{% endif %}</small>
+    {% if entry.web_url|safe_url(repo.connection) %}<a class="small-link" href="{{ entry.web_url|safe_url(repo.connection) }}" target="_blank" rel="noopener noreferrer">GitLab ↗</a>{% endif %}
+  </div>
+</div>
+{% endfor %}
+</details>
+{% endif %}
+<details class="panel release-card" {% if form_submitted and values.get('rollback_id') %}open{% endif %}><summary>{{ t('手动与 CI 登记历史') }} <span class="muted">{{ history|length }}</span></summary>
 {% for entry in history %}
 <div class="production-history-entry"><div><strong>{{ entry.tag_name or entry.branch_name }}</strong><code>{{ entry.commit_oid[:8] }}</code>{% if entry.rollback_of_id %}<span class="release-badge">{{ t('回滚') }}</span>{% endif %}<small>{{ entry.deployed_at|date }}</small></div>{% if entry.notes %}<p>{{ entry.notes }}</p>{% endif %}
   {% set own_rollback = values.get('rollback_id') == entry.id|string %}
@@ -44,26 +78,6 @@
   <details class="release-advanced" {% if own_rollback %}open{% endif %}><summary>{{ t('详情') }}{% if can_rollback %} · {{ t('记录回滚') }}{% endif %}</summary><code class="release-hash">{{ entry.commit_oid }}</code><p class="muted">{{ t('记录时间') }} · {{ entry.recorded_at|date }} · #{{ entry.actor_id }}</p>
   {% if can_rollback %}<form method="post" class="release-form" {% if own_rollback %}data-form-recovery{% endif %} action="/projects/{{ project.id }}/production/{{ repo.id }}">{{ csrf() }}<input type="hidden" name="current_id" value="{{ values.get('current_id', latest_deployment_id|default(current.id)) }}"><input type="hidden" name="rollback_id" value="{{ entry.id }}"><label>{{ t('回滚依据（必填）') }}<input name="notes" required maxlength="4000" value="{{ values.get('notes', '') if own_rollback else '' }}">{% if own_rollback %}{{ field_error('notes') }}{% endif %}</label><label class="confirm-line"><input type="checkbox" required> {{ t('我确认此固定版本已在线上运行。') }}</label><button type="submit" class="secondary">{{ t('记录已完成的回滚') }}</button></form>{% endif %}
   </details>
-</div>{% else %}<p class="muted">{{ t('尚未记录线上版本') }}</p>{% endfor %}
-</details>
-<details class="panel release-card source-settings" {% if form_kind|default('') == 'source' and form_errors %}open{% endif %}><summary>{{ t('自动核验 MR') }} <span class="muted">{{ t('可选') }}</span></summary>
-  <p>{{ source.full_name if source else repo.full_name if repo.connection.kind != 'local' else t('未绑定平台') }}</p>
-  {% if options.synced %}<p class="muted">{{ t('MR 快照') }} · {{ options.synced|date }}</p>{% endif %}
-  {% if options.error %}<p class="release-warning">{{ t('MR 同步失败，请检查平台连接。') }}</p>{% endif %}
-  {% if user and user.is_admin and repo.connection.kind == 'local' %}
-    {% if connections %}
-    <form method="post" class="release-form" {% if form_kind|default('') == 'source' %}data-form-recovery{% endif %} data-source-picker data-lookup-url="/projects/{{ project.id }}/production/{{ repo.id }}/source/repositories" action="/projects/{{ project.id }}/production/{{ repo.id }}/source">
-      {{ csrf() }}
-      <div class="source-connection-row"><label for="field-connection_id">{{ t('平台连接') }}<select id="field-connection_id" name="connection_id" required>{% for connection in connections %}<option value="{{ connection.id }}" {% if values.get('connection_id', source.connection_id|string if source else '') == connection.id|string %}selected{% endif %}>{{ connection.name }}{{ ' · ' ~ t('连接已暂停') if connection.auth_disabled else '' }}</option>{% endfor %}</select>{{ field_error('connection_id') }}</label><button type="button" class="secondary" data-load-repositories>{{ t('读取仓库列表') }}</button></div>
-      {% set selected_external = values.get('external_id', source.external_id if source else '') %}
-      <label>{{ t('平台仓库') }}<input type="search" data-source-search placeholder="{{ t('按仓库名称搜索') }}" aria-label="{{ t('按仓库名称搜索') }}"><select data-source-repository aria-label="{{ t('平台仓库') }}"><option value="">{{ t('请选择平台仓库') }}</option>{% if selected_external %}<option value="{{ selected_external }}" selected>{{ source.full_name if source and source.external_id == selected_external else selected_external ~ ' · ' ~ t('等待同步确认') }}</option>{% endif %}</select></label>
-      <p class="muted" data-source-status role="status"></p>
-      <details class="release-advanced" {% if form_errors and form_errors.get('external_id') %}open{% endif %}><summary>{{ t('高级：使用仓库 ID') }}</summary><label for="field-external_id">{{ t('平台仓库 ID') }}<input id="field-external_id" data-source-id name="external_id" maxlength="255" value="{{ values.get('external_id', source.external_id if source else '') }}">{{ field_error('external_id') }}</label></details>
-      <button type="submit" name="action" value="bind">{{ t('验证并绑定') }}</button>
-    </form>
-    {% else %}<div class="empty-inline"><p>{{ t('先添加一个 GitLab 或 GitHub 只读连接，就能按名称选择仓库。') }}</p><a class="button secondary" href="/admin/connections/new">{{ t('添加平台连接') }} →</a></div>{% endif %}
-    {% if source %}<form method="post" action="/projects/{{ project.id }}/production/{{ repo.id }}/source">{{ csrf() }}<button type="submit" class="quiet" name="action" value="unbind" data-confirm="confirmUnbind">{{ t('解除绑定') }}</button></form>{% endif %}
-  {% endif %}
-  {% if user and user.is_admin %}<a href="/admin/repositories/{{ repo.id }}">{{ t('同步与仓库设置') }} →</a>{% endif %}
+</div>{% else %}<p class="muted">{{ t('尚未手动登记线上版本') }}</p>{% endfor %}
 </details>
 {% endblock %}

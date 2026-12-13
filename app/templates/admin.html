@@ -54,7 +54,7 @@
       </form>
     </section>
     <section class="panel">
-      <h2>{{ t('仓库来源') }}</h2>
+      <h2>{{ t('GitLab 连接') }}</h2>
       <ul class="admin-list">
         {% for connection in connections %}
           <li>
@@ -64,10 +64,10 @@
             <span class="badge">{{ t('凭据待恢复') if connection.auth_disabled else t('可用') }}</span>
           </li>
         {% else %}
-          <li class="muted">{{ t('尚未添加平台连接') }}</li>
+          <li class="muted">{{ t('尚未添加 GitLab 连接') }}</li>
         {% endfor %}
       </ul>
-      <a class="button primary" href="/admin/connections/new">{{ t('添加仓库来源') }}</a>
+      <a class="button primary" href="/admin/connections/new">{{ t('添加 GitLab 连接') }}</a>
     </section>
     <section class="panel">
       <h2>{{ t('用户账号') }}</h2>
@@ -170,10 +170,20 @@
                  autocomplete="new-password">
         </label>
         <label>
-          {{ t('全局线上版本 Tag 规则（可选，如 v*）') }}
+          {{ t('全局 GitLab 生产环境规则（留空默认匹配 production / prod*）') }}
+          <input name="production_environment_pattern"
+                 {{ f.attrs('production_environment_pattern') }}
+                 value="{{ f.value('production_environment_pattern', production_environment_pattern) }}"
+                 placeholder="production,prod-*"
+                 maxlength="128">
+        </label>
+        <label>
+          {{ t('全局线上版本 Tag 规则（可选兜底，如 v*）') }}
           <input name="production_tag_pattern"
+                 {{ f.attrs('production_tag_pattern') }}
                  value="{{ f.value('production_tag_pattern', production_tag_pattern) }}"
-                 placeholder="v*">
+                 placeholder="v*"
+                 maxlength="128">
         </label>
         <div class="inline-form">
           <button type="submit">{{ t('保存上线自动化设置') }}</button>
