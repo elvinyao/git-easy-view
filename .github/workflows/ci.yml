@@ -10,20 +10,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-          cache: pip
-          cache-dependency-path: requirements.lock
-      - name: Install dependencies
+      # Same container and /workspace mount as local development (AGENTS.md):
+      # the deployment tests rely on that layout, so never run pytest on the runner itself.
+      - name: Run unit tests and documentation checks in Docker
         run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.lock
-          pip install --no-deps -e .
-      - name: Run unit tests
-        run: pytest -q
-      - name: Check documentation and language synchronization
-        run: python .agent/check-docs.py
+          bash .agent/run.sh sh -lc '
+            python -m venv /tmp/venv &&
+            /tmp/venv/bin/pip install -q -r requirements.lock &&
+            /tmp/venv/bin/pip install -q --no-deps -e . &&
+            /tmp/venv/bin/pytest -q &&
+            /tmp/venv/bin/python .agent/check-docs.py'
 
   browser-e2e:
     runs-on: ubuntu-latest

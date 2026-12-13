@@ -130,6 +130,7 @@ def test_legacy_migration_failure_never_starts_web(compose_cli, intranet_env):
 
 @pytest.fixture
 def intranet_env():
+    (ROOT / 'runtime').mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=ROOT / 'runtime', prefix='compose-compat-') as directory:
         folder = Path(directory)
         env_file = folder / 'settings.env'
