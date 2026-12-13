@@ -288,6 +288,8 @@ class ReleasePlan(Base):
     timezone: Mapped[str] = mapped_column(String(64), default="UTC")
     notes: Mapped[str] = mapped_column(Text, default="")
     status: Mapped[str] = mapped_column(String(32), default="draft")
+    # Set when versions are locked; only deployments from this moment on confirm an item.
+    activated_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
     version: Mapped[int] = mapped_column(Integer, default=1)
     created_by_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utc_now)

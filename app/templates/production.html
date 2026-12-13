@@ -56,7 +56,7 @@
 </details>
 {% endif %}
 {% if gitlab_history %}
-<details class="panel release-card" open><summary>{{ t('GitLab 生产环境部署记录') }} <span class="muted">{{ gitlab_history|length }}</span></summary>
+<details class="panel release-card" data-production-history="gitlab" open><summary>{{ t('GitLab 生产环境部署记录') }} <span class="muted">{{ gitlab_history|length }}</span></summary>
 {% for entry in gitlab_history %}
 <div class="production-history-entry">
   <div>
@@ -70,7 +70,7 @@
 {% endfor %}
 </details>
 {% endif %}
-<details class="panel release-card" {% if form_submitted and values.get('rollback_id') %}open{% endif %}><summary>{{ t('手动与 CI 登记历史') }} <span class="muted">{{ history|length }}</span></summary>
+<details class="panel release-card" data-production-history="recorded" {% if form_submitted and values.get('rollback_id') %}open{% endif %}><summary>{{ t('手动与 CI 登记历史') }} <span class="muted">{{ history|length }}</span></summary>
 {% for entry in history %}
 <div class="production-history-entry"><div><strong>{{ entry.tag_name or entry.branch_name }}</strong><code>{{ entry.commit_oid[:8] }}</code>{% if entry.rollback_of_id %}<span class="release-badge">{{ t('回滚') }}</span>{% endif %}<small>{{ entry.deployed_at|date }}</small></div>{% if entry.notes %}<p>{{ entry.notes }}</p>{% endif %}
   {% set own_rollback = values.get('rollback_id') == entry.id|string %}

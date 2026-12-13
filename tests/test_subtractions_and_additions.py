@@ -13,6 +13,7 @@ from app.models import (
     Branch,
     Comparison,
     Deployment,
+    GitLabDeployment,
     GitTag,
     PlatformConnection,
     PullRequest,
@@ -23,6 +24,7 @@ from app.models import (
     User,
     utc_now,
 )
+from app.releases import current_production
 from app.notifications import notify_sync_failure, send_due_notifications, webhook_payload
 from app.scheduler import record_worker_heartbeat
 from test_auth import csrf_from
@@ -307,8 +309,13 @@ def test_addition_2_ci_deployments_api_and_tag_rule_inference(app, client, admin
         tag_pattern="v*",
     )
     assert tag_resp.status_code == 303
+    # A newer Tag must not override the deployment CI actually reported:
+    # Tags are usually created before they ship.
     prod_html = client.get(f"/projects/{ids['project']}/production/{ids['repo']}?lang=zh-CN").text
-    assert "v1.3.0" in prod_html and "Tag 规则 (v*)" in prod_html
+    assert "Tag 规则 (v*)" not in prod_html
+    with Session(app.state.engine) as session:
+        current = current_production(session, ids["project"])[ids["repo"]]
+        assert current.commit_oid == "a" * 40 and getattr(current, "source", None) != "tag_rule"
 
 
 def test_addition_3_and_4_webhook_notifications_and_admin_status(app, client, admin_pages, user):
@@ -547,7 +554,8 @@ def test_review_regressions_search_tag_rules_ci_api_and_webhook_dedup(app, clien
         json={"repository": "team/api", "commit_oid": "a" * 40},
     ).status_code == 403
 
-    # Tag rule overriding an existing DB Deployment must NOT cause 409 on manual update, and notes localize.
+    # With a Tag rule configured and a newer matching Tag, the recorded deployment stays current
+    # and a manual update still succeeds without a stale-form 409.
     with Session(app.state.engine) as session:
         session.add(
             GitTag(
@@ -563,7 +571,7 @@ def test_review_regressions_search_tag_rules_ci_api_and_webhook_dedup(app, clien
     assert post_form(client, f"/projects/{ids['project']}/production/{ids['repo']}/tag-rule", production_tag_pattern="v*").status_code == 303
     prod_en = client.get(f"/projects/{ids['project']}/production/{ids['repo']}?lang=en")
     assert prod_en.status_code == 200
-    assert "Tag rule (v*)" in prod_en.text
+    assert "Tag rule (v*)" not in prod_en.text
     with Session(app.state.engine) as session:
         latest_id = session.scalar(
             select(Deployment.id)
@@ -701,3 +709,30 @@ def test_review_round2_seed_after_heartbeat_closed_pr_search_and_gev_upgrade_hel
     root = Path(__file__).resolve().parents[1]
     out = subprocess.run(["bash", str(root / "gev"), "upgrade", "--help"], capture_output=True, text=True, check=True).stdout
     assert "upgrade [OPTIONS]" in out and "Step 1/4" not in out
+
+
+def test_tag_rule_is_only_a_fallback_when_no_real_deployment_exists(app, client, admin_pages):
+    ids = admin_pages
+    tag_time = utc_now() - timedelta(days=1)
+    with Session(app.state.engine) as session:
+        session.add(GitTag(repository_id=ids["repo"], name="v2.0.0", object_oid="c" * 40, commit_oid="c" * 40,
+                           commit_time=tag_time, subject="Tagged, maybe not shipped"))
+        session.commit()
+    assert post_form(client, f"/projects/{ids['project']}/production/{ids['repo']}/tag-rule", tag_pattern="v*").status_code == 303
+
+    # No recorded, CI or GitLab deployment yet: the Tag rule fills the gap and is labelled as inferred.
+    with Session(app.state.engine) as session:
+        assert not session.scalar(select(Deployment.id).where(Deployment.repository_id == ids["repo"]))
+        inferred = current_production(session, ids["project"])[ids["repo"]]
+        assert inferred.source == "tag_rule" and inferred.commit_oid == "c" * 40 and inferred.id == 0
+    assert "Tag rule (v*)" in client.get(f"/projects/{ids['project']}/production/{ids['repo']}?lang=en").text
+
+    # An older real GitLab production deployment wins over a newer Tag.
+    with Session(app.state.engine) as session:
+        session.add(GitLabDeployment(repository_id=ids["repo"], external_id="77", environment_name="production",
+                                     environment_tier="production", ref_name="v1.9.0", is_tag=True,
+                                     commit_oid="d" * 40, deployed_at=tag_time - timedelta(days=3),
+                                     fetched_at=utc_now()))
+        session.commit()
+        current = current_production(session, ids["project"])[ids["repo"]]
+        assert current.source == "gitlab_environment" and current.commit_oid == "d" * 40

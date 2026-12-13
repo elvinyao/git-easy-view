@@ -4,7 +4,7 @@ import hmac
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
-from sqlalchemy import select, update
+from sqlalchemy import or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
@@ -78,9 +78,15 @@ async def api_record_deployment(request: Request, session: Session = Depends(get
     ):
         repo = session.get(Repository, int(raw_repo))
     elif isinstance(raw_repo, str):
-        repo = session.scalar(select(Repository).where(Repository.full_name == raw_repo.strip()))
-        if repo is None:
-            repo = session.scalar(select(Repository).where(Repository.name == raw_repo.strip()))
+        # Never guess: a short name such as "api" often exists in several GitLab groups,
+        # and recording production on the wrong repository is worse than refusing.
+        name = raw_repo.strip()
+        matches = session.scalars(select(Repository).where(Repository.full_name == name).limit(2)).all()
+        if not matches:
+            matches = session.scalars(select(Repository).where(Repository.name == name).limit(2)).all()
+        if len(matches) > 1:
+            raise HTTPException(409, "仓库名称对应多个仓库，请改用完整路径或仓库 ID。")
+        repo = matches[0] if matches else None
     else:
         repo = None
     if repo is None:
@@ -171,6 +177,8 @@ async def api_record_deployment(request: Request, session: Session = Depends(get
                 ReleasePlan.status == "active",
                 ReleaseItem.repository_id == repo.id,
                 ReleaseItem.deployed_at.is_(None),
+                # A deployment from before the plan locked its versions does not ship this plan.
+                or_(ReleasePlan.activated_at.is_(None), ReleasePlan.activated_at <= deployed_at),
             )
             .order_by(ReleasePlan.scheduled_date, ReleasePlan.id)
         ).all()
@@ -450,6 +458,7 @@ def save_plan(project_id: int, request: Request, plan_id: int | None = None, use
     audit(session, user, "release.saved", plan)
     if intent == "start":
         plan.status = "active"
+        plan.activated_at = utc_now()
         session.flush()
         for item in plan.items:
             reconcile(session, item.repository_id)
@@ -491,6 +500,7 @@ def plan_action(project_id: int, plan_id: int, request: Request, user=Depends(re
             if not tag or tag.deleted or tag.commit_oid != item.commit_oid or tag.object_oid != item.tag_oid:
                 fail("Tag 已变化，请刷新后重新选择。", 409, field="action")
         plan.status = "active"
+        plan.activated_at = utc_now()
         session.flush()
         for item in plan.items:
             reconcile(session, item.repository_id)

@@ -3519,6 +3519,10 @@
     "ja": "リポジトリが存在しません。",
     "en": "Repository not found."
   },
+  "仓库名称对应多个仓库，请改用完整路径或仓库 ID。": {
+    "ja": "このリポジトリ名に該当するリポジトリが複数あります。フルパスまたはリポジトリ ID を指定してください。",
+    "en": "This repository name matches more than one repository. Use the full path or the repository ID."
+  },
   "仓库与分支": {
     "ja": "リポジトリとブランチ",
     "en": "Repositories & Branches"

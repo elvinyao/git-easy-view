@@ -6,7 +6,10 @@ Deployment, start/stop and daily operation all go through `./gev` in the reposit
 
 ## Release management upgrade
 
-Use the existing deployment commands; deployment applies migration `0003` automatically. New tables store tags, release plans and production history without new containers or environment variables. Back up SQLite using the backup section before upgrading; do not downgrade the schema after recording releases. Tags appear after the next repository synchronization, which administrators can also trigger manually. Local MR bindings use existing platform connections and container proxy/CA settings. Code directories remain mounted read-only.
+Run `./gev upgrade` (add `-p` for production): it backs up SQLite, migrates the database and runs the health check, with no new containers or environment variables. Do not downgrade the schema after recording releases. When upgrading from an older version, note these migrations:
+
+- **`0005` (GitLab only)**: GitHub and local-directory connections are **disabled** with "Non-GitLab sources are no longer supported". Their repositories and history are kept but no longer synchronized, and the old MR source binding table `release_sources` is dropped. Move those repositories to a GitLab connection before upgrading, or remove them from the admin page afterwards.
+- **`0006` (release plan start time)**: records when each release plan was started and its versions locked; started plans are backfilled from the audit log or their creation time. From then on only GitLab Environment deployments or CI reports made after that moment confirm a release item automatically.
 
 ## 1. Prerequisites and single-container layout
 

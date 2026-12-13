@@ -625,3 +625,148 @@ def test_environment_rule_filters_gitlab_history_and_enqueues_deployments_sync_a
     assert deploy_sha[:12] in sha_search and "已上线" in sha_search
     branch_search = client.get("/search", params={"q": "feature/login"}).text
     assert "https://gitlab.example.com/team/api/-/pipelines/404" in branch_search
+
+
+def _active_plan(session, project_id, repo_id, commit_oid, activated_at):
+    admin = session.scalar(select(User).where(User.is_admin.is_(True)))
+    plan = ReleasePlan(project_id=project_id, title="Locked release", scheduled_date="2026-12-20",
+                       status="active", activated_at=activated_at, created_by_id=admin.id)
+    session.add(plan)
+    session.flush()
+    item = ReleaseItem(plan_id=plan.id, repository_id=repo_id, branch_name="release/1", tag_name="v3.0",
+                       commit_oid=commit_oid, target_branch="main")
+    session.add(item)
+    session.flush()
+    return item
+
+
+def test_environment_deployment_before_activation_does_not_confirm_item(app, admin_pages):
+    ids = admin_pages
+    now = utc_now()
+    with Session(app.state.engine) as session:
+        item = _active_plan(session, ids["project"], ids["repo"], "e" * 40, activated_at=now - timedelta(hours=1))
+        # The same commit already ran in production last week, before this plan existed.
+        session.add(GitLabDeployment(
+            repository_id=ids["repo"], external_id="gl-old", environment_name="production",
+            environment_tier="production", ref_name="v3.0", is_tag=True, commit_oid="e" * 40,
+            deployed_at=now - timedelta(days=7), fetched_at=now,
+        ))
+        session.flush()
+        reconcile(session, ids["repo"])
+        session.commit()
+        assert item.deployed_at is None
+
+        # Shipping it again after activation confirms the item with the new time.
+        shipped = now - timedelta(minutes=5)
+        session.add(GitLabDeployment(
+            repository_id=ids["repo"], external_id="gl-new", environment_name="production",
+            environment_tier="production", ref_name="v3.0", is_tag=True, commit_oid="e" * 40,
+            deployed_at=shipped, fetched_at=now,
+        ))
+        session.flush()
+        reconcile(session, ids["repo"])
+        session.commit()
+        session.refresh(item)
+        assert item.deployed_at == shipped
+
+
+def test_ci_deployment_reported_before_activation_does_not_confirm_item(app, client, admin_pages):
+    ids = admin_pages
+    token = "ci-secret-deploy-token-67890"
+    assert post_form(client, "/admin/settings/deployment-token", deployment_token=token,
+                     production_tag_pattern="").status_code == 303
+    now = utc_now()
+    with Session(app.state.engine) as session:
+        item_id = _active_plan(session, ids["project"], ids["repo"], "f" * 40, activated_at=now - timedelta(hours=1)).id
+        session.commit()
+    headers = {"Authorization": f"Bearer {token}"}
+    early = client.post("/api/deployments", headers=headers, json={
+        "repository": "team/api", "commit_oid": "f" * 40,
+        "deployed_at": (now - timedelta(days=2)).isoformat()})
+    assert early.status_code == 201, early.text
+    with Session(app.state.engine) as session:
+        assert session.get(ReleaseItem, item_id).deployed_at is None
+        assert session.get(Deployment, early.json()["id"]).release_item_id is None
+    late = client.post("/api/deployments", headers=headers, json={"repository": "team/api", "commit_oid": "f" * 40})
+    assert late.status_code == 201, late.text
+    with Session(app.state.engine) as session:
+        assert session.get(ReleaseItem, item_id).deployed_at is not None
+
+
+def test_activating_a_plan_records_activation_time(app, client, admin_pages):
+    ids = admin_pages
+    with Session(app.state.engine) as session:
+        admin = session.scalar(select(User).where(User.is_admin.is_(True)))
+        plan = ReleasePlan(project_id=ids["project"], title="Draft", scheduled_date="2026-12-20",
+                           status="draft", created_by_id=admin.id)
+        session.add(plan)
+        session.flush()
+        session.add(GitTag(repository_id=ids["repo"], name="v4.0", object_oid="1" * 40, commit_oid="1" * 40,
+                           commit_time=utc_now(), subject="v4"))
+        session.add(ReleaseItem(plan_id=plan.id, repository_id=ids["repo"], branch_name="main", tag_name="v4.0",
+                                tag_oid="1" * 40, commit_oid="1" * 40, target_branch="main"))
+        session.commit()
+        plan_id = plan.id
+    before = utc_now()
+    response = post_form(client, f"/projects/{ids['project']}/releases/{plan_id}/action", version="1", action="activate")
+    assert response.status_code == 303, response.text
+    with Session(app.state.engine) as session:
+        plan = session.get(ReleasePlan, plan_id)
+        assert plan.status == "active" and plan.activated_at >= before
+
+
+def test_migration_0006_backfills_activation_time(tmp_path, monkeypatch):
+    from alembic import command
+    from alembic.config import Config
+    from sqlalchemy import text
+    from app.db import make_engine
+
+    database = "sqlite:///" + str(tmp_path / "m0006.db")
+    monkeypatch.setenv("GEV_DATABASE_URL", database)
+    monkeypatch.setenv("GEV_PRODUCTION", "false")
+    config = Config("alembic.ini")
+    command.upgrade(config, "0005")
+    engine = make_engine(database)
+    with engine.begin() as conn:
+        conn.execute(text("INSERT INTO projects(id, name, slug, created_at) VALUES (1, 'P', 'p', '2026-01-01 00:00:00')"))
+        conn.execute(text("INSERT INTO users(id, username, password_hash, is_admin, is_active, created_at) "
+                          "VALUES (1, 'admin', 'x', 1, 1, '2026-01-01 00:00:00')"))
+        for plan_id, status in ((1, "active"), (2, "active"), (3, "draft")):
+            conn.execute(text(
+                "INSERT INTO release_plans(id, project_id, title, scheduled_date, timezone, notes, status, version, "
+                "created_by_id, created_at) VALUES (:id, 1, 'T', '2026-02-01', 'Asia/Tokyo', '', :status, 1, 1, "
+                "'2026-01-10 00:00:00')"), {"id": plan_id, "status": status})
+        conn.execute(text(
+            "INSERT INTO audit_events(actor_id, action, entity_type, entity_id, details, created_at) "
+            "VALUES (1, 'release.activate', 'ReleasePlan', 1, '{}', '2026-01-15 09:30:00')"))
+    command.upgrade(config, "0006")
+    with engine.connect() as conn:
+        rows = dict(conn.execute(text("SELECT id, activated_at FROM release_plans")).all())
+    assert str(rows[1]).startswith("2026-01-15 09:30:00")
+    assert str(rows[2]).startswith("2026-01-10 00:00:00")
+    assert rows[3] is None
+    command.downgrade(config, "0005")
+    engine.dispose()
+
+
+def test_ci_deployment_refuses_an_ambiguous_short_repository_name(app, client, admin_pages):
+    ids = admin_pages
+    token = "ci-secret-deploy-token-ambiguous"
+    assert post_form(client, "/admin/settings/deployment-token", deployment_token=token,
+                     production_tag_pattern="").status_code == 303
+    with Session(app.state.engine) as session:
+        original = session.get(Repository, ids["repo"])
+        twin = Repository(connection_id=original.connection_id, external_id="twin-api", name=original.name,
+                          full_name="other-team/" + original.name, clone_url="https://gitlab.example.com/other-team/api.git",
+                          web_url="https://gitlab.example.com/other-team/api", default_branch="main")
+        session.add(twin)
+        session.commit()
+        short_name, full_name = original.name, original.full_name
+        before = session.scalar(select(Deployment.id).order_by(Deployment.id.desc()).limit(1))
+    headers = {"Authorization": f"Bearer {token}"}
+    ambiguous = client.post("/api/deployments", headers=headers, json={"repository": short_name, "commit_oid": "a" * 40})
+    assert ambiguous.status_code == 409
+    with Session(app.state.engine) as session:
+        assert session.scalar(select(Deployment.id).order_by(Deployment.id.desc()).limit(1)) == before
+    exact = client.post("/api/deployments", headers=headers, json={"repository": full_name, "commit_oid": "a" * 40})
+    assert exact.status_code == 201 and exact.json()["repository_id"] == ids["repo"]

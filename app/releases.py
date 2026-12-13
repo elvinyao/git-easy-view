@@ -167,28 +167,22 @@ def current_production(session, project_id):
                     web_url=gl_dep.web_url,
                 )
 
-    # 2. Tag pattern fallback (only if newer than existing recorded/GitLab production version).
+    # 2. Tag pattern fallback, only for repositories with no real record at all.
+    # A Tag is usually created before it ships, so it must never override a
+    # recorded, CI-reported or GitLab-environment deployment.
     if tag_patterns:
         for rid in repo_ids:
+            if rid in result:
+                continue
             pattern = tag_patterns.get(f"{PRODUCTION_TAG_PATTERN_KEY}:{rid}", global_tag_pattern).strip()
             if not pattern:
                 continue
             tag = latest_matching_tag(session, rid, pattern)
             if tag is None:
                 continue
-            existing = result.get(rid)
-            if existing is not None:
-                if existing.commit_oid == tag.commit_oid:
-                    continue
-                if tag.commit_time is None:
-                    continue
-                if existing.deployed_at and existing.deployed_at >= tag.commit_time:
-                    continue
-                if getattr(existing, "rollback_of_id", None) and existing.recorded_at and existing.recorded_at >= tag.commit_time:
-                    continue
             repo = session.get(Repository, rid)
             result[rid] = SimpleNamespace(
-                id=existing.id if existing else 0,
+                id=0,
                 project_id=project_id,
                 repository_id=rid,
                 release_item_id=None,
@@ -331,15 +325,19 @@ def reconcile(session, repository_id):
         for dep in prod_deployments:
             by_oid.setdefault(dep.commit_oid, dep)
         pending_deploys = session.execute(
-            select(ReleaseItem, ReleasePlan.version)
+            select(ReleaseItem, ReleasePlan.version, ReleasePlan.activated_at)
             .join(ReleasePlan)
             .where(ReleaseItem.repository_id == repo.id, ReleaseItem.deployed_at.is_(None), ReleasePlan.status == "active")
         ).all()
-        for item, version in pending_deploys:
+        for item, version, activated_at in pending_deploys:
             if not item.commit_oid or item.commit_oid not in by_oid:
                 continue
             dep = by_oid[item.commit_oid]
             if dep.deployed_at > utc_now():
+                continue
+            # The same commit may have shipped before this plan existed (or been rolled
+            # back since); only a deployment after activation confirms this plan's item.
+            if activated_at is not None and dep.deployed_at < activated_at:
                 continue
             changed = session.execute(
                 update(ReleasePlan)

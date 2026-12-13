@@ -152,6 +152,10 @@ def test_production_registration_history_and_stale_form(browser, fixture_url):
     expect(page.locator('[data-search-row]:visible')).to_have_count(1)
     page.locator('[data-search-row]:visible a').click()
     form = page.locator('.production-editor form')
+    # The demo repository already has a production version from its GitLab environment,
+    # so the registration form starts collapsed.
+    if page.locator('.production-editor').get_attribute('open') is None:
+        page.locator('.production-editor > summary').click()
     form.locator('[name="branch"]').select_option('release/2026.09')
     expect(form.locator('[data-version-subject]')).not_to_be_empty()
     form.locator('[type="checkbox"]').check()
@@ -169,22 +173,22 @@ def test_production_registration_history_and_stale_form(browser, fixture_url):
     expect(page.locator('#form-errors')).to_be_visible()
     expect(form.locator('[name="current_id"]')).to_have_value('0')
     expect(form.locator('[name="tag"]')).to_have_value('v2026.09')
-    expect(page.locator('.production-history-entry')).to_have_count(1)
+    expect(page.locator('[data-production-history="recorded"] .production-history-entry')).to_have_count(1)
     page.goto(fixture_url + '/projects/1/production/4')
     page.locator('.production-editor > summary').click()
     form.locator('[name="tag"]').select_option('v2026.09')
     form.locator('[type="checkbox"]').check()
     form.locator('button[type="submit"]').click()
     expect(page.locator('.production-current h2')).to_have_text('v2026.09')
-    history = page.locator('details.panel').filter(has=page.locator('.production-history-entry'))
+    history = page.locator('[data-production-history="recorded"]')
     history.locator(':scope > summary').click()
-    previous = page.locator('.production-history-entry').last
+    previous = history.locator('.production-history-entry').last
     previous.locator('summary').click()
     previous.locator('[name="notes"]').fill('Rollback verified in production')
     previous.locator('[type="checkbox"]').check()
     previous.locator('button[type="submit"]').click()
     expect(page.locator('.production-current h2')).to_have_text('release/2026.09')
-    expect(page.locator('.production-history-entry')).to_have_count(3)
+    expect(page.locator('[data-production-history="recorded"] .production-history-entry')).to_have_count(3)
     page.set_viewport_size({"width": 390, "height": 844})
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     shot(page, 'release-production-mobile-ja')

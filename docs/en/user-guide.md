@@ -18,9 +18,9 @@ Plan details show each repository in a row with its planned version, deployment 
 
 Production is scoped to a project and repository and fuses four sources (real deployments take priority over tag inference):
 
-- **Automatic GitLab Environment sync (primary)**: Background sync and GitLab `Deployment Hook` events automatically pull successful deployments matching `tier == "production"` or `prod*` / `production` (customizable globally or per repository) and mark matching active release plan items deployed.
+- **Automatic GitLab Environment sync (primary)**: Background sync and GitLab `Deployment Hook` events automatically pull successful deployments matching `tier == "production"` or `prod*` / `production` (customizable globally or per repository) and mark matching active release plan items deployed (only deployments made after the plan was started and its versions locked count; an earlier deployment of the same commit does not).
 - **Automatic CI write-back**: Configure a write-only deployment token on `/admin`, then have CI call `POST /api/deployments` (`X-Deployment-Token` or `Authorization: Bearer`).
-- **Tag-rule fallback**: Configure a tag glob pattern (such as `v*`) globally or per repository; if the latest matching tag is newer than recorded or GitLab deployments, it is treated as current production.
+- **Tag-rule fallback**: Configure a tag glob pattern (such as `v*`) globally or per repository; only when a repository has no manual, CI or GitLab Environment record at all is the latest matching tag shown as production (labelled "Tag rule"). Tags are usually created before they ship, so a tag never overrides a real record.
 - **Manual recording and rollback**: From **Production overview**, record or roll back versions manually; manual rollbacks are never overwritten by older GitLab deployments.
 
 Automatic merge confirmation requires a specific linked MR with matching repository identities, source branch, target branch and exact pinned source SHA, plus the platform's merge timestamp. Platform evidence supports squash merges. Late MR events never overwrite newer production. Scheduled dates, deployment inputs, and displayed timestamps use the instance timezone configured on `/admin` (default `UTC`).

@@ -55,7 +55,7 @@
               <a href="/admin/connections/{{ connection.id }}">{{ connection.name }}</a>
               <small>{{ connection.kind|upper }} · {{ connection.base_url }}</small>
             </div>
-            <span class="badge danger">{{ connection.last_error or t('凭据失效') }}</span>
+            <span class="badge danger">{{ t(connection.last_error) if connection.last_error else t('凭据失效') }}</span>
           </li>
         {% endfor %}
       </ul>
